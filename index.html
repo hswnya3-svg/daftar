@@ -53,6 +53,7 @@ main{padding-bottom:9rem!important}
 </div>
 </main>
 <nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const T={s:'المشتركين',t:'الأجهزة',i:'الإحصائيات',m:'المزيد'},K=['Sector','Link','Switch','Ping'];
 let flt='all',open=0,adding=false,kind='Sector',tw='',page='';
@@ -130,7 +131,8 @@ const cur=tab==='s'&&D.subs.find(x=>x.id===open);if(cur){$('list').innerHTML=det
 if(tab==='s')h=D.subs.filter(x=>(x.name+x.phone+(x.user||'')).includes(q)&&(flt==='all'||ended(x))).sort((a,b)=>(a.exp||'9').localeCompare(b.exp||'9')).map(card).join('')||'<p>ماكو مشتركين هنا.</p>';
 if(tab==='t')h=D.towers.filter(t=>(t.kind||'Sector')===kind&&(!tw||t.name===tw)).map(t=>`<div class="card"><b>${esc(t.sector)}</b><small>${esc(t.name)} | <bdi dir="ltr">${esc(t.ip)}</bdi> | المشتركين: ${D.subs.filter(x=>x.tower==t.id).length}</small><div class="grid">${['Clients','CCQ','Rx','Tx','Noise','Uptime'].map(v=>`<span>--<br>${v}</span>`).join('')}</div>${del(t.id)}</div>`).join('')||'<p>ماكو أجهزة بهذا القسم.</p>';
 if(tab==='i')h=stat(D.subs.length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+stat(sum('pay',10),'تسديدات اليوم')+stat(sum('pay',7),'تسديدات الشهر')+stat(sum('pay',7)-sum('out',7),'صافي الشهر');
-if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[D.subs.length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><button class="menu" data-a="boards">اللوحات ‹</button><button class="menu" data-a="page" data-k="log">سجل العمليات والمصاريف ‹</button><button class="menu" data-a="sasurl">رابط لوحة SAS</button><button class="menu" data-a="sync">تحديث من السيرفر</button><button class="menu" data-a="out">تسجيل الخروج</button>`;
+if(tab==='m'&&page==='imp'){$('list').innerHTML=impView();return}
+if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[D.subs.length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><button class="menu" data-a="boards">اللوحات ‹</button><button class="menu" data-a="page" data-k="log">سجل العمليات والمصاريف ‹</button><button class="menu" data-a="sasurl">رابط لوحة SAS</button><button class="menu" data-a="page" data-k="imp">استيراد مشتركين من ملف</button><button class="menu" data-a="backup">تنزيل نسخة احتياطية</button><button class="menu" data-a="sync">تحديث من السيرفر</button><button class="menu" data-a="out">تسجيل الخروج</button>`;
 $('list').innerHTML=h}
 function draw(){
 $('nav').innerHTML=Object.keys(T).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${T[k]}</button>`).join('');
@@ -146,11 +148,37 @@ list()}
 $('top').onclick=e=>{const {a,k}=e.target.dataset;if(!a)return;
 if(a==='flt')flt=k;if(a==='kind')kind=k;if(a==='page')page=page?'':k;
 if(a==='add'){adding=!adding;edit=null}form();draw()};
+const F=[['name','الاسم'],['user','اليوزر'],['phone','الهاتف'],['price','سعر الاشتراك'],['open','الدين'],['exp','تاريخ الانتهاء'],['plan','نوع الاشتراك'],['manager','المدير']];
+const G={name:/name|اسم|الاسم/i,user:/user|يوزر|المستخدم/i,phone:/phone|mobile|هاتف|موبايل/i,price:/price|سعر/i,open:/debt|balance|دين|ديون/i,exp:/expir|انتهاء/i,plan:/profile|plan|package|باقة|نوع/i,manager:/manager|parent|owner|مدير/i};
+let imp=null,pick={},done='';
+const dig=v=>String(v??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim();
+const money=v=>Number(dig(v).replace(/[^\d.-]/g,''))||0;
+function date(v){if(v instanceof Date)return day(new Date(v.getTime()+60000));const t=dig(v);let m=t.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/),y,mo,d;
+if(m)[,y,mo,d]=m;else if(m=t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/))[,d,mo,y]=m;else return'';
+return +mo>=1&&+mo<=12&&+d>=1&&+d<=new Date(y,mo,0).getDate()?`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`:''}
+function conv(r){const g=k=>pick[k]?r[pick[k]]:'';let ph=dig(g('phone'));if(/^7\d{9}$/.test(ph))ph='0'+ph;
+return{name:String(g('name')??'').trim(),user:String(g('user')??'').trim(),phone:ph,price:money(g('price')),open:money(g('open')),exp:date(g('exp')),plan:String(g('plan')??''),manager:String(g('manager')??''),tower:''}}
+function fresh(){const key=x=>(x.user||x.name+'|'+x.phone).toLowerCase(),seen=new Set(D.subs.map(key));
+return imp.rows.map(conv).filter(x=>x.name&&!seen.has(key(x))&&seen.add(key(x)))}
+function impView(){let h=`<div class="card">اختر ملف Excel أو CSV<input type="file" id="file" accept=".xlsx,.xls,.csv">${done}</div>`;
+if(!imp)return h;const f=fresh(),x=imp.rows.length?conv(imp.rows[0]):null;
+h+=`<div class="card">${F.map(([k,l])=>`<label>${l}<select data-map="${k}"><option value="">بدون</option>${imp.cols.map(c=>`<option ${pick[k]===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`).join('')}</div>`;
+if(x)h+=`<div class="card"><b>معاينة أول سطر</b>${F.map(([k,l])=>`<div class="line"><span>${l}</span><bdi dir="auto">${esc(x[k])||'--'}</bdi></div>`).join('')}</div>`;
+return h+`<p>أسطر الملف: ${imp.rows.length} | راح ينضاف: ${f.length}</p><button class="act on" data-a="doimp">استيراد ${f.length} مشترك</button>`}
+async function readFile(file){try{const csv=/\.csv$/i.test(file.name);
+const wb=XLSX.read(csv?await file.text():await file.arrayBuffer(),{type:csv?'string':'array',raw:csv,cellDates:true});
+const sh=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sh,{defval:''});
+if(!rows.length)throw 0;imp={rows,cols:Object.keys(rows[0])};pick={};done='';for(const[k]of F)pick[k]=imp.cols.find(c=>G[k].test(c))||'';list()}
+catch(e){note('ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
+$('list').onchange=e=>{const t=e.target;if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
+function doImport(){const f=fresh();if(!f.length)return;const id=Date.now();D.subs.push(...f.map((x,i)=>({id:id+i,...x})));imp=null;done=`<p>انضاف ${f.length} مشترك.</p>`;save();list()}
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;armed='';edit=null;adding=false;form();draw()}};
 $('list').onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;if(a==='sync')return sync(true);if(a==='out')return out();if(a==='boards'){tab='t';return draw(),form()}if(a==='page'){page=k;form();return draw()}if(a==='open'){open=Number(k);paying=hist=false;armed='';adding=false;edit=null;form();draw();return scrollTo(0,0)}
 if(a==='sas'||a==='sasurl'){let u=get('sasurl','');
 if(!u||a==='sasurl'){const v=prompt('الصق رابط لوحة SAS',u||'http://');if(!v||!/^https?:\/\/[^\s\/]+/.test(v.trim()))return;u=v.trim();put('sasurl',u)}
 if(a==='sas'){const x=D.subs.find(s=>s.id===open);if(x&&x.user&&navigator.clipboard)navigator.clipboard.writeText(x.user).catch(()=>{});window.open(u,'_blank','noopener')}return}
+if(a==='backup'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));l.download='daftar-'+day()+'.json';l.click();return}
+if(a==='doimp')return doImport();
 if(a==='close'){open=0;armed='';edit=null;form();return draw()}
 if(a==='paybox'){paying=!paying;list();if(paying){const i=$('p'+open);i.focus();i.scrollIntoView({block:'center'})}return}
 if(a==='hist'){hist=!hist;return list()}const id=Number(k),x=D.subs.find(s=>s.id===id);
