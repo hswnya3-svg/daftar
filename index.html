@@ -42,6 +42,7 @@ main{padding-bottom:9rem!important}
 textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.5rem}.card>input{margin-top:.4rem}
 .bhero{background:linear-gradient(150deg,#3a1d12,#b4633f);border-radius:20px;padding:1rem;margin-bottom:.6rem;color:#fff}.bhero small,.bhero a{color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.tiles .card{text-align:center;margin:0}.tiles .card.on{background:var(--main);color:var(--on)}.tiles{margin-bottom:.6rem}
 .menu{display:block;width:100%;text-align:right;margin-bottom:.4rem;padding:.8rem}
 .row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0;align-items:center}
 .row input{width:8rem}.row a{color:var(--main);padding:.4rem}
@@ -70,7 +71,7 @@ function $(i){return document.getElementById(i)}
 function day(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const URL_='https://hywudvfkluyuegvqezvh.supabase.co',KEY='sb_publishable_kLBdo-KvpjJrsz2hICzr9w_ktsZ8vOJ';
-const COLS={boards:['id','name','type','url','username','balance'],towers:['id','name','sector','ip','kind'],subs:['id','name','phone','username','plan','manager','notes','board','tower','price','open','exp'],log:['id','type','sub','amt','note','date','prev','next']};
+const COLS={boards:['id','name','type','url','username','balance'],towers:['id','name','sector','ip','kind','brand'],subs:['id','name','phone','username','plan','manager','notes','board','tower','price','open','exp'],log:['id','type','sub','amt','note','date','prev','next']};
 const TB=['boards','towers','subs','log'];
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -102,11 +103,11 @@ const status=x=>{const n=left(x);return n===null?'بدون تاريخ':n<0?'من
 function inp(k,l,v='',type='text',req=''){return `<label>${l}<input name="${k}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="any"':''} ${req}></label>`}
 function form(){
 const x=edit||{};let h='';
-if(tab==='s'&&(adding||edit))h=inp('name','اسم المشترك',x.name,'text','required')+`<label>اللوحة<select name="board"><option value="">بدون</option>${(D.boards||[]).map(b=>`<option value="${b.id}" ${x.board==b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`+inp('phone','رقم الهاتف',x.phone,'tel')+inp('user','اليوزر',x.user)+inp('plan','نوع الاشتراك',x.plan)+inp('manager','المدير',x.manager)
+if(tab==='s'&&(adding||edit))h=inp('name','اسم المشترك',x.name,'text','required')+`<label>اللوحة<select name="board"><option value="">بدون</option>${(D.boards||[]).map(b=>`<option value="${b.id}" ${x.board==b.id?'selected':''}>${esc(b.name)} - ${esc(b.type)}</option>`).join('')}</select></label>`+inp('phone','رقم الهاتف',x.phone,'tel')+inp('user','اليوزر',x.user)+inp('plan','نوع الاشتراك',x.plan)+inp('manager','المدير',x.manager)
 +`<label>السكتر<select name="tower"><option value="">بدون</option>${D.towers.map(t=>`<option value="${t.id}" ${x.tower==t.id?'selected':''}>${esc(t.name)} - ${esc(t.sector)}</option>`).join('')}</select></label>`
 +inp('price','سعر الاشتراك (د.ع)',x.price,'number','required')+inp('open','دين سابق',x.open||0,'number')+inp('exp','تاريخ الانتهاء',x.exp,'date');
-if(tab==='t'&&(adding||edit))h=inp('name','اسم البرج',x.name??tw,'text','required')+inp('sector','اسم الجهاز',x.sector,'text','required')+inp('ip','عنوان IP',x.ip)+`<label>النوع<select name="kind">${K.map(k=>`<option ${k===(x.kind||kind)?'selected':''}>${k}</option>`).join('')}</select></label>`;
-if(tab==='m'&&page==='boards'&&(adding||edit))h=inp('name','اسم اللوحة',x.name,'text','required')+`<label>نوع اللوحة<select name="type">${['SAS 4','SAS 3','أخرى'].map(k=>`<option ${x.type===k?'selected':''}>${k}</option>`).join('')}</select></label>`+inp('url','رابط اللوحة',x.url,'text','required')+inp('username','يوزر المدير (بدون كلمة مرور)',x.username)+inp('balance','الرصيد (تسجيل يدوي)',x.balance||0,'number');
+if(tab==='t'&&(adding||edit))h=inp('name','اسم البرج',x.name??tw,'text','required')+inp('sector','اسم الجهاز',x.sector,'text','required')+inp('ip','عنوان IP',x.ip)+`<label>الشركة<select name="brand">${['MikroTik','Ubiquiti','Mimosa','أخرى'].map(k=>`<option ${x.brand===k?'selected':''}>${k}</option>`).join('')}</select></label>`+`<label>النوع<select name="kind">${K.map(k=>`<option ${k===(x.kind||kind)?'selected':''}>${k}</option>`).join('')}</select></label>`;
+if(tab==='m'&&page==='boards'&&(adding||edit))h=inp('name','اسم اللوحة',x.name,'text','required')+`<label>نوع اللوحة<select name="type">${['SAS 4','SAS 3','Radius Manager','User Manager','أخرى'].map(k=>`<option ${x.type===k?'selected':''}>${k}</option>`).join('')}</select></label>`+inp('url','رابط اللوحة',x.url,'text','required')+inp('username','يوزر المدير (بدون كلمة مرور)',x.username)+inp('balance','الرصيد (تسجيل يدوي)',x.balance||0,'number');
 if(tab==='m'&&page==='log')h=inp('amt','مبلغ المصروف','','number','required')+inp('note','التفاصيل');
 $('f').innerHTML=h&&h+`<button class="on">${edit?'حفظ التعديل':'حفظ'}</button>`}
 function del(k){return `<button data-a="del" data-k="${k}">${armed==='del'+k?'تأكيد الحذف':'حذف'}</button>`}
@@ -122,6 +123,7 @@ const d=debt(x),t=D.towers.find(t=>t.id==x.tower),n=left(x);
 let p=String(x.phone).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
 const r=(l,v)=>`<div class="line"><span>${l}</span><b>${v||'--'}</b></div>`;
 const ltr=v=>v?`<bdi dir="ltr">${esc(v)}</bdi>`:'';
+const bd=D.boards.find(b=>b.id==x.board);
 const tb=(k,i,l)=>`<button class="${panel===k?'on':''}" data-a="panel" data-k="${k}" aria-label="${l}">${i}</button>`;
 const send=(l,m)=>(p?`<a class="act" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(m)}">${l} (واتساب)</a>`:'')+`<a class="act" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text=${encodeURIComponent(m)}">${l} (تيليجرام)</a>`;
 const field=(id,l,type='number')=>`<input id="${id}" type="${type}" ${type==='number'?'min="0"':''} placeholder="${l}" aria-label="${l}">`;
@@ -135,8 +137,8 @@ if(panel==='more')h=`<button class="act" data-a="edit" data-k="${x.id}">تعدي
 if(panel==='renew')h=`<button class="act on" data-a="sas">فتح لوحة SAS للتفعيل</button><button class="act" data-a="renew" data-k="${x.id}">${armed==='renew'+x.id?'اضغط مرة ثانية للتأكيد':'تسجيل التجديد على الدين ('+x.price.toLocaleString('en')+')'}</button>`;
 const box=h?`<div class="card">${h}</div>`:'',low=panel==='pay'||panel==='renew';
 return `<div class="tools"><button data-a="close" aria-label="رجوع">→</button><span></span>${tb('debt','$','إضافة دين')}${tb('bell','🔔','تنبيه')}${tb('note','📝','ملاحظة')}${tb('hist','🕘','السجل')}${tb('more','⋮','المزيد')}</div>${low?'':box}
-<div class="hero"><small>الاسم</small><div class="big">${esc(x.name)}</div><br><small>الديون</small><div class="big">${num(d)} د.ع</div></div>
-<div class="card">${r('الحالة','غير مربوط')}${r('المتبقي',n===null?'':n<0?'منتهي':n+' يوم')}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الإشتراك',ltr(x.plan))}${r('المدير',ltr(x.manager))}${r('اليوزر',ltr(x.user))}${r('رقم الهاتف الاول',ltr(x.phone))}${r('تاريخ انتهاء الإشتراك',ltr(x.exp))}${r('السكتر',t?esc(t.name)+' - '+esc(t.sector):'')}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
+<div class="hero">${bd?`<b style="float:left" dir="ltr">${esc(bd.type)}</b>`:''}<small>الاسم</small><div class="big">${esc(x.name)}</div><br><small>الديون</small><div class="big">${num(d)} د.ع</div></div>
+<div class="card">${r('الحالة','غير مربوط')}${r('المتبقي',n===null?'':n<0?'منتهي':n+' يوم')}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الإشتراك',ltr(x.plan))}${r('اللوحة',bd?esc(bd.name)+' - '+esc(bd.type):'')}${r('المدير',ltr(x.manager))}${r('اليوزر',ltr(x.user))}${r('رقم الهاتف الاول',ltr(x.phone))}${r('تاريخ انتهاء الإشتراك',ltr(x.exp))}${r('السكتر',t?esc(t.name)+' - '+esc(t.sector):'')}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
 ${low?box:''}<button class="act" data-a="panel" data-k="pay">💳 تسديد مبلغ</button><button class="act on" data-a="panel" data-k="renew">↻ تجديد الإشتراك</button>`}
 let dev=0,dtab='dev',metric='Throughput',menu=false;
 const M=['Throughput','CPU','CCQ','Noise'];
@@ -145,13 +147,13 @@ const pic='<svg width="44" height="92" viewBox="0 0 44 92" aria-hidden="true"><r
 const web=ip=>/^[\w.:-]+$/.test(ip||'')?'http://'+ip:'';
 const count=t=>D.subs.filter(x=>x.tower==t.id).length;
 function devCard(t){const u=web(t.ip);
-return `<div class="card"><div class="dhead"><div style="flex:1;min-width:0"><button class="link" data-a="dopen" data-k="${t.id}">${esc(t.sector)}</button><small>${esc(t.name)} | <bdi dir="ltr">${esc(t.ip)}</bdi></small>
+return `<div class="card"><div class="dhead"><div style="flex:1;min-width:0"><button class="link" data-a="dopen" data-k="${t.id}">${esc(t.sector)}</button><small>${esc(t.brand||'')} ${esc(t.name)} | <bdi dir="ltr">${esc(t.ip)}</bdi></small>
 <div class="row">${box('Clients')}${box('CCQ')}<button data-a="refresh" aria-label="تحديث">↻</button>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="صفحة الجهاز">⌂</a>`:''}</div></div>${pic}</div>
 <div class="grid">${['↓ Rx','↑ Tx','↔ Ethernet','Noise','Uptime'].map(v=>box(v)).join('')}</div></div>`}
 function devView(t){const u=web(t.ip);
 let h=`<div class="tools"><button data-a="dclose">→ رجوع</button><span></span><button data-a="dmenu" aria-label="القائمة">⋮</button></div>`;
 if(menu)h+=`<div class="card">${u?`<a class="act" href="${esc(u)}" target="_blank" rel="noopener">فتح صفحة الجهاز</a>`:''}<button class="act" data-a="reboot">إعادة تشغيل الجهاز</button><button class="act" data-a="dedit" data-k="${t.id}">تعديل</button>${del(t.id).replace('<button','<button class="act"')}</div>`;
-h+=`<div class="hero dhead"><div style="flex:1;min-width:0"><div class="big">${esc(t.sector)}</div><bdi dir="ltr">${esc(t.ip)}</bdi><div class="big">--</div><small>Uptime</small></div>${pic}</div>`;
+h+=`<div class="hero dhead"><div style="flex:1;min-width:0"><div class="big">${esc(t.sector)}</div><bdi dir="ltr">${esc(t.brand||'')} ${esc(t.ip)}</bdi><div class="big">--</div><small>Uptime</small></div>${pic}</div>`;
 if(dtab==='dev')h+=`<div class="card"><div class="row">${M.map(m=>chip('metric',m,m,m===metric)).join('')}</div>
 <svg viewBox="0 0 320 140" width="100%" role="img" aria-label="${metric}: لا توجد قراءات"><path d="M30 10V120H310M30 45H310M30 80H310" stroke="#34363d" fill="none"/><text x="170" y="70" fill="#8d9097" text-anchor="middle">لا توجد قراءات بعد</text></svg></div>
 <div class="grid">${box('Clients')}${box('RX Throughput')}${box('TX Throughput')}</div>`;
@@ -160,12 +162,14 @@ return h+`<div class="row">${chip('dtab','cli','Clients '+count(t),dtab==='cli')
 let bf='',tl='';
 function boardsView(){const subs=D.subs.filter(x=>!bf||x.board==bf);
 const tile=(v,l)=>`<div class="card"><small>${l}</small><div class="big">${v}</div></div>`;
-let h=`<div class="row"><select id="bf" aria-label="اللوحة"><option value="">الكل</option>${D.boards.map(b=>`<option value="${b.id}" ${bf==b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select><button data-a="badd">${adding?'إغلاق':'+ لوحة جديدة'}</button></div>`;
+let h=`<div class="row"><select id="bf" aria-label="اللوحة"><option value="">الكل</option>${D.boards.map(b=>`<option value="${b.id}" ${bf==b.id?'selected':''}>${esc(b.name)} - ${esc(b.type)}</option>`).join('')}</select><button data-a="badd">${adding?'إغلاق':'+ لوحة جديدة'}</button></div>`;
 h+=D.boards.filter(b=>!bf||b.id==bf).map(b=>`<div class="bhero"><div class="big">${esc(b.name)}</div><small>${esc(b.type)} | <bdi dir="ltr">${esc(b.username)}</bdi></small><div class="big">${num(b.balance||0)} د.ع</div><div class="row"><a href="${esc(b.url)}" target="_blank" rel="noopener">فتح اللوحة</a><button data-a="bedit" data-k="${b.id}">تعديل</button><button data-a="bdel" data-k="${b.id}">${armed==='bdel'+b.id?'تأكيد الحذف':'حذف'}</button></div></div>`).join('')||'<p>ماكو لوحات بعد. أضف أول لوحة.</p>';
-const G2={all:['الكل',()=>true],act:['الفعالين',x=>x.exp&&left(x)>=0],soon:['قريب الانتهاء',x=>x.exp&&left(x)>=0&&left(x)<=3],end:['منتهي',ended],owe:['المديونين',x=>debt(x)>0]};
+const G2={all:['الكل',()=>true],act:['الفعالين',x=>x.exp&&left(x)>=0],soon:['قريب الانتهاء',x=>x.exp&&left(x)>=0&&left(x)<=3],end:['منتهي',ended]};
 const ids=new Set(subs.map(x=>x.id));
 const paid=n=>D.log.filter(l=>l.type==='pay'&&ids.has(l.sub)&&l.date.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
-h+=`<div class="tiles">${Object.entries(G2).map(([k,[l,f]])=>`<button class="card ${tl===k?'on':''}" data-a="tile" data-k="${k}">${l}<div class="big">${subs.filter(f).length}</div></button>`).join('')}<div class="card">المتصلين<div class="big">--</div></div></div>
+const tb=k=>`<button class="card ${tl===k?'on':''}" data-a="tile" data-k="${k}">${G2[k][0]}<div class="big">${subs.filter(G2[k][1]).length}</div></button>`;
+const off=l=>`<div class="card">${l}<div class="big">--</div></div>`;
+h+=`<div class="tiles">${tb('all')}${off('المتصلين')}${tb('act')}${off('غير المتصلين')}${tb('soon')}${tb('end')}</div>
 <div class="card">${[['الدين الكلي',subs.reduce((t,x)=>t+Math.max(0,debt(x)),0)],['تسديدات اليوم',paid(10)],['تسديدات الشهر',paid(7)],['مبلغ الاشتراكات الفعالة',subs.filter(G2.act[1]).reduce((t,x)=>t+x.price,0)]].map(([l,v])=>`<div class="line"><span>${l}</span><b>${num(v)} د.ع</b></div>`).join('')}</div>`;
 if(tl)h+=subs.filter(G2[tl][1]).map(x=>`<button class="menu" data-a="goto" data-k="${x.id}">${esc(x.name)} | الدين: ${num(debt(x))} ‹</button>`).join('')||'<p>ماكو مشتركين بهذا القسم.</p>';
 return h}
