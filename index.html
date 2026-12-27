@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#121419">
-<title>دفتر الشغل</title>
+<title>نت برو</title>
 <meta name="claude:search" content="تطبيق عربي لإدارة مشتركي أبراج الإنترنت. تسجّل المشتركين والأبراج واللوحات، تجدد الاشتراكات، تتابع الديون والتسديدات والأرباح، وتفتح رسالة واتساب جاهزة.">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +48,7 @@ main{padding-bottom:9rem!important}
 <body>
 <main>
 <p id="msg" class="neg" role="status"></p>
-<form id="login" hidden><h1>دفتر الشغل</h1><label>الإيميل<input name="email" type="email" required></label><label>كلمة المرور<input name="pw" type="password" required></label><button class="on">دخول</button></form>
+<form id="login" hidden><h1>نت برو</h1><label>الإيميل<input name="email" type="email" required></label><label>كلمة المرور<input name="pw" type="password" minlength="6" required></label><button class="on">دخول</button><button type="button" id="signup">إنشاء حساب جديد (بنفس الحقول)</button></form>
 <div id="app" hidden>
 <div id="top"></div>
 <form id="f"></form>
@@ -89,7 +89,7 @@ function sync(load){chain=chain.then(async()=>{try{note('جاري الحفظ...'
 catch(e){note('ما انحفظ بالسيرفر. تأكد من النت، والتغييرات باقية بالجهاز. '+String(e.message).slice(0,120))}});return chain}
 function save(){put('data',D);sync()}
 function start(){const on=!!ses;$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;if(on){D=get('data',D);form();draw();sync(true)}}
-async function out(){await sync();if($('msg').textContent)return;['ses','base','data'].forEach(k=>localStorage.removeItem(k));location.reload()}
+async function out(){await sync();if($('msg').textContent)return;['ses','base','data','sasurl'].forEach(k=>localStorage.removeItem(k));location.reload()}
 const num=n=>`<bdi dir="ltr">${n.toLocaleString('en')}</bdi>`;
 const debt=x=>D.log.reduce((t,l)=>l.sub!==x.id?t:t+(l.type==='renew'?l.amt:l.type==='pay'?-l.amt:0),x.open||0);
 const left=x=>x.exp?Math.round((new Date(x.exp)-new Date(day()))/864e5):null;
@@ -198,6 +198,11 @@ $('f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e
 for(const k of ['price','open','amt'])if(k in o)o[k]=Number(o[k]);
 if(edit){Object.assign(edit,o);edit=null}else{o.id=Date.now();adding=false;if(tab==='s')D.subs.push(o);else if(tab==='t')D.towers.push(o);else D.log.push({...o,type:'out',date:day()})}
 save();form();draw()};
+function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};put('ses',ses)}
+$('signup').onclick=async()=>{const f=$('login');if(!f.reportValidity())return;note('جاري إنشاء الحساب...');
+try{const r=await fetch(URL_+'/auth/v1/signup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:f.elements.email.value.trim(),password:f.elements.pw.value})});
+const j=await r.json();if(!r.ok)return note('ما انعمل الحساب: '+(j.msg||j.error_description||r.status));
+if(j.access_token){session(j);note('');f.reset();start()}else note('افتح إيميلك وأكد الحساب، وبعدها سجّل دخول.')}catch(e){note('تعذر الاتصال بالسيرفر')}};
 $('login').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;note('جاري الدخول...');
 try{await auth('password',{email:f.email.value.trim(),password:f.pw.value});note('');e.target.reset();start()}catch(x){note(x.status===400?'الإيميل أو كلمة المرور غلط':'تعذر الاتصال بالسيرفر')}};
 start();
