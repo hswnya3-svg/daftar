@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#121419">
 <title>دفتر الشغل</title>
 <meta name="claude:search" content="تطبيق عربي لإدارة مشتركي أبراج الإنترنت. تسجّل المشتركين والأبراج واللوحات، تجدد الاشتراكات، تتابع الديون والتسديدات والأرباح، وتفتح رسالة واتساب جاهزة.">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
@@ -198,6 +201,7 @@ save();form();draw()};
 $('login').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;note('جاري الدخول...');
 try{await auth('password',{email:f.email.value.trim(),password:f.pw.value});note('');e.target.reset();start()}catch(x){note(x.status===400?'الإيميل أو كلمة المرور غلط':'تعذر الاتصال بالسيرفر')}};
 start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
