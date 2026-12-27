@@ -54,7 +54,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px s
 <body>
 <main>
 <p id="msg" class="neg" role="status"></p>
-<form id="login" hidden><h1>نت برو</h1><label>الإيميل<input name="email" type="email" required></label><label>كلمة المرور<input name="pw" type="password" minlength="6" required></label><button class="on">دخول</button><button type="button" id="signup">إنشاء حساب جديد (بنفس الحقول)</button></form>
+<form id="login" hidden><h1>نت برو</h1><label id="ln" hidden>الاسم الكامل<input name="fullname" autocomplete="name" minlength="3"></label><label>الإيميل<input name="email" type="email" required></label><label>كلمة المرور<input name="pw" type="password" required></label><label id="l2" hidden>تأكيد كلمة المرور<input name="pw2" type="password"></label><button class="on" id="go">دخول</button><button type="button" id="signup">إنشاء حساب جديد</button></form>
 <div id="app" hidden>
 <div id="top"></div>
 <form id="f"></form>
@@ -265,12 +265,16 @@ if(o.url&&!/^https?:\/\//.test(o.url))o.url='http://'+o.url.trim();
 if(edit){Object.assign(edit,o);edit=null}else{o.id=Date.now();adding=false;if(tab==='s')D.subs.push(o);else if(tab==='t')D.towers.push(o);else if(page==='boards')D.boards.push(o);else D.log.push({...o,type:'out',date:day()})}
 save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};put('ses',ses)}
-$('signup').onclick=async()=>{const f=$('login');if(!f.reportValidity())return;note('جاري إنشاء الحساب...');
-try{const r=await fetch(URL_+'/auth/v1/signup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:f.elements.email.value.trim(),password:f.elements.pw.value})});
+let reg=false;
+$('signup').onclick=()=>{reg=!reg;const f=$('login').elements;$('ln').hidden=$('l2').hidden=!reg;f.fullname.required=f.pw2.required=reg;f.pw.minLength=reg?8:0;
+$('go').textContent=reg?'إنشاء الحساب':'دخول';$('signup').textContent=reg?'عندي حساب، تسجيل الدخول':'إنشاء حساب جديد';note('')};
+$('login').onsubmit=async e=>{e.preventDefault();const form=e.target,f=form.elements,email=f.email.value.trim(),password=f.pw.value;
+if(reg&&password!==f.pw2.value)return note('كلمتا المرور غير متطابقتين');note(reg?'جاري إنشاء الحساب...':'جاري الدخول...');
+try{if(!reg){await auth('password',{email,password});note('');form.reset();return start()}
+const r=await fetch(URL_+'/auth/v1/signup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password,data:{name:f.fullname.value.trim()}})});
 const j=await r.json();if(!r.ok)return note('ما انعمل الحساب: '+(j.msg||j.error_description||r.status));
-if(j.access_token){session(j);note('');f.reset();start()}else note('افتح إيميلك وأكد الحساب، وبعدها سجّل دخول.')}catch(e){note('تعذر الاتصال بالسيرفر')}};
-$('login').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;note('جاري الدخول...');
-try{await auth('password',{email:f.email.value.trim(),password:f.pw.value});note('');e.target.reset();start()}catch(x){note(x.status===400?'الإيميل أو كلمة المرور غلط':'تعذر الاتصال بالسيرفر')}};
+form.reset();$('signup').click();if(j.access_token){session(j);start()}else note('دزينا رسالة تأكيد لإيميلك. أكد الحساب وبعدها سجّل دخول.')}
+catch(x){note(x.status===400?'الإيميل أو كلمة المرور غلط، أو الحساب غير مؤكد':'تعذر الاتصال بالسيرفر')}};
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
