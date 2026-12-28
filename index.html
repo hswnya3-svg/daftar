@@ -62,6 +62,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px s
 </div>
 </main>
 <nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const T={s:'المشتركين',t:'الأجهزة',i:'الإحصائيات',m:'المزيد'},K=['Sector','Link','Switch','Ping'];
@@ -160,9 +161,9 @@ if(dtab==='dev')h+=`<div class="card"><div class="row">${M.map(m=>chip('metric',
 else h+=D.subs.filter(x=>x.tower==t.id).map(x=>`<div class="card"><b>${esc(x.name)}</b><small dir="ltr">${esc(x.user)}</small></div>`).join('')||'<p>ماكو مشتركين مربوطين بهذا الجهاز.</p>';
 return h+`<div class="row">${chip('dtab','cli','Clients '+count(t),dtab==='cli')}${chip('dtab','dev','Device',dtab==='dev')}</div>`}
 let bf='',tl='',AG=null;
-const fresh_=()=>AG&&AG.seen&&Date.now()-new Date(AG.seen)<5*6e4;
-const names=()=>new Set(AG.users.toLowerCase().split(',').filter(Boolean));
-const online=x=>!fresh_()||!x.user?null:names().has(x.user.trim().toLowerCase());
+const live={};
+const fresh_=()=>Object.keys(live).length>0;
+const online=x=>{const l=live[x.board];return !l||!x.user?null:l.has(x.user.trim().toLowerCase())};
 const net=x=>{const o=online(x);return o===null?'غير مربوط':o?'🟢 متصل':'🔴 غير متصل'};
 const up={};
 const dstat=t=>up[t.ip]===undefined?'':up[t.ip]?'🟢 يستجيب':'🔴 لا يستجيب';
@@ -189,16 +190,30 @@ return `<div class="card"><b>${fresh_()?'🟢 المايكروتك مربوط':'
 function boardsView(){const subs=D.subs.filter(x=>!bf||x.board==bf);
 const tile=(v,l)=>`<div class="card"><small>${l}</small><div class="big">${v}</div></div>`;
 let h=`<div class="row"><select id="bf" aria-label="اللوحة"><option value="">الكل</option>${D.boards.map(b=>`<option value="${b.id}" ${bf==b.id?'selected':''}>${esc(b.name)} - ${esc(b.type)}</option>`).join('')}</select><button data-a="badd">${adding?'إغلاق':'+ لوحة جديدة'}</button></div>`;
-h+=D.boards.filter(b=>!bf||b.id==bf).map(b=>`<div class="bhero"><div class="big">${esc(b.name)}</div><small>${esc(b.type)} | <bdi dir="ltr">${esc(b.username)}</bdi></small><div class="big">${num(b.balance||0)} د.ع</div><div class="row"><a href="${esc(b.url)}" target="_blank" rel="noopener">فتح اللوحة</a><button data-a="bedit" data-k="${b.id}">تعديل</button><button data-a="bdel" data-k="${b.id}">${armed==='bdel'+b.id?'تأكيد الحذف':'حذف'}</button></div></div>`).join('')||'<p>ماكو لوحات بعد. أضف أول لوحة.</p>';
+h+=D.boards.filter(b=>!bf||b.id==bf).map(b=>`<div class="bhero"><div class="big">${esc(b.name)}</div><small>${esc(b.type)} | <bdi dir="ltr">${esc(b.username)}</bdi></small><div class="big">${num(b.balance||0)} د.ع</div><div class="row"><input id="su${b.id}" placeholder="يوزر الساس" aria-label="يوزر الساس" value="${esc(b.username)}"><input id="sp${b.id}" type="password" placeholder="الباسورد" aria-label="باسورد الساس"><button data-a="sync_sas" data-k="${b.id}">مزامنة من الساس</button></div><div class="row"><a href="${esc(b.url)}" target="_blank" rel="noopener">فتح اللوحة</a><button data-a="bedit" data-k="${b.id}">تعديل</button><button data-a="bdel" data-k="${b.id}">${armed==='bdel'+b.id?'تأكيد الحذف':'حذف'}</button></div></div>`).join('')||'<p>ماكو لوحات بعد. أضف أول لوحة.</p>';
 const G2={all:['الكل',()=>true],act:['الفعالين',x=>x.exp&&left(x)>=0],soon:['قريب الانتهاء',x=>x.exp&&left(x)>=0&&left(x)<=3],end:['منتهي',ended]};
 const ids=new Set(subs.map(x=>x.id));
 const paid=n=>D.log.filter(l=>l.type==='pay'&&ids.has(l.sub)&&l.date.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
 const tb=k=>`<button class="card ${tl===k?'on':''}" data-a="tile" data-k="${k}">${G2[k][0]}<div class="big">${subs.filter(G2[k][1]).length}</div></button>`;
 const off=l=>`<div class="card">${l}<div class="big">--</div></div>`;
-h+=`<div class="tiles">${tb('all')}${AG&&fresh_()?`<div class="card">المتصلين<div class="big">${subs.filter(x=>online(x)===true).length}</div></div>`:off('المتصلين')}${tb('act')}${AG&&fresh_()?`<div class="card">غير المتصلين<div class="big">${subs.filter(x=>online(x)===false).length}</div></div>`:off('غير المتصلين')}${tb('soon')}${tb('end')}</div>
+h+=`<div class="tiles">${tb('all')}${fresh_()?`<div class="card">المتصلين<div class="big">${subs.filter(x=>online(x)===true).length}</div></div>`:off('المتصلين')}${tb('act')}${fresh_()?`<div class="card">غير المتصلين<div class="big">${subs.filter(x=>online(x)===false).length}</div></div>`:off('غير المتصلين')}${tb('soon')}${tb('end')}</div>
 <div class="card">${[['الدين الكلي',subs.reduce((t,x)=>t+Math.max(0,debt(x)),0)],['تسديدات اليوم',paid(10)],['تسديدات الشهر',paid(7)],['مبلغ الاشتراكات الفعالة',subs.filter(G2.act[1]).reduce((t,x)=>t+x.price,0)]].map(([l,v])=>`<div class="line"><span>${l}</span><b>${num(v)} د.ع</b></div>`).join('')}</div>`;
 if(tl)h+=subs.filter(G2[tl][1]).map(x=>`<button class="menu" data-a="goto" data-k="${x.id}">${esc(x.name)} | الدين: ${num(debt(x))} ‹</button>`).join('')||'<p>ماكو مشتركين بهذا القسم.</p>';
 return h}
+async function sasSync(id){const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)return note('المزامنة تشتغل من تطبيق APK فقط.');
+const b=D.boards.find(b=>b.id===id),user=$('su'+id).value.trim(),password=$('sp'+id).value;if(!user||!password)return note('اكتب يوزر وباسورد الساس.');
+let token='';try{const base_=new URL(b.url).origin+'/admin/api/index.php/api/';
+const call=async(route,body)=>{const r=await H.post({url:base_+route,headers:{'Content-Type':'application/json',Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{})},data:{payload:CryptoJS.AES.encrypt(JSON.stringify(body),'abcdefghijuklmno0123456789012345').toString()},connectTimeout:15000,readTimeout:30000});
+if(r.status!==200)throw new Error('رمز '+r.status);return typeof r.data==='string'?JSON.parse(r.data):r.data};
+const all=async route=>{const out=[];for(let page=1;page<=60;page++){const j=await call(route,{page,count:200,sortBy:'username',direction:'asc',search:''});if(!Array.isArray(j.data))throw new Error('رد غير متوقع');out.push(...j.data);if(page>=(j.last_page||1))break}return out};
+note('جاري الدخول للساس...');token=(await call('login',{username:user,password})).token;if(!token)throw new Error('اليوزر أو الباسورد غلط');
+note('جاري جلب المشتركين...');const users=await all('index/user');
+let add=0,upd=0,n=Date.now();const have=new Map(D.subs.filter(x=>x.user).map(x=>[x.user.toLowerCase(),x]));
+for(const u of users){if(!u.username)continue;const info={exp:String(u.expiration||'').slice(0,10),plan:u.profile_details?.name||'',manager:u.parent_username||'',board:id};
+const x=have.get(u.username.toLowerCase());if(x){Object.assign(x,info);x.phone||=u.phone||'';upd++}else{D.subs.push({id:n++,name:[u.firstname,u.lastname].filter(Boolean).join(' ')||u.username,user:u.username,phone:u.phone||'',price:0,open:0,tower:'',notes:'',...info});add++}}
+save();let msg=`تمت المزامنة: انضاف ${add} وتحدّث ${upd}.`;
+try{live[id]=new Set((await all('index/online')).map(o=>String(o.username||'').toLowerCase()));msg+=` المتصلين: ${live[id].size}`}catch(e){msg+=' وما كدرت أجيب المتصلين: '+e.message}
+list();note(msg)}catch(e){note('ما تمت المزامنة: '+e.message)}}
 const chip=(a,k,l,on)=>`<button class="${on?'on':''}" data-a="${a}" data-k="${k}">${l}</button>`;
 const ended=x=>x.exp&&left(x)<0;
 const total=()=>D.subs.reduce((t,x)=>t+Math.max(0,debt(x)),0);
@@ -263,6 +278,7 @@ if(x.user&&navigator.clipboard)navigator.clipboard.writeText(x.user).catch(()=>{
 if(a==='tile'){tl=tl===k?'':k;return list()}
 if(a==='goto'){tab='s';page='';open=Number(k);panel='';form();draw();return scrollTo(0,0)}
 if(a==='copysc'){const t=$('sc');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>note('انتسخ السكربت.')).catch(()=>note('انسخه يدوياً من المربع.'));return}
+if(a==='sync_sas')return sasSync(Number(k));
 if(a==='badd'){adding=!adding;edit=null;form();return list()}
 if(a==='bedit'){edit=D.boards.find(b=>b.id===Number(k));form();return scrollTo(0,0)}
 if(a==='bdel'){if(armed!==a+k){armed=a+k;return list()}D.boards=D.boards.filter(b=>b.id!==Number(k));D.subs.forEach(x=>{if(x.board==k)x.board=''});bf='';armed='';save();return draw()}
