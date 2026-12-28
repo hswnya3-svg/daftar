@@ -1,0 +1,30 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir www && echo "<p>Net Pro</p>" > www/index.html
+          cat > capacitor.config.json <<'CFG'
+          {"appId":"com.netpro.manager","appName":"نت برو","webDir":"www",
+           "server":{"url":"https://hswnya3-svg.github.io/daftar/","cleartext":true},
+           "plugins":{"CapacitorHttp":{"enabled":false}}}
+          CFG
+          npx cap add android
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netpro-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
