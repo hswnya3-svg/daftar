@@ -94,7 +94,7 @@ D=n;for(const t of TB)base[t]=D[t].map(x=>row(t,x));put('base',base);put('data',
 function sync(load){chain=chain.then(async()=>{try{note('جاري الحفظ...');await push();if(load){await pull();form();draw()}note('')}
 catch(e){note('ما انحفظ بالسيرفر. تأكد من النت، والتغييرات باقية بالجهاز. '+String(e.message).slice(0,120))}});return chain}
 function save(){put('data',D);sync()}
-function start(){const on=!!ses;$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;if(on){D=get('data',D);D.boards||=[];form();draw();sync(true).then(agent)}}
+function start(){const on=!!ses;$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;if(on){D=get('data',D);D.boards||=[];form();draw();sync(true)}}
 async function out(){await sync();if($('msg').textContent)return;['ses','base','data','sasurl'].forEach(k=>localStorage.removeItem(k));location.reload()}
 const num=n=>`<bdi dir="ltr">${n.toLocaleString('en')}</bdi>`;
 const debt=x=>D.log.reduce((t,l)=>l.sub!==x.id?t:t+(l.type==='renew'||l.type==='debt'?l.amt:l.type==='pay'?-l.amt:0),x.open||0);
@@ -164,11 +164,14 @@ const fresh_=()=>AG&&AG.seen&&Date.now()-new Date(AG.seen)<5*6e4;
 const names=()=>new Set(AG.users.toLowerCase().split(',').filter(Boolean));
 const online=x=>!fresh_()||!x.user?null:names().has(x.user.trim().toLowerCase());
 const net=x=>{const o=online(x);return o===null?'غير مربوط':o?'🟢 متصل':'🔴 غير متصل'};
-const dstat=t=>!fresh_()||!t.ip?'':AG.up.split(',').includes(t.ip.trim())?'🟢 شغال':'🔴 طافي';
+const up={};
+const dstat=t=>up[t.ip]===undefined?'':up[t.ip]?'🟢 يستجيب':'🔴 لا يستجيب';
+async function checkDevices(){const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)return note('فحص الأجهزة يشتغل بتطبيق APK فقط.');note('جاري فحص الأجهزة...');
+await Promise.all(D.towers.filter(t=>/^\d{1,3}(\.\d{1,3}){3}$/.test((t.ip||'').trim())).map(async t=>{try{await H.get({url:'http://'+t.ip.trim(),connectTimeout:4000,readTimeout:4000,responseType:'text'});up[t.ip]=true}catch(e){up[t.ip]=/ssl|cert|handshake/i.test(e.message)}}));note('');list()}
 async function agent(){if(!ses)return;try{let r=await(await api('agent?select=*')).json();
 if(!r.length)r=await(await api('agent',{method:'POST',headers:{Prefer:'return=representation'},body:'{}'})).json();
 AG=r[0];if(!panel&&!adding&&!edit&&page!=='imp'&&page!=='agent')list()}catch(e){if(page==='agent')note('شغّل كود SQL الخاص بالربط أولاً.')}}
-setInterval(agent,60000);
+
 function script(){const ips=D.towers.map(t=>(t.ip||'').trim()).filter(i=>/^\d+\.\d+\.\d+\.\d+$/.test(i)).join(',');
 return `/system scheduler remove [find name=netpro]
 /system script remove [find name=netpro]
@@ -211,7 +214,7 @@ if(tab==='i')h=stat(D.subs.length,'عدد المشتركين')+stat(total(),'ا�
 if(tab==='m'&&page==='agent'){$('list').innerHTML=agentView();return}
 if(tab==='m'&&page==='boards'){$('list').innerHTML=boardsView();return}
 if(tab==='m'&&page==='imp'){$('list').innerHTML=impView();return}
-if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[D.subs.length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><button class="menu" data-a="page" data-k="boards">اللوحات ‹</button><button class="menu" data-a="page" data-k="agent">ربط المايكروتك (متصل / غير متصل) ‹</button><button class="menu" data-a="page" data-k="log">سجل العمليات والمصاريف ‹</button><button class="menu" data-a="page" data-k="imp">استيراد مشتركين من ملف</button><button class="menu" data-a="backup">تنزيل نسخة احتياطية</button><button class="menu" data-a="sync">تحديث من السيرفر</button><button class="menu" data-a="out">تسجيل الخروج</button>`;
+if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[D.subs.length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><button class="menu" data-a="page" data-k="boards">اللوحات ‹</button><button class="menu" data-a="page" data-k="log">سجل العمليات والمصاريف ‹</button><button class="menu" data-a="page" data-k="imp">استيراد مشتركين من ملف</button><button class="menu" data-a="backup">تنزيل نسخة احتياطية</button><button class="menu" data-a="sync">تحديث من السيرفر</button><button class="menu" data-a="out">تسجيل الخروج</button>`;
 $('list').innerHTML=h}
 function draw(){
 $('nav').innerHTML=Object.keys(T).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${T[k]}</button>`).join('');
@@ -252,7 +255,7 @@ if(!rows.length)throw 0;imp={rows,cols:Object.keys(rows[0])};pick={};done='';for
 catch(e){note('ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
 $('list').onchange=e=>{const t=e.target;if(t.id==='bf'){bf=t.value;return list()}if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
 function doImport(){const f=fresh();if(!f.length)return;const id=Date.now();D.subs.push(...f.map((x,i)=>({id:id+i,...x})));imp=null;done=`<p>انضاف ${f.length} مشترك.</p>`;save();list()}
-$('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;page='';dev=0;armed='';edit=null;adding=false;form();draw()}};
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;page='';if(t==='t'&&window.Capacitor)setTimeout(checkDevices);dev=0;armed='';edit=null;adding=false;form();draw()}};
 $('list').onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;if(a==='sync')return sync(true);if(a==='out')return out();if(a==='boards'){tab='t';return draw(),form()}if(a==='page'){adding=false;edit=null;page=k;form();return draw()}if(a==='open'){open=Number(k);panel='';armed='';adding=false;edit=null;form();draw();return scrollTo(0,0)}
 if(a==='sas'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board)||(D.boards.length===1?D.boards[0]:null);
 if(!b){note('اربط المشترك بلوحة من ⋮ ثم تعديل المعلومات، أو أضف لوحة من المزيد.');return scrollTo(0,0)}
@@ -268,7 +271,7 @@ if(a==='dclose'){dev=0;edit=null;form();return draw()}
 if(a==='dmenu'){menu=!menu;return list()}
 if(a==='dtab'){dtab=k;return list()}
 if(a==='metric'){metric=k;return list()}
-if(a==='refresh'||a==='reboot'){note('هذي الميزة تحتاج تطبيق APK مربوط بالأجهزة، بعدها ما تشتغل.');return}
+if(a==='refresh')return checkDevices();if(a==='reboot'){note('هذي الميزة تحتاج تطبيق APK مربوط بالأجهزة، بعدها ما تشتغل.');return}
 if(a==='dedit'){edit=D.towers.find(t=>t.id===Number(k));menu=false;form();return scrollTo(0,0)}
 if(a==='close'){open=0;armed='';edit=null;form();return draw()}
 if(a==='panel'){panel=panel===k?'':k;armed='';list();if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
