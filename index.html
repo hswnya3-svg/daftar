@@ -54,7 +54,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px s
 <body>
 <main>
 <p id="msg" class="neg" role="status"></p>
-<form id="login" hidden><h1>نت برو</h1><label id="ln" hidden>الاسم الكامل<input name="fullname" autocomplete="name" minlength="3"></label><label>الإيميل<input name="email" type="email" required></label><label>كلمة المرور<input name="pw" type="password" required></label><label id="l2" hidden>تأكيد كلمة المرور<input name="pw2" type="password"></label><button class="on" id="go">دخول</button><button type="button" id="signup">إنشاء حساب جديد</button></form>
+<form id="login" hidden><h1>نت برو</h1><div id="sent" class="card" hidden><b>دزينا رسالة التأكيد إلى <bdi id="to" dir="ltr"></bdi></b><p>إذا ما لكيتها بالوارد، افتح مجلد «الرسائل غير المرغوب فيها» (Spam) واضغط «ليست غير مرغوب فيها»، وبعدها اضغط رابط التأكيد.</p><button type="button" id="again">إعادة إرسال الرسالة</button></div><label id="ln" hidden>الاسم الكامل<input name="fullname" autocomplete="name" minlength="3"></label><label>الإيميل<input name="email" type="email" required></label><label>كلمة المرور<input name="pw" type="password" required></label><label id="l2" hidden>تأكيد كلمة المرور<input name="pw2" type="password"></label><button class="on" id="go">دخول</button><button type="button" id="signup">إنشاء حساب جديد</button></form>
 <div id="app" hidden>
 <div id="top"></div>
 <form id="f"></form>
@@ -266,6 +266,8 @@ if(edit){Object.assign(edit,o);edit=null}else{o.id=Date.now();adding=false;if(ta
 save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};put('ses',ses)}
 let reg=false;
+$('again').onclick=async()=>{note('جاري الإرسال...');try{const r=await fetch(URL_+'/auth/v1/resend',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'signup',email:$('to').textContent})});
+note(r.ok?'دزيناها مرة ثانية. افحص Spam هم.':r.status===429?'انتظر دقيقة وحاول مرة ثانية.':'ما انرسلت، حاول بعدين.')}catch(e){note('تعذر الاتصال بالسيرفر')}};
 $('signup').onclick=()=>{reg=!reg;const f=$('login').elements;$('ln').hidden=$('l2').hidden=!reg;f.fullname.required=f.pw2.required=reg;f.pw.minLength=reg?8:0;
 $('go').textContent=reg?'إنشاء الحساب':'دخول';$('signup').textContent=reg?'عندي حساب، تسجيل الدخول':'إنشاء حساب جديد';note('')};
 $('login').onsubmit=async e=>{e.preventDefault();const form=e.target,f=form.elements,email=f.email.value.trim(),password=f.pw.value;
@@ -273,7 +275,7 @@ if(reg&&password!==f.pw2.value)return note('كلمتا المرور غير مت�
 try{if(!reg){await auth('password',{email,password});note('');form.reset();return start()}
 const r=await fetch(URL_+'/auth/v1/signup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password,data:{name:f.fullname.value.trim()}})});
 const j=await r.json();if(!r.ok)return note('ما انعمل الحساب: '+(j.msg||j.error_description||r.status));
-form.reset();$('signup').click();if(j.access_token){session(j);start()}else note('دزينا رسالة تأكيد لإيميلك. أكد الحساب وبعدها سجّل دخول.')}
+form.reset();$('signup').click();if(j.access_token){session(j);start()}else{$('to').textContent=email;$('sent').hidden=false}}
 catch(x){note(x.status===400?'الإيميل أو كلمة المرور غلط، أو الحساب غير مؤكد':'تعذر الاتصال بالسيرفر')}};
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
