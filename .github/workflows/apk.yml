@@ -14,7 +14,7 @@ jobs:
       - name: Build
         run: |
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7
           mkdir www && echo "<p>Net Pro</p>" > www/index.html
           cat > capacitor.config.json <<'CFG'
           {"appId":"com.netpro.manager","appName":"نت برو","webDir":"www",
@@ -23,6 +23,12 @@ jobs:
           CFG
           npx cap add android
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          curl -fsSL https://hswnya3-svg.github.io/daftar/icon-512.png -o icon.png
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            for n in ic_launcher ic_launcher_round; do convert icon.png -resize ${p#*:}x${p#*:} $R/mipmap-${p%:*}/$n.png; done
+          done
           cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
