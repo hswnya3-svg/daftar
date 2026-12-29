@@ -113,6 +113,11 @@ b,strong,.big,h1,h2,h3,.on,nav button.on,.days,.item .money,.price,.link{font-we
 .hero.sub{position:relative;min-height:10.6rem;display:flex;flex-direction:column;justify-content:space-between;padding:1.1rem 1.15rem 1rem;margin-bottom:.5rem;border-radius:22px}.hero.sub small{font-size:.85rem;opacity:.9}.hero.sub .big{font-size:1.45rem;line-height:1.45}.hero.sub .brand{position:absolute;left:1.15rem;top:1.1rem;font-size:1.5rem;letter-spacing:0;line-height:1.2}.hero.sub>div:first-of-type{padding-left:7rem}
 .info_{border-radius:20px;padding:.55rem 1.25rem;margin-bottom:9rem}.info_ .line{padding:0;min-height:2.5rem;align-items:center;font-size:.95rem;gap:.6rem}.info_ .line span{white-space:nowrap}.info_ .line b{text-align:left;min-width:0;overflow-wrap:anywhere}.info_ bdi{unicode-bidi:isolate}.info_ .line b{font-weight:500}.info_ .plan{color:var(--main)}.info_ .dash{font-weight:400}
 .foot .act{margin-top:.5rem;padding:0;height:3rem;display:flex;align-items:center;justify-content:center;gap:.7rem;font-weight:600}.foot{padding-bottom:calc(1.2rem + var(--sab))}
+.mets{flex-wrap:nowrap;gap:.3rem}.mets>*{flex:1 1 auto;min-width:0;padding:.4rem .2rem;font-size:.82rem}
+.legend{direction:ltr;display:flex;justify-content:center;gap:1rem;font-size:.85rem;margin-top:.2rem}
+.sheet:has(.sale) h3{display:none}.sheet:has(.sale)::before{content:"";display:block;width:3.6rem;height:.3rem;border-radius:1rem;background:var(--line);margin:0 auto .9rem}
+.sale{display:block;margin:0 .3rem .7rem;color:var(--mute);font-size:.95rem}.sale>span{display:flex;align-items:center;gap:.8rem;color:var(--ink)}.sale input#price{flex:1;min-width:0;margin:0;padding:.1rem 0;border:0;border-radius:0;background:none;text-align:right;font-size:2.1rem;font-weight:600}.sale em{font-style:normal;font-size:1.7rem}
+.two.tog{display:flex;gap:.5rem;margin:.6rem 0}.two.tog label{position:relative;margin:0;flex:1}.sheet:has(.sale) textarea{border:0;background:var(--bg);resize:none;padding:1rem}.two.tog input{position:absolute;opacity:0;width:1px;height:1px}.two.tog span{display:flex;align-items:center;justify-content:center;gap:.5rem;height:3.2rem;border:1px solid var(--line);border-radius:3rem}.two.tog input:checked+span{background:var(--main);color:var(--on);border-color:var(--main)}
 </style>
 </head>
 <body>
@@ -257,7 +262,28 @@ return `<div class="tools stools"><button class="tbtn back" data-a="close" aria-
 <div class="card info_">${r('الحالة',o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الإشتراك',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام','<span class="dash">غير منضم</span>')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user))}${r('رقم الهاتف الاول',ltr(x.phone))}${ips[x.board]?.get(String(x.user).toLowerCase())?r('IP',ltr(ips[x.board].get(String(x.user).toLowerCase()))):''}${r('تاريخ انتهاء الإشتراك',`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
 <div class="foot"><button class="act" data-a="panel" data-k="pay">${ic('card')} تسديد مبلغ</button><button class="act on" data-a="panel" data-k="renew">${ic('renew')} تجديد الإشتراك</button></div>${sheet_}`}
 let dev=0,dtab='dev',metric='Throughput',menu=false;
-const M=['Throughput','CPU','CCQ','Noise'];
+const M=['Throughput','Signal','CPU','CCQ','Noise'];
+// device readings history, kept on this phone only
+const mbps=v=>{const n=parseFloat(v);return isNaN(n)?null:/kbps/i.test(v)?n/1000:/gbps/i.test(v)?n*1000:n};
+const pnum=v=>{const n=parseFloat(v);return isNaN(n)?null:n};
+function record(id,d){const H=get('dhist',{}),L=H[id]||[],now=Date.now(),p={t:now,rx:mbps(d.rx),tx:mbps(d.tx),signal:pnum(d.signal),cpu:pnum(d.cpu),ccq:pnum(d.ccq),noise:pnum(d.noise)};
+if(Object.keys(p).every(k=>k==='t'||p[k]===null))return;
+if(L.length>1&&now-L[L.length-2].t<20000)L.pop();L.push(p);H[id]=L.slice(-200);
+for(const k in H)if(!D.towers.some(t=>t.id==k))delete H[k];put('dhist',H)}
+const SERIES={Throughput:['Mbps',['rx','RX','#5aa9ff'],['tx','TX','#7fd99a']],Signal:['dBm',['signal','Signal','#5aa9ff']],CPU:['%',['cpu','CPU','#5aa9ff']],CCQ:['%',['ccq','CCQ','#5aa9ff']],Noise:['dBm',['noise','Noise','#5aa9ff']]};
+function chart(id){const L=get('dhist',{})[id]||[],[unit,...S]=SERIES[metric],has=v=>typeof v==='number',vals=L.flatMap(p=>S.map(s=>p[s[0]])).filter(has);
+const svg=(body,label)=>`<svg viewBox="0 0 320 140" width="100%" direction="ltr" role="img" aria-label="${label}"><path d="M40 10V120H312M40 46H312M40 83H312" stroke="#34363d" fill="none"/>${body}</svg>`;
+const txt=(x,y,v,a='middle')=>`<text x="${x}" y="${y}" fill="#8d9097" font-size="10" text-anchor="${a}">${v}</text>`;
+if(!vals.length)return svg(txt(176,68,'لا توجد قراءات بعد'),metric+': لا توجد قراءات');
+let lo=Math.min(...vals),hi=Math.max(...vals);
+if(metric==='CPU'||metric==='CCQ'){lo=0;hi=100}else if(metric==='Throughput'){lo=0;hi=hi>0?Math.ceil(hi*1.15):1}else{lo=Math.floor(lo-3);hi=Math.ceil(hi+3)}
+const t0=L[0].t,t1=L[L.length-1].t,x=t=>t1===t0?176:44+(t-t0)/(t1-t0)*264,y=v=>120-(v-lo)/(hi-lo)*108;
+const clock=t=>{const d=new Date(t),h=d.toTimeString().slice(0,5);return t1-t0>864e5?d.getDate()+'/'+(d.getMonth()+1)+' '+h:h};
+// a long silence (app closed) breaks the line instead of drawing readings that never happened
+const line=([k,,c])=>{const parts=[[]];let last=0;for(const p of L){if(!has(p[k]))continue;if(last&&p.t-last>18e5)parts.push([]);parts[parts.length-1].push([x(p.t).toFixed(1),y(p[k]).toFixed(1)]);last=p.t}
+return parts.map(q=>q.length>1?`<polyline points="${q.join(' ')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`:q.length?`<circle cx="${q[0][0]}" cy="${q[0][1]}" r="3" fill="${c}"/>`:'').join('')};
+const latest=S.map(([k,l,c])=>{const p=[...L].reverse().find(p=>has(p[k]));return `<span style="color:${c}">● ${l} <bdi dir="ltr">${p?Math.round(p[k]*100)/100+' '+unit:'--'}</bdi></span>`}).join('');
+return svg(S.map(line).join('')+txt(36,15,hi,'end')+txt(36,120,lo,'end')+txt(44,134,clock(t0),'start')+(t1>t0?txt(308,134,clock(t1),'end'):''),metric+' خلال الوقت')+`<div class="legend">${latest}</div>`}
 const box=(l,v='--')=>`<span><b dir="ltr">${v}</b><br>${l}</span>`;
 const pic='<svg width="44" height="92" viewBox="0 0 44 92" aria-hidden="true"><rect x="3" y="2" width="38" height="28" rx="6" fill="#aeb4bd"/><rect x="5" y="28" width="34" height="62" rx="5" fill="#d5d9de"/><rect x="11" y="72" width="22" height="6" fill="#8b919a"/></svg>';
 const web=v=>{const a=devAddr(v);return a?(a.s||(webS[a.h]??'http'))+'://'+a.h:''};
@@ -274,8 +300,8 @@ function devView(t){const u=web(t.ip);
 let h=`<div class="tools"><button data-a="dclose">→ رجوع</button><span></span><button data-a="dmenu" aria-label="القائمة">⋮</button></div>`;
 if(menu)h+=`<div class="card">${u?`<a class="act" href="${esc(u)}" target="_blank" rel="noopener">فتح صفحة الجهاز</a>`:''}<button class="act" data-a="reboot">إعادة تشغيل الجهاز</button><button class="act" data-a="dedit" data-k="${t.id}">تعديل</button>${del(t.id).replace('<button','<button class="act"')}</div>`;
 h+=`<div class="hero dhead"><div style="flex:1;min-width:0"><div class="big">${esc(t.sector)}</div><bdi dir="ltr">${esc(t.brand||'')} ${esc(t.ip)}</bdi><div class="big">${esc(info[t.id]?.uptime??'--')}</div><small>Uptime</small></div>${pic}</div>`;
-if(dtab==='dev')h+=`<div class="card"><div class="row">${M.map(m=>chip('metric',m,m,m===metric)).join('')}</div>
-<svg viewBox="0 0 320 140" width="100%" role="img" aria-label="${metric}: لا توجد قراءات"><path d="M30 10V120H310M30 45H310M30 80H310" stroke="#34363d" fill="none"/><text x="170" y="70" fill="#8d9097" text-anchor="middle">لا توجد قراءات بعد</text></svg></div>
+if(dtab==='dev')h+=`<div class="card"><div class="row mets">${M.map(m=>chip('metric',m,m,m===metric)).join('')}</div>
+${chart(t.id)}</div>
 <div class="grid">${box('Clients',info[t.id]?.clients??'--')}${box('RX Throughput',esc(info[t.id]?.rx??'--'))}${box('TX Throughput',esc(info[t.id]?.tx??'--'))}</div>`;
 else h+=alive().filter(x=>x.tower==t.id).map(x=>`<div class="card"><b>${esc(x.name)}</b><small dir="ltr">${esc(x.user)}</small></div>`).join('')||'<p>ماكو مشتركين مربوطين بهذا الجهاز.</p>';
 h+=diag(info[t.id]||{});
@@ -340,7 +366,7 @@ async function probe(a,log){let answered=false;for(const sc of schemes(a,'https'
 log.push([sc+' /:',r.status,hdr(r,'server'),hdr(r,'location'),String(r.data).match(/<title>\s*([^<]{0,60})/i)?.[1]].filter(Boolean).join(' | ').slice(0,160))}catch(e){log.push(sc+' /: '+why(e))}}return answered}
 async function readDev(t){const ip=t.ip.trim(),a=devAddr(ip),log=[];if(!a)return;
 const air=()=>airRead(ip,log),tik=()=>mtRead(ip,log),order=t.brand==='Ubiquiti'?[air,tik]:t.brand==='Mimosa'||t.brand==='أخرى'?[air]:[tik,air];
-let auth;for(const f of order){try{info[t.id]=await f();up[t.ip]=true;return}catch(e){if(e.auth){auth=e;break}}}
+let auth;for(const f of order){try{info[t.id]=await f();up[t.ip]=true;record(t.id,info[t.id]);return}catch(e){if(e.auth){auth=e;break}}}
 const answered=await probe(a,log);up[t.ip]=answered;
 info[t.id]={err:auth?auth.message:answered?'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.':'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.',log}}
 const diag=d=>d.err?`<p class="neg">${esc(d.err)}</p>${d.log?.length?`<pre class="diag" dir="ltr">${esc(d.log.join('\n'))}</pre>`:''}`:'';
@@ -381,12 +407,12 @@ const r=body?await H.post({...o,data:{payload:CryptoJS.AES.encrypt(JSON.stringif
 if(r.status!==200){if(r.status===401)delete sas[b.id];throw Object.assign(new Error(r.data?.message||'رمز '+r.status),{status:r.status,refused:r.status===401})}return typeof r.data==='string'?JSON.parse(r.data):r.data};
 token=(await call('login',{username,password})).token;if(!token)throw Object.assign(new Error('اليوزر أو الباسورد غلط'),{status:401});sas[b.id]=call;setCred(b.id,{u:username,p:password});return call}
 async function sasUser(call,x){const j=await call('index/user',{page:1,count:50,sortBy:'username',direction:'asc',search:x.user});const u=(j.data||[]).find(u=>String(u.username).toLowerCase()===x.user.trim().toLowerCase());if(!u)throw new Error('ما لكيت اليوزر بالساس');return u}
-async function prepare(type){const x=D.subs.find(s=>s.id===open);act=null;if(isEL(D.boards.find(b=>b.id==x.board)))return list();note('جاري القراءة من الساس...');
+async function prepare(type){const x=D.subs.find(s=>s.id===open);act=null;if(isEL(D.boards.find(b=>b.id==x.board)))return elPrepare(type);note('جاري القراءة من الساس...');
 try{const call=await ensure(x.board);const u=await sasUser(call,x);let info={},list_=[];
 if(type==='activate'){const j=await call('user/activationData/'+u.id);info=j.data||j}
 else{const j=await call('allowedExtensions/'+u.profile_id);list_=Array.isArray(j)?j:j.data||[];if(!list_.length)throw new Error('ماكو باقة تمديد لهاي الباقة، سوّيها باللوحة')}
 act={type,sub:x.id,u,info,list:list_};note('');list()}catch(e){note('ما تمت القراءة: '+e.message);scrollTo(0,0)}}
-async function confirmAct(){if(!paidOk)return note('انتهى اشتراكك في نت برو.');const a=act,x=D.subs.find(s=>s.id===a.sub),call=sas[x.board],paid=$('paid')?.checked,ext=$('ext')?.value,sale=$('price')?.value,cm=$('cm')?.value.trim(),prn=$('prn')?.checked;
+async function confirmAct(){if(act?.el)return elConfirm();if(!paidOk)return note('انتهى اشتراكك في نت برو.');const a=act,x=D.subs.find(s=>s.id===a.sub),call=sas[x.board],paid=$('paid')?.checked,ext=$('ext')?.value,sale=$('price')?.value,cm=$('cm')?.value.trim(),prn=$('prn')?.checked;
 if(a?.type==='activate'&&!(amt(sale)>0))return $('price').focus();if(!a||a.busy||!call)return;if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
 a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
 const tid=crypto.randomUUID(),price=a.type==='activate'?amt(sale):x.price;
@@ -398,20 +424,24 @@ if(a.type==='activate'){const p=price,i=Date.now();if(cfg.keep)x.price=price;D.l
 let msg='تم بنجاح.';try{const u=await sasUser(call,x);x.expt=String(u.expiration||'');x.exp=x.expt.slice(0,10);msg+=' تاريخ الانتهاء الجديد: '+u.expiration}catch(e){msg+=' زامن حتى يتحدث التاريخ.'}
 act=null;panel=prn?'print':'';save();draw();note(msg)}
 catch(e){act=null;list();note(e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.')}finally{working--}scrollTo(0,0)}
+// one renewal form for every panel: selling price typed by the owner, then what the panel charges
+function renewForm(cost,bal,extra,busy){const after=cost===null||bal===null?null:bal-cost,low=after!==null&&after<0,money=v=>v===null?'--':num(v)+' د.ع',row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
+return `<label class="sale">سعر الاشتراك<span><input id="price" type="text" inputmode="numeric" dir="ltr" placeholder="0,000" autocomplete="off"><em>د.ع</em></span></label>
+<div class="box">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}</div>
+${extra}<textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
+<div class="two tog"><label><input type="checkbox" id="paid"><span>✓ واصل</span></label><label><input type="checkbox" id="prn"><span>${ic('print')} طباعة</span></label></div>
+<button class="act on" data-a="doact" ${busy||low?'disabled':''}>${low?'الرصيد ما يكفي':'تجديد'}</button>`}
+// thousands separators while typing the price, like 35,000
+document.addEventListener('input',e=>{if(e.target.id!=='price')return;const n=dig(e.target.value).replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('en'):''});
 function renewBox(x){const b=D.boards.find(b=>b.id==x.board);
 const manual=`<button class="act" data-a="renew" data-k="${x.id}">${armed==='renew'+x.id?'اضغط مرة ثانية للتأكيد':'تسجيل تجديد يدوي على الدين (بدون الساس)'}</button>`;
-if(isEL(b))return `<p>التفعيل من داخل نت برو لـ EarthLink بعده ما مربوط. فعّل من تطبيق الوكيل، وسوّ «تحديث» للوحة حتى يتغير التاريخ.</p><a class="act" href="${EL_APP}" target="_blank" rel="noopener">فتح تطبيق وكيل EarthLink</a>`+manual;
+if(isEL(b))return elBox(x,manual.replace('بدون الساس','بدون EarthLink'));
 if(!b||!x.user)return '<p>المشترك يحتاج لوحة ويوزر حتى يتفعّل من الساس.</p>'+manual;
 if(!sas[b.id]&&!creds()[b.id])return `<input id="lu" placeholder="يوزر الساس" aria-label="يوزر الساس" value="${esc(b.username)}"><input id="lp" type="password" placeholder="باسورد الساس" aria-label="باسورد الساس"><button class="act on" data-a="saslogin">دخول للساس</button>`+manual;
 if(!act||act.sub!==x.id)return `<button class="act on" data-a="prep" data-k="activate">قراءة الرصيد والتجديد</button><button class="act" data-a="prep" data-k="extend">تمديد الاشتراك</button>`+manual;
 if(act.type==='extend')return `<div class="line"><span>الانتهاء الحالي</span><bdi dir="ltr">${esc(act.u.expiration)}</bdi></div><label>مدة التمديد<select id="ext">${act.list.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><button class="act on" data-a="doact" ${act.busy?'disabled':''}>تمديد من رصيد اللوحة</button><button class="act" data-a="noact">إلغاء</button>`;
-const n=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v),cost=n(act.info.unit_price),bal=n(act.info.manager_balance),after=cost===null||bal===null?null:bal-cost;
-const money=v=>v===null?'--':num(v)+' د.ع',row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
-return `<label>سعر الاشتراك (د.ع)<input id="price" type="text" inputmode="numeric" class="price" value="${x.price||n(act.info.user_price)||''}"></label>
-<div class="box">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}</div>
-<textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
-<div class="two"><label class="chk"><input type="checkbox" id="paid">✓ واصل</label><label class="chk"><input type="checkbox" id="prn">طباعة / وصل</label></div>
-<button class="act on" data-a="doact" ${act.busy||(after!==null&&after<0)?'disabled':''}>${after!==null&&after<0?'الرصيد ما يكفي':'تجديد'}</button><button class="act" data-a="prep" data-k="extend">تمديد بدل التجديد</button>`}
+const n=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v);
+return renewForm(n(act.info.unit_price),n(act.info.manager_balance),'',act.busy)}
 const EL_HOST='https://rapi.earthlink.iq',EL_API=EL_HOST+'/api/reseller/',EL_APP='https://play.google.com/store/apps/details?id=com.earthlinktele.resellers';
 let elSeen=[];
 async function elProbe(id){if(!elSeen.length)await elSync(id,true);if(!elSeen.length)return note('سوّ «تحديث» أول.');
@@ -419,6 +449,67 @@ const keys=Object.keys(elSeen[0]),pick=keys.filter(k=>/expir|days|date|status/i.
 const text='NetPro EarthLink check '+day()+'\nusers '+elSeen.length+'\nfields: '+keys.join(', ')+'\n'+elSeen.map(u=>JSON.stringify(Object.fromEntries(pick.map(k=>[k,u[k]])))).join('\n');
 await give('netpro-earthlink-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
 const elOk=new Set(),isEL=b=>b?.type==='إيرثلنك',panelLink=b=>isEL(b)?EL_APP:b.url;
+// EarthLink refill / extend. A refill spends the reseller's money: it is sent once and never retried.
+async function elLogin(bid){const c=creds()[bid];if(!c?.u||!c?.p)throw new Error('أضف يوزر وباسورد الوكيل من تعديل اللوحة.');
+try{const t=(await elCall('token',{username:c.u,password:c.p,loginType:'1',grant_type:'password'})).access_token;if(!t)throw new Error('رد بدون رمز دخول');return t}
+catch(e){if([400,401].includes(e.status)){setCred(bid);elOk.delete(bid);throw new Error('EarthLink ما قبلت اليوزر أو الباسورد. ادخله من تعديل اللوحة.')}throw e}}
+// only an exact username match: paying for a similar name would be a real loss
+async function elUser(token,name){const key=name.trim().toLowerCase();
+for(const q of [name.trim(),'']){let start=0;for(let i=0;i<50;i++){const v=(await elCall('user/all',{StartIndex:start,RowCount:200,OrderDescending:'false',...(q?{Query:q}:{})},token)).value,L=v?.itemsList||[];
+const u=L.find(u=>String(u.userID||'').trim().toLowerCase()===key);if(u)return u;start+=L.length;if(!L.length||start>=(v.totalCount||0))break}}
+throw new Error('ما لگيت اليوزر '+name+' بلوحة EarthLink. سوّ «تحديث» للوحة.')}
+const elNum=v=>{if(v&&typeof v==='object')v=v.value??v.accountCost??v.cost;if(v===null||v===undefined||v==='')return null;const n=Number(String(v).replace(/,/g,''));return isNaN(n)?null:n};
+async function elQuote(token,u){const d=(await elCall('user/'+u.userIndex,null,token)).value||{};
+let pack=d.accountIndex??d.AccountIndex??d.userObject?.accountIndex??u.accountIndex;const plan=u.accountName||d.accountName||'';
+if(!pack){const L=(await elCall('accounts/all',null,token)).value;pack=(Array.isArray(L)?L:[]).find(a=>a.accountName===plan)?.accountIndex}
+if(!pack)throw new Error('ما كدرت أعرف رقم باقة المشترك.');
+let cost=null,why='';try{cost=elNum((await elCall('affiliate/deposit/accountCost',{AccountID:pack},token)).value)}
+catch(e){const m=e.message.match(/Account cost is\s*([\d,]+)/i);if(m)cost=elNum(m[1]);else why=e.message}
+if(cost===null)throw new Error('ما كدرت أقرأ تكلفة الباقة. '+why);
+return{plan,cost,bal:elNum((await elCall('affiliate/deposit/balance',null,token)).value),exp:d.manualExpirationDate||u.manualExpirationDate||''}}
+async function elPrepare(type){const x=D.subs.find(s=>s.id===open);act=null;list();
+if(!window.Capacitor?.Plugins?.CapacitorHttp)return note('التفعيل يشتغل من تطبيق APK فقط.');
+if(!creds()[x.board]||!x.user||elPend()[x.id])return;
+note('جاري القراءة من EarthLink...');
+try{const token=await elLogin(x.board),u=await elUser(token,x.user),info=type==='activate'?await elQuote(token,u):{exp:u.manualExpirationDate||''};
+act={el:true,type,sub:x.id,u,...info};note('');list()}catch(e){list();note('ما تمت القراءة: '+String(e.message||e).slice(0,160))}}
+const elPend=()=>get('elpend',{});
+function elMark(id,v){const m=elPend();if(v)m[id]=v;else delete m[id];put('elpend',m)}
+const elRaw=u=>String(u?.manualExpirationDate||u?.accountExpirationDate||u?.expirationDate||'');
+const elAsk=new Set(),elSeenNow={};
+async function elCheck(){const x=D.subs.find(s=>s.id===open);note('جاري الفحص...');
+try{const token=await elLogin(x.board),u=await elUser(token,x.user),bal=elNum((await elCall('affiliate/deposit/balance',null,token)).value);elSeenNow[x.id]={bal,exp:u.manualExpirationDate||''};note('');list()}catch(e){list();note('ما تم الفحص: '+String(e.message||e).slice(0,140))}}
+async function elConfirm(){if(!paidOk)return note('انتهى اشتراكك في نت برو.');const a=act,x=D.subs.find(s=>s.id===a?.sub);if(!x||a.busy||elPend()[x.id])return;
+const pay=a.type==='activate',ask=elAsk.has(x.board),sale=pay?amt($('price').value):0,pw=pay?(ask?$('dp').value:creds()[x.board]?.p||''):'',paid=$('paid')?.checked,cm=$('cm')?.value.trim(),prn=$('prn')?.checked;
+if(pay&&!(sale>0))return $('price').focus();if(pay&&!pw)return ask?$('dp').focus():note('ادخل باسورد اللوحة من تعديل اللوحة.');
+if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
+a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
+const bid=x.board,path='user/'+a.u.userIndex;let sent=false,ok=false,token,before='';
+try{token=await elLogin(bid);before=elRaw((await elCall(path,null,token)).value);
+elMark(x.id,day()+' '+new Date().toTimeString().slice(0,5));sent=true;
+const r=pay?await elCall('user/newrefilldeposit',{UserID:a.u.userID,DepositPassword:pw},token):await elCall('user/extend/'+a.u.userIndex,null,token,{});
+if(r.isSuccessful!==true||r.value===false)throw Object.assign(new Error(r.responseMessage||'رد غير واضح'),{refused:r.isSuccessful===false||r.value===false});
+ok=true}
+catch(e){const why=String(e.message||e).slice(0,140);
+if(!sent){act=null;list();note('ما تنفذ شي: '+why)}
+else if(e.refused){elMark(x.id);act=null;const bad=pay&&!ask&&/password|باسورد/i.test(why);if(bad)elAsk.add(bid);list();note(bad?'EarthLink ما قبلت باسورد اللوحة للتعبئة. افتح التجديد مرة ثانية واكتب باسورد التعبئة.':'EarthLink رفضت العملية: '+why)}
+else{try{const now=elRaw((await elCall(path,null,token)).value);ok=!!before&&!!now&&now!==before}catch(_){}
+if(!ok){act=null;list();note('ما وصل رد مؤكد. لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.')}}}
+if(!ok){working--;return}
+elMark(x.id);act=null;
+if(pay){const i=Date.now();if(cfg.keep)x.price=sale;D.log.push({id:i,type:'renew',sub:x.id,amt:sale,date:day(),note:cm||'تفعيل EarthLink'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:sale,date:day()});save()}
+const old=x.expt;try{await elSync(bid,true)}finally{working--}
+const y=D.subs.find(s=>s.id===x.id)||x;panel=prn?'print':'';save();draw();
+note((pay?'تم التفعيل.':'تم التمديد.')+(y.expt!==old?' تاريخ الانتهاء: '+y.exp:' سوّ «تحديث» للوحة حتى يتغير التاريخ.'))}
+function elBox(x,manual){const b=D.boards.find(b=>b.id==x.board),seen=elSeenNow[x.id],pend=elPend()[x.id],a=act&&act.el&&act.sub===x.id?act:null;
+if(a?.busy)return '<p>جاري التنفيذ... لا تسد التطبيق.</p>';
+if(pend)return `<p class="neg">محاولة بتاريخ <bdi dir="ltr">${esc(pend)}</bdi> ما وصل عليها رد مؤكد. افحص الرصيد وتاريخ المشترك قبل ما تعيد، حتى ما تدفع مرتين.</p>`+(seen?`<div class="box"><div class="line cost"><span>رصيدك هسه</span><b>${seen.bal===null?'--':num(seen.bal)+' د.ع'}</b></div><div class="line cost"><span>تاريخ المشترك هسه</span><b><bdi dir="ltr">${esc(seen.exp||'--')}</bdi></b></div></div>`:'')+`<button class="act on" data-a="elcheck">فحص الرصيد والتاريخ</button><button class="act" data-a="elunlock">تأكدت، افتح التفعيل من جديد</button>`;
+if(!x.user)return '<p>المشترك يحتاج يوزر. سوّ «تحديث» للوحة.</p>'+manual;
+if(!creds()[x.board])return (b.username?'':'<input id="lu" placeholder="يوزر اللوحة" aria-label="يوزر اللوحة" dir="ltr">')+`<input id="lp" type="password" placeholder="باسورد اللوحة" aria-label="باسورد اللوحة" dir="ltr" autocomplete="new-password"><button class="act on" data-a="ellogin">دخول</button>`+manual;
+if(!a)return `<button class="act on" data-a="prep" data-k="activate">قراءة الرصيد والتكلفة</button><button class="act" data-a="prep" data-k="extend">تمديد 24 ساعة</button>`+manual;
+const row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`,d=v=>`<bdi dir="ltr">${esc(v||'--')}</bdi>`;
+if(a.type==='extend')return `<div class="box">${row('الانتهاء الحالي',d(a.exp))}</div><p>تمديد 24 ساعة، وEarthLink تقرر إذا المشترك يستحقه.</p><button class="act on" data-a="doact">تمديد 24 ساعة</button><button class="act" data-a="prep" data-k="activate">رجوع للتفعيل</button>`;
+return renewForm(a.cost,a.bal,elAsk.has(x.board)?'<input id="dp" type="password" placeholder="باسورد التعبئة" aria-label="باسورد التعبئة" dir="ltr" autocomplete="new-password">':'',a.busy)}
 // reads only the panel's public web files (no login) to learn how it adds / edits a subscriber
 const PROBE=['changeProfile','user/rename','confirm_password','"user/"',"'user/'",'`user/','"user"',"'user'",'user/activationData','list/profile','index/profile','index/manager','parent_id','enabled:'];
 async function probePanel(id){const H=window.Capacitor?.Plugins?.CapacitorHttp,b=D.boards.find(b=>b.id===id);if(!H)return note('الفحص يشتغل من تطبيق APK فقط.');if(!b)return;
@@ -442,9 +533,9 @@ const text='NetPro panel check\n'+origin+'\n'+page+'\nfiles:\n'+files.join('\n')
 note('خلص الفحص ('+found.length+' مقطع). شارك الملف وياي.');await give('netpro-sas-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
 catch(e){note('ما تم الفحص: '+String(e.message||e).slice(0,140))}}
 const paintBoards=()=>{if(tab==='m'&&page==='boards'&&!adding&&!edit&&!bm)list()};
-async function elCall(path,form,token){const H=window.Capacitor.Plugins.CapacitorHttp,o={url:EL_API+path,headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(form?{'Content-Type':'application/x-www-form-urlencoded'}:{})},connectTimeout:15000,readTimeout:40000};
-const r=form?await H.post({...o,data:new URLSearchParams(form).toString()}):await H.get(o);let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){}
-if(r.status!==200||!d||typeof d!=='object'||d.isSuccessful===false){const m=d?.error_description||d?.error?.message||d?.responseMessage||(typeof d?.error==='string'?d.error:'')||String(typeof d==='string'?d:'').slice(0,80);throw Object.assign(new Error('رمز '+r.status+(m?' - '+m:'')),{status:r.status})}
+async function elCall(path,form,token,json){const H=window.Capacitor.Plugins.CapacitorHttp,o={url:EL_API+path,headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(form?{'Content-Type':'application/x-www-form-urlencoded'}:json?{'Content-Type':'application/json'}:{})},connectTimeout:15000,readTimeout:40000};
+const r=form?await H.post({...o,data:new URLSearchParams(form).toString()}):json?await H.post({...o,data:json}):await H.get(o);let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){}
+if(r.status!==200||!d||typeof d!=='object'||d.isSuccessful===false){const m=d?.error_description||d?.error?.message||d?.error?.detailMessage||d?.responseMessage||(typeof d?.error==='string'?d.error:'')||String(typeof d==='string'?d:'').slice(0,80);throw Object.assign(new Error('رمز '+r.status+(m?' - '+m:'')),{status:r.status,refused:d?.isSuccessful===false||(r.status>=400&&r.status<500)})}
 return d}
 function elExpiry(users){const rx=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]M)?)?/i,raw=u=>String(u.manualExpirationDate||u.accountExpirationDate||u.expirationDate||'').trim(),two=v=>String(v).padStart(2,'0');
 const all=users.map(u=>[u,raw(u).match(rx)]).filter(a=>a[1]);let dm=true;
@@ -591,6 +682,7 @@ else{const i=trail.findIndex(same);if(i>=0)trail.length=i;else if(here)trail.pus
 here=n}
 function goBack(){
 if($('app').hidden){if($('sent')&&!$('sent').hidden){$('sent').hidden=true;$('login').hidden=false;return true}if(reg){mode(false);return true}return false}
+if(act?.busy)return true;
 if($('pick')){closePick();return true}
 if(bm){bm=0;list();return true}
 if(sheet){sheet=false;draw();return true}
@@ -676,6 +768,9 @@ if(a==='saslogin'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==
 if(a==='prep')return prepare(k);
 if(a==='doact')return confirmAct();
 if(a==='noact'){act=null;return list()}
+if(a==='elunlock'){delete elSeenNow[open];elMark(open);return prepare('activate')}
+if(a==='elcheck')return elCheck();
+if(a==='ellogin'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board),u=($('lu')?.value||b.username||'').trim(),p=$('lp').value;if(!u)return $('lu').focus();if(!p)return $('lp').focus();setCred(b.id,{u,p});return prepare('activate')}
 if(a==='pdf')return doPdf();if(a==='backup')return backup();if(a==='doimp')return doImport();
 if(a==='eye'){const i=$('npw');i.type=i.type==='password'?'text':'password';return}
 if(a==='wa'){const [id,type]=k.split(':'),x=D.subs.find(s=>s.id===+id);put('sent',[{name:x.name,date:day(),text:fill(cfg[type],x),st:''},...get('sent',[])].slice(0,200));return}
