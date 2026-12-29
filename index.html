@@ -106,12 +106,13 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 .pickbtn{display:flex;align-items:center;gap:.8rem;width:100%;min-height:3.5rem;border-radius:16px}.pickbtn span{color:var(--mute)}.pickbtn b{flex:1;text-align:right}
 #pick .sheet{height:80%;display:flex;flex-direction:column;gap:.5rem;z-index:8}#pick .shade{z-index:7}#pl{overflow:auto;flex:1;min-height:0}
 .co{display:flex;align-items:center;gap:.8rem;width:100%;background:none;border:0;padding:.55rem .2rem;text-align:right}.co i{display:grid;place-content:center;flex:0 0 3.2rem;height:2.6rem;background:var(--bg);border-radius:12px;font-style:normal;font-weight:700;color:var(--main)}.co span{flex:1}.co small{color:#7fd99a}
+.planbar{display:flex;width:100%;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.5rem;padding:.55rem .9rem;font-size:.9rem;text-align:right;border-color:#c9a227;color:#f0d77a}.planbar.bad{border-color:#d9534f;color:#ff9b97}.center{text-align:center}.center small{display:block}.red{color:#ff8a85}.green{color:#6fdc8c}.pre{white-space:pre-wrap;margin:.4rem 0 0}.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}#users .row button{flex:1}
 </style>
 </head>
 <body>
 <main>
 <p id="msg" class="neg" role="status"></p>
-<form id="login" hidden><div class="lg-head"><img src="icon-192.png" alt="" width="88" height="88" onerror="this.hidden=true"><h1>نت برو</h1><p>مشتركيك وأبراجك بمكان واحد</p></div><div id="sent" class="card" hidden><b>دزينا رسالة التأكيد إلى <bdi id="to" dir="ltr"></bdi></b><p>إذا ما لكيتها بالوارد، افتح مجلد «الرسائل غير المرغوب فيها» (Spam) واضغط «ليست غير مرغوب فيها»، وبعدها اضغط رابط التأكيد.</p><button type="button" id="again">إعادة إرسال الرسالة</button></div><div class="lg-tabs"><button type="button" id="tin" class="sel" aria-pressed="true">تسجيل الدخول</button><button type="button" id="signup" aria-pressed="false">حساب جديد</button></div><div class="lf" id="ln" hidden><i data-ic="person"></i><input name="fullname" autocomplete="name" minlength="3" placeholder="الاسم الكامل" aria-label="الاسم الكامل"></div><div class="lf"><i data-ic="mail"></i><input name="email" type="email" autocomplete="email" autocapitalize="off" placeholder="الإيميل" aria-label="الإيميل" required></div><div class="lf"><i data-ic="keyl"></i><input name="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور" required><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><div class="lf" id="l2" hidden><i data-ic="keyl"></i><input name="pw2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور" aria-label="تأكيد كلمة المرور"><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><small id="hint" hidden>كلمة المرور 8 أحرف أو أكثر</small><button class="on" id="go">دخول</button></form>
+<form id="login" hidden><div class="lg-head"><img src="icon-192.png" alt="" width="88" height="88" onerror="this.hidden=true"><h1>نت برو</h1><p>مشتركيك وأبراجك بمكان واحد</p></div><div id="sent" class="card" hidden><b>دزينا رسالة التأكيد إلى <bdi id="to" dir="ltr"></bdi></b><p>إذا ما لكيتها بالوارد، افتح مجلد «الرسائل غير المرغوب فيها» (Spam) واضغط «ليست غير مرغوب فيها»، وبعدها اضغط رابط التأكيد.</p><button type="button" id="again">إعادة إرسال الرسالة</button></div><div class="lg-tabs"><button type="button" id="tin" class="sel" aria-pressed="true">تسجيل الدخول</button><button type="button" id="signup" aria-pressed="false">حساب جديد</button></div><div class="lf" id="ln" hidden><i data-ic="person"></i><input name="fullname" autocomplete="name" minlength="3" placeholder="الاسم الكامل" aria-label="الاسم الكامل"></div><div class="lf"><i data-ic="mail"></i><input name="email" type="email" autocomplete="email" autocapitalize="off" placeholder="الإيميل" aria-label="الإيميل" required></div><div class="lf"><i data-ic="keyl"></i><input name="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور" required><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><div class="lf" id="l2" hidden><i data-ic="keyl"></i><input name="pw2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور" aria-label="تأكيد كلمة المرور"><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><small id="hint" hidden>تجربة مجانية 14 يوم · كلمة المرور 8 أحرف أو أكثر</small><button class="on" id="go">دخول</button></form>
 <div id="app" hidden>
 <div id="top"></div>
 <form id="f"></form>
@@ -155,7 +156,7 @@ async function pull(){const n={};for(const t of TB){n[t]=[];for(let o=0;;o+=1000
 if(inUse()||dirty()){stale=true;return false}stale=false;
 const sig_=d=>JSON.stringify(TB.map(t=>(d[t]||[]).map(x=>row(t,x)).sort((a,b)=>a.id-b.id))),changed=sig_(n)!==sig_(D);
 D=n;for(const t of TB)base[t]=D[t].map(x=>row(t,x));put('base',base);put('data',D);return changed}
-function redraw(){if(tab==='m'&&['set','notify','imp'].includes(page))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return list();form();draw()}
+function redraw(){if(tab==='m'&&['set','notify','imp','admin'].includes(page))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return list();form();draw()}
 function sync(load,quiet){chain=chain.then(async()=>{try{await push();if(load&&await pull())redraw()}
 catch(e){if(load)stale=true;if(e.status===400)note('انتهت الجلسة. سجل خروج وادخل من جديد.');else if(!quiet&&dirty())note('ما انحفظ بالسيرفر. تأكد من النت، والتغييرات باقية بالجهاز. '+String(e.message).slice(0,120))}});return chain}
 function refresh(){if(!ses)return Promise.resolve();checkPlan();return sync(true,true).then(()=>{if(!window.Capacitor||stale||Date.now()-sasAt<3e5)return;sasAt=Date.now();D.boards.forEach(b=>{if(creds()[b.id])sasSync(b.id,true)})})}
@@ -164,7 +165,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()}
 setInterval(()=>{if(ses&&!document.hidden&&(stale||dirty()))refresh()},30000);
 function save(){put('data',D);sync()}
 function start(){const on=!!ses;tab=cfg.start;$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;if(on){D=get('data',D);D.boards||=[];form();draw();refresh()}}
-async function out(){await sync();if(dirty())return note('اكو تغييرات ما انحفظت بالسيرفر. شغل النت وحاول مرة ثانية.');['ses','base','data','sasurl','sascred','nano','mt'].forEach(k=>localStorage.removeItem(k));location.reload()}
+async function out(){await sync();if(dirty())return note('اكو تغييرات ما انحفظت بالسيرفر. شغل النت وحاول مرة ثانية.');['ses','base','data','sasurl','sascred','nano','mt','plan'].forEach(k=>localStorage.removeItem(k));location.reload()}
 const num=n=>`<bdi dir="ltr">${n.toLocaleString('en')}</bdi>`;
 const debt=x=>D.log.reduce((t,l)=>l.sub!==x.id?t:t+(l.type==='renew'||l.type==='debt'?l.amt:l.type==='pay'?-l.amt:0),x.open||0);
 const left=x=>x.exp?Math.round((new Date(x.exp)-new Date(day()))/864e5):null;
@@ -271,7 +272,7 @@ if(dtab==='dev')h+=`<div class="card"><div class="row">${M.map(m=>chip('metric',
 else h+=alive().filter(x=>x.tower==t.id).map(x=>`<div class="card"><b>${esc(x.name)}</b><small dir="ltr">${esc(x.user)}</small></div>`).join('')||'<p>ماكو مشتركين مربوطين بهذا الجهاز.</p>';
 h+=diag(info[t.id]||{});
 return h+`<div class="row">${chip('dtab','cli','Clients '+count(t),dtab==='cli')}${chip('dtab','dev','Device',dtab==='dev')}</div>`}
-let bf='',bfrom='',tl='',AG=null,bm=0;const pinfo={},syncing=new Set();
+let bf='',bfrom='',tl='',bm=0;const pinfo={},syncing=new Set();
 const live={},ips={};
 const fresh_=()=>Object.keys(live).length>0;
 const online=x=>{const l=live[x.board];return !l||!x.user?null:l.has(x.user.trim().toLowerCase())};
@@ -342,24 +343,6 @@ async function reboot(id){const t=D.towers.find(t=>t.id===id);if(!window.Capacit
 if((t.brand||'MikroTik')!=='MikroTik')return note('إعادة التشغيل حالياً لأجهزة MikroTik فقط.');
 if(armed!=='rb'+id){armed='rb'+id;return note('اضغط إعادة التشغيل مرة ثانية للتأكيد.')}armed='';
 try{await mt(t.ip.trim(),'system/reboot',{});note('انرسل أمر إعادة التشغيل.')}catch(e){note('ما تأكدت إعادة التشغيل: '+e.message)}}
-async function agent(){if(!ses)return;try{let r=await(await api('agent?select=*')).json();
-if(!r.length)r=await(await api('agent',{method:'POST',headers:{Prefer:'return=representation'},body:'{}'})).json();
-AG=r[0];if(!panel&&!adding&&!edit&&page!=='imp'&&page!=='agent')list()}catch(e){if(page==='agent')note('شغّل كود SQL الخاص بالربط أولاً.')}}
-
-function script(){const ips=D.towers.map(t=>(t.ip||'').trim()).filter(i=>/^\d+\.\d+\.\d+\.\d+$/.test(i)).join(',');
-return `/system scheduler remove [find name=netpro]
-/system script remove [find name=netpro]
-/system script add name=netpro source={
-:local u ""
-:foreach i in=[/ppp active find] do={:set u ($u . [/ppp active get $i name] . ",")}
-:local d ""
-:foreach ip in=[:toarray "${ips}"] do={:if ([/ping [:toip $ip] count=2] > 0) do={:set d ($d . $ip . ",")}}
-/tool fetch url="${URL_}/rest/v1/rpc/report" http-method=post http-header-field="apikey: ${KEY},Content-Type: application/json" http-data=("{\\"t\\":\\"${AG.token}\\",\\"u\\":\\"" . $u . "\\",\\"d\\":\\"" . $d . "\\"}") output=none
-}
-/system scheduler add name=netpro interval=2m on-event=netpro`}
-function agentView(){if(!AG)return '<p>جاري التحميل...</p>';
-return `<div class="card"><b>${fresh_()?'🟢 المايكروتك مربوط':'🔴 ما وصل شي من المايكروتك'}</b><small>${AG.seen?'آخر تحديث: '+new Date(AG.seen).toLocaleString('ar-IQ'):''}</small></div>
-<div class="card"><p>1. انسخ السكربت.<br>2. من تكون على شبكتك، افتح المايكروتك الرئيسي ← New Terminal ← الصقه.<br>3. إذا أضفت أجهزة جديدة، انسخه والصقه مرة ثانية.</p><textarea id="sc" rows="8" readonly dir="ltr">${esc(script())}</textarea><button class="act on" data-a="copysc">نسخ السكربت</button><small>السكربت بيه مفتاحك الخاص، لا تدزه لأحد.</small></div>`}
 function boardsView(){const subs=alive().filter(x=>!bf||x.board==bf);
 const tile=(v,l)=>`<div class="card"><small>${l}</small><div class="big">${v}</div></div>`;
 let h='';
@@ -452,7 +435,8 @@ set:()=>`<div class="card">${pick2('keep','تذكر سعر التجديد',[[tru
 <div class="card"><b>دخول أجهزة MikroTik</b><label>User<input data-mt="u" dir="ltr" value="${esc(get('mt',{}).u??'admin')}"></label><label>Password<input data-mt="p" dir="ltr" type="password" value="${esc(get('mt',{}).p)}"></label><small>RouterOS 7.1 أو أحدث، وخدمة www مفعّلة. تنحفظ بالتلفون فقط.</small></div>
 <div class="card"><b>أجهزة Ubiquiti (نانو / سكتر)</b>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('dev','سرعة تحديث الأجهزة',[[0,'يدوي'],[10,'الأسرع (10 ثواني)'],[30,'30 ثانية'],[60,'دقيقة']])}<label>User<input data-nano="u" dir="ltr" value="${esc(get('nano',{}).u??'ubnt')}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(get('nano',{}).p)}"></label><button data-a="eye">👁 إظهار / إخفاء</button><small>تنحفظ بالتلفون فقط. قراءة الإشارة تشتغل بعد ربط الأجهزة.</small></div>
 <div class="card">${field2('head','عنوان الوصل')}${pick2('font','حجم خط الوصل',[10,12,14,16,18,20].map(n=>[n,n]))}</div>
-<div class="card"><details><summary>سياسة الخصوصية (مسودة)</summary><p>نحفظ حسابك وبيانات مشتركيك في قاعدة بيانات سحابية، وكل حساب يشوف بياناته فقط. رمز الساس ينحفظ بجهازك فقط. ما نبيع بياناتك.</p></details><details><summary>شروط الخدمة (مسودة)</summary><p>أنت مسؤول عن صحة بياناتك، وعن عمليات التفعيل من رصيد لوحتك، وعن موافقة مشتركيك على مراسلتهم.</p></details></div>`};
+${PL?.admin?'':'<div class="card"><b>حسابي</b><button class="act red" data-a="delacc">حذف حسابي وكل بياناتي</button></div>'}
+<div class="card"><details><summary>سياسة الخصوصية (مسودة)</summary><p>نحفظ حسابك وبيانات مشتركيك في قاعدة بيانات سحابية، وكل حساب يشوف بياناته فقط. رمز الساس ينحفظ بجهازك فقط. ما نبيع بياناتك. تكدر تحذف حسابك وكل بياناتك من الإعدادات بأي وقت، ونحتفظ فقط ببصمة للإيميل حتى ما تتكرر الفترة التجريبية.</p></details><details><summary>شروط الخدمة (مسودة)</summary><p>أنت مسؤول عن صحة بياناتك، وعن عمليات التفعيل من رصيد لوحتك، وعن موافقة مشتركيك على مراسلتهم.</p></details></div>`};
 async function give(name,b64,type){const P=window.Capacitor?.Plugins;
 if(P){if(!P.Filesystem||!P.Share)return note('هذي الميزة تحتاج نسخة APK الجديدة.');try{const f=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});await P.Share.share({files:[f.uri]})}catch(e){if(!/cancel/i.test(e.message))note('ما انحفظ الملف: '+e.message)}return}
 const a=document.createElement('a');a.href='data:'+type+';base64,'+b64;a.download=name;a.click()}
@@ -464,9 +448,44 @@ L.slice(p*per,(p+1)*per).forEach((x,i)=>{const y=170+i*43;line([x.name,x.user,x.
 if(p)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,595,842)}
 give('netpro-'+day()+'.pdf',doc.output('datauristring').split(',')[1],'application/pdf')}
 const backup=()=>give('netpro-backup-'+day()+'.json',btoa(unescape(encodeURIComponent(JSON.stringify(D)))),'application/json');
-let paidOk=true;
-async function checkPlan(){try{paidOk=await(await api('rpc/active',{method:'POST',body:'{}'})).json()!==false;if(!paidOk)note('انتهى اشتراكك في نت برو. تكدر تشوف بياناتك، بس الحفظ والتفعيل متوقفين لحد ما تجدد.')}catch(e){}}
-const MENU=[['boards','اللوحات','#6466e9',()=>D.boards.length],['log','سجل العمليات','#6466e9'],['pdf','تصدير ملف PDF','#d9534f'],['auto','تنبيهات واتساب','#8b3fd1'],['notify','نص الإشعارات','#4cbb68'],['sent','التنبيهات المرسلة','#4cbb68',()=>get('sent',[]).length||''],['set','الإعدادات','#4d5768'],['imp','استيراد مشتركين','#d98a2b']];
+let paidOk=true,PL=get('plan',null),AU=null,auBusy=false,auQ='';
+const rpc=async(n,b)=>{const r=await api('rpc/'+n,{method:'POST',body:JSON.stringify(b||{})}),t=await r.text();return t?JSON.parse(t):null};
+function planState(u){const now=Date.now(),t=day(),te=Date.parse(u.trial_end)||0;
+if(u.until&&u.until>=t){const d=Math.round((Date.parse(u.until)-Date.parse(t))/864e5);return {k:d>3650?'free':'paid',d,end:u.until}}
+if(te>now)return {k:'trial',d:Math.ceil((te-now)/864e5),end:day(new Date(te))};
+return {k:'off',d:0,end:u.until||(te?day(new Date(te)):'')}}
+const days=n=>n<=0?'ينتهي اليوم':n===1?'باقي يوم واحد':n===2?'باقي يومين':n<=10?'باقي '+n+' أيام':'باقي '+n+' يوم';
+const planText=p=>({free:'مفتوح دائماً',paid:'مشترك · '+days(p.d),trial:'تجربة · '+days(p.d),off:'منتهي'})[p.k];
+function planBar(){if(!PL)return '';const p=planState(PL);if(p.k==='free'||(p.k==='paid'&&p.d>7))return '';
+return `<button class="planbar ${p.k==='off'?'bad':''}" data-a="myplan"><span>${p.k==='off'?'انتهى اشتراكك، جدد حتى يرجع الحفظ والتفعيل':p.k==='trial'?'الفترة التجريبية: '+days(p.d):'اشتراكك: '+days(p.d)}</span><b>‹</b></button>`}
+async function checkPlan(){try{const was=PL&&planState(PL).k;
+try{PL=await rpc('my_plan');put('plan',PL);paidOk=PL?PL.active!==false:true}catch(e){paidOk=await rpc('active')!==false}
+if(!paidOk)note('انتهى اشتراكك في نت برو. تكدر تشوف بياناتك، بس الحفظ والتفعيل متوقفين لحد ما تجدد.');
+if(PL&&planState(PL).k!==was&&page!=='admin'&&!inUse()&&!menu)redraw()}catch(e){}}
+function myPlanView(){if(!PL)return '<div class="card">ما قدرت أعرف حالة الاشتراك. تأكد من النت.</div><button class="act on" data-a="recheck">إعادة المحاولة</button>';
+const p=planState(PL),m=+PL.month||0,y=+PL.year||0,w=phone({phone:PL.wa});
+const ask=t=>`<a class="act on" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent('أريد أشترك بنت برو ('+t+'). حسابي: '+PL.email)}">اطلب اشتراك ${t} بالواتساب</a>`;
+return `<div class="card center"><div class="big ${p.k==='off'?'red':''}">${planText(p)}</div>${p.k==='free'||!p.end?'':`<small>${p.k==='off'?'انتهى بتاريخ':'ينتهي بتاريخ'} <bdi dir="ltr">${p.end}</bdi></small>`}<small><bdi dir="ltr">${esc(PL.email)}</bdi></small></div>
+${p.k==='free'?'':`<div class="card">${m?`<div class="line"><span>الاشتراك الشهري</span><b>${num(m)} د.ع</b></div>`:''}${y?`<div class="line"><span>الاشتراك السنوي</span><b>${num(y)} د.ع</b></div>`:''}${m&&y&&m*12>y?`<div class="line"><span>توفر بالسنوي</span><b class="green">${num(m*12-y)} د.ع</b></div>`:''}${!m&&!y?'<p class="mute">الأسعار تنعلن قريباً.</p>':''}</div>
+${PL.pay?`<div class="card"><b>طريقة الدفع</b><p class="pre">${esc(PL.pay)}</p></div>`:''}${w?(m||!y?ask('شهري'):'')+(y||!m?ask('سنوي'):''):''}`}
+<button class="act" data-a="recheck">تحديث الحالة</button>`}
+async function loadUsers(){if(auBusy)return;auBusy=true;try{AU=await rpc('admin_users')}catch(e){AU=[];note('ما انجلبت القائمة: '+String(e.message).slice(0,120))}auBusy=false;if(tab==='m'&&page==='admin')list()}
+function userCards(){const L=(AU||[]).filter(u=>(u.name+' '+u.email).toLowerCase().includes(auQ.toLowerCase()));
+return L.map(u=>{const p=planState({until:u.until,trial_end:new Date(Date.parse(u.created)+14*864e5).toISOString()}),me=u.email===PL?.email;
+return `<div class="card"><div class="line"><b>${esc(u.name||'بدون اسم')}</b><b class="${p.k==='off'?'red':p.k==='trial'?'':'green'}">${planText(p)}</b></div><small><bdi dir="ltr">${esc(u.email)}</bdi></small><small>سجل ${day(new Date(u.created))} · مشتركيه ${num(u.subs)}${p.end&&p.k!=='free'?' · الانتهاء '+p.end:''}</small>${me?'':`<div class="row"><button data-a="aext" data-k="${u.id}:1">+ شهر</button><button data-a="aext" data-k="${u.id}:12">+ سنة</button><button data-a="adate" data-k="${u.id}">التاريخ</button></div>`}</div>`}).join('')||'<p>ماكو حسابات.</p>'}
+function adminView(){if(!AU){loadUsers();return '<p>جاري التحميل...</p>'}
+const n={paid:0,trial:0,off:0,free:0};AU.forEach(u=>n[planState({until:u.until,trial_end:new Date(Date.parse(u.created)+14*864e5).toISOString()}).k]++);
+return `<div class="tiles3">${[[n.paid,'مشتركين'],[n.trial,'تجربة'],[n.off,'منتهي']].map(([v,l])=>`<div class="card center"><div class="big">${num(v)}</div><small>${l}</small></div>`).join('')}</div>
+<div class="card"><details><summary>الأسعار وطريقة الدفع</summary><label>السعر الشهري (د.ع)<input id="im" type="number" inputmode="numeric" value="${+PL?.month||''}"></label><label>السعر السنوي (د.ع)<input id="iy" type="number" inputmode="numeric" value="${+PL?.year||''}"></label><label>طريقة الدفع (تظهر للزبون)<textarea id="ip" rows="3" placeholder="مثال: زين كاش على الرقم ...">${esc(PL?.pay||'')}</textarea></label><label>رقم الواتساب لطلب الاشتراك<input id="iw" type="tel" dir="ltr" value="${esc(PL?.wa||'')}" placeholder="07..."></label><button class="act on" data-a="ainfo">حفظ</button></details></div>
+<input id="aq" placeholder="بحث بالاسم أو الإيميل" aria-label="بحث" value="${esc(auQ)}"><div id="users">${userCards()}</div>`}
+async function adminDo(name,body,ok){try{await rpc(name,body);note(ok);if(name==='admin_info'){await checkPlan();list()}else{AU=await rpc('admin_users');list()}}catch(e){note('ما تم: '+String(e.message).slice(0,120))}}
+function extend(k){const [id,m]=k.split(':'),u=AU.find(u=>u.id===id);if(!u||!confirm('تفعيل '+(m==='12'?'سنة':'شهر')+' للحساب '+u.email+'؟'))return;adminDo('admin_extend',{u:id,months:+m},'تم التفعيل.')}
+function setDate(id){const u=AU.find(u=>u.id===id);if(!u)return;const v=prompt('تاريخ انتهاء الاشتراك الجديد (مثال '+day()+')\nأو اكتب 0 لإلغاء الاشتراك',u.until||'');if(v===null||v.trim()==='')return;
+const d=v.trim();if(d!=='0'&&!(/^\d{4}-\d{2}-\d{2}$/.test(d)&&new Date(d+'T12:00').getDate()===+d.slice(8)))return note('اكتب التاريخ هيج: '+day());
+adminDo('admin_set',{u:id,d:d==='0'?null:d},d==='0'?'انلغى الاشتراك.':'انحفظ التاريخ.')}
+async function deleteAccount(){if(prompt('حذف الحساب يمسح كل مشتركيك ولوحاتك وأجهزتك نهائياً وما ترجع. إذا تريدها، نزل نسخة احتياطية أول.\nللتأكيد اكتب كلمة: حذف')?.trim()!=='حذف')return;
+note('جاري الحذف...');try{await rpc('delete_account');ses=null;localStorage.clear();location.reload()}catch(e){note('ما انحذف الحساب: '+String(e.message).slice(0,120))}}
+const MENU=[['plan','اشتراكي','#0e9f8a',()=>PL?planText(planState(PL)):''],['admin','إدارة الاشتراكات','#c9a227'],['boards','اللوحات','#6466e9',()=>D.boards.length],['log','سجل العمليات','#6466e9'],['pdf','تصدير ملف PDF','#d9534f'],['auto','تنبيهات واتساب','#8b3fd1'],['notify','نص الإشعارات','#4cbb68'],['sent','التنبيهات المرسلة','#4cbb68',()=>get('sent',[]).length||''],['set','الإعدادات','#4d5768'],['imp','استيراد مشتركين','#d98a2b']];
 const mrow=(a,k,l,c,n='')=>`<button class="mrow" data-a="${a}" data-k="${k}"><i style="background:${c}"></i><span>${l}</span><b>${n}</b>‹</button>`;
 let ticks=0;setInterval(()=>{ticks+=10;if(window.Capacitor&&+cfg.dev&&tab==='t'&&!adding&&!edit&&!menu&&ticks%cfg.dev===0)checkDevices()},10000);
 setInterval(()=>{if(tab==='s'&&!open)readSignals()},60000);
@@ -483,18 +502,19 @@ const cd=tab==='t'&&D.towers.find(t=>t.id===dev);if(cd){$('list').innerHTML=devV
 if(tab==='s')h=listed().filter(x=>(x.name+x.phone+(x.user||'')).includes(q)&&(flt==='all'?!(cfg.hide&&ended(x)):flt==='due'?isDue(x):ended(x))).sort(CMP[sortBy]||CMP.end).map(card).join('')||'<p>ماكو مشتركين هنا.</p>';
 if(tab==='t')h=D.towers.filter(t=>(t.kind||'Sector')===kind&&(!tw||t.name===tw)).map(devCard).join('')||'<p>ماكو أجهزة بهذا القسم.</p>';
 if(tab==='i')h=stat(alive().length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+stat(sum('pay',10),'تسديدات اليوم')+stat(sum('pay',7),'تسديدات الشهر')+stat(sum('pay',7)-sum('out',7),'صافي الشهر');
-if(tab==='m'&&page==='agent'){$('list').innerHTML=agentView();return}
 if(tab==='m'&&page==='boards'){$('list').innerHTML=boardsView();return}
+if(tab==='m'&&page==='plan'){$('list').innerHTML=myPlanView();return}
+if(tab==='m'&&page==='admin'&&PL?.admin){$('list').innerHTML=adminView();if($('aq'))$('aq').oninput=e=>{auQ=e.target.value;$('users').innerHTML=userCards()};return}
 if(tab==='m'&&PG[page]){$('list').innerHTML=PG[page]();return}
 if(tab==='m'&&page==='imp'){$('list').innerHTML=impView();return}
-if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[alive().length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><div class="card">${MENU.map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><div class="card">${mrow('backup','','تنزيل نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
+if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[alive().length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><div class="card">${MENU.filter(m=>m[0]!=='admin'||PL?.admin).map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><div class="card">${mrow('backup','','تنزيل نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
 $('list').innerHTML=h}
 function draw(){const editing=(tab==='s'||tab==='t'||(tab==='m'&&page==='boards'))&&(adding||!!edit);$('f').className=editing?(tab==='m'?'bform':'two2'):'';
 if(editing){$('nav').hidden=true;$('top').innerHTML=`<div class="ehead"><button data-a="canceledit" aria-label="رجوع">→</button><h2>${(edit?'تعديل ':'إضافة ')+(tab==='s'?'المشترك':tab==='t'?'الجهاز':'اللوحة')}</h2></div>`;$('list').innerHTML='';return}
 $('nav').innerHTML=Object.keys(T).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${ic({s:'subs',t:'dev',i:'stat',m:'dots'}[k])}<span>${T[k]}</span></button>`).join('');
 let h='';
 const inside=tab==='s'&&D.subs.some(x=>x.id===open);const ind=tab==='t'&&D.towers.some(t=>t.id===dev);$('nav').hidden=inside||ind;
-if(tab==='s'&&!inside)h=`<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]?'up':'down'}" data-a="solo" data-k="${b.id}" title="${esc(b.name)}"><b>${b.type==='إيرثلنك'?'EL':'SAS'}</b></button>`).join('')}</div>
+if(tab==='s'&&!inside)h=`${planBar()}<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]?'up':'down'}" data-a="solo" data-k="${b.id}" title="${esc(b.name)}"><b>${b.type==='إيرثلنك'?'EL':'SAS'}</b></button>`).join('')}</div>
 <div class="pill"><button data-a="sheet" aria-label="الترتيب">${ic('filter')}</button><button data-a="goboards" aria-label="اللوحات">${ic('folder')}</button><button data-a="add" aria-label="إضافة مشترك">${ic('plus')}</button></div></div>
 <div class="row">${chip('flt','all','الكل '+listed().length,flt==='all')}${chip('flt','end','المنتهية '+listed().filter(ended).length,flt==='end')}${chip('flt','due','مستحقين '+listed().filter(isDue).length,flt==='due')}</div><input id="q" placeholder="بحث" aria-label="بحث" value="${esc(q)}">${sheet?sheetView():''}`;
 if(tab==='t'&&!ind)h=`<div class="row"><select id="tw" aria-label="البرج"><option value="">كل الأبراج</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select>${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div>`;
@@ -505,6 +525,7 @@ if($('bf'))$('bf').onchange=e=>{bf=e.target.value;list()};
 if($('tw'))$('tw').onchange=e=>{tw=e.target.value;list()};
 list()}
 $('top').onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;
+if(a==='myplan'){tab='m';page='plan';adding=false;edit=null;form();draw();return scrollTo(0,0)}
 if(a==='canceledit'){adding=false;edit=null;form();return draw()}
 if(a==='sheet'){sheet=!sheet;return draw()}
 if(a==='sort'){sortBy=k;put('sort',k);return draw()}
@@ -544,13 +565,16 @@ if(k==='pin'&&cfg.pin&&prompt('اكتب الرمز الحالي')!==cfg.pin){t.v
 if(v==='true'||v==='false')v=v==='true';cfg[k]=v;put('cfg',cfg);if(k==='pin'){note(v?'انحفظ الرمز':'انلغى القفل');list()}return}if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
 function doImport(){const f=fresh();if(!f.length)return;const id=Date.now();D.subs.push(...f.map((x,i)=>({id:id+i,...x})));imp=null;done=`<p>انضاف ${f.length} مشترك.</p>`;save();list()}
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;page='';if(t==='t'&&window.Capacitor)setTimeout(checkDevices);dev=0;armed='';edit=null;adding=false;form();draw()}};
-$('list').onclick=e=>{if(bm&&!e.target.closest('.bpop,[data-a="bmenu"]')){bm=0;list()}const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;if(a==='out')return out();if(a==='boards'){tab='t';return draw(),form()}if(a==='page'){bfrom='';adding=false;edit=null;page=k;form();return draw()}if(a==='open'){open=Number(k);panel='';act=null;armed='';adding=false;edit=null;form();draw();return scrollTo(0,0)}
+$('list').onclick=e=>{if(bm&&!e.target.closest('.bpop,[data-a="bmenu"]')){bm=0;list()}const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;if(a==='out')return out();if(a==='boards'){tab='t';return draw(),form()}if(a==='recheck')return checkPlan().then(()=>list());
+if(a==='aext')return extend(k);if(a==='adate')return setDate(k);
+if(a==='ainfo')return adminDo('admin_info',{month_price:+$('im').value||0,year_price:+$('iy').value||0,pay:$('ip').value.trim(),wa:$('iw').value.trim()},'انحفظت.');
+if(a==='delacc')return deleteAccount();
+if(a==='page'){if(k==='admin')AU=null;bfrom='';adding=false;edit=null;page=k;form();return draw()}if(a==='open'){open=Number(k);panel='';act=null;armed='';adding=false;edit=null;form();draw();return scrollTo(0,0)}
 if(a==='sas'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board)||(D.boards.length===1?D.boards[0]:null);
 if(!b){note('اربط المشترك بلوحة من ⋮ ثم تعديل المعلومات، أو أضف لوحة من المزيد.');return scrollTo(0,0)}
 if(x.user&&navigator.clipboard)navigator.clipboard.writeText(x.user).catch(()=>{});window.open(b.url,'_blank','noopener');return}
 if(a==='tile'){tl=tl===k?'':k;return list()}
 if(a==='goto'){tab='s';page='';open=Number(k);panel='';form();draw();return scrollTo(0,0)}
-if(a==='copysc'){const t=$('sc');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>note('انتسخ السكربت.')).catch(()=>note('انسخه يدوياً من المربع.'));return}
 if(a==='saslogin'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board);return sasConnect(b,$('lu').value.trim(),$('lp').value).then(()=>{note('');list();return prepare('activate')}).catch(e=>{note(e.message);scrollTo(0,0)})}
 if(a==='prep')return prepare(k);
 if(a==='doact')return confirmAct();
