@@ -45,7 +45,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px s
 .bar{display:flex;gap:.5rem;align-items:center;margin-bottom:.6rem}.boards{display:flex;gap:.4rem;flex:1;overflow-x:auto}
 .bi{flex:0 0 3.4rem;height:3.4rem;padding:0;line-height:1.1;overflow:hidden;border:0}.bi small{color:inherit;font-size:.6rem}.bi.up{background:#a6cbf5;color:#10233a}.bi.down{background:#b23b3b;color:#fff}
 .pill{display:flex;border:1px solid var(--line);border-radius:99px;padding:.2rem}.pill button{border:0;background:none;font-size:1.2rem;padding:.3rem .7rem}
-.item{display:flex;gap:.8rem;margin-bottom:1rem;cursor:pointer}.info{flex:1;min-width:0;overflow-wrap:anywhere}.info small{text-align:right}.lan{color:var(--mute);text-align:center;align-self:center;font-size:.85rem}.ok{color:#7fd99a}.mute{color:var(--mute)}.days small{color:#fff}
+.item{display:flex;gap:.8rem;margin-bottom:1rem;cursor:pointer}.info{flex:1;min-width:0;overflow-wrap:anywhere}.info small{text-align:right}.trow{display:flex;flex-wrap:nowrap;gap:.3rem;align-items:center}.trow select{flex:0 1 auto;width:auto;max-width:36%;min-width:4.6rem;margin:0;padding:.55rem .6rem}.trow button:not(.fab){flex:1 1 0;margin:0;padding:.55rem .1rem;min-width:0}.lan{color:var(--mute);text-align:center;align-self:center;font-size:.85rem;display:grid;min-width:4.2rem}.lan b{font-size:1.25rem;line-height:1.2}.lan b.ok{color:#7fd99a}.info .money{font-weight:700}.info .mid small{display:inline;margin:0}.ok{color:#7fd99a}.mute{color:var(--mute)}.days small{color:#fff}
 .shade{position:fixed;inset:0;background:#0009;z-index:3}.sheet{position:fixed;left:0;right:0;bottom:0;max-height:80%;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:1rem 1rem calc(1rem + var(--sab));z-index:4}
 .sw{display:flex;width:100%;justify-content:space-between;align-items:center;margin-bottom:.4rem}.sw i{width:2.6rem;height:1.4rem;border-radius:99px;background:#44464e;box-shadow:inset 1.2rem 0 #8d9097}.sw[aria-pressed=true] i{background:#a6cbf5;box-shadow:inset -1.2rem 0 #16324f}
 .tbtn{width:3rem;height:3rem;padding:0;display:grid;place-content:center;border:0;border-radius:16px}.tools{align-items:center}
@@ -75,7 +75,7 @@ body.app{padding-top:max(0px,2.5rem - var(--sat))}body.app.off{padding-top:0}bod
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;background:none}nav button>*{pointer-events:none}nav button.on{background:none;color:var(--ink);font-weight:700}
 .bh{display:flex;justify-content:space-between;align-items:center}.bh>b{font-size:2rem;letter-spacing:1px}.bh>button{background:none;border:0;color:#fff}.bh.end_{align-items:flex-end;margin-top:2.2rem}.bhero{min-height:10rem}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;text-align:right;border:0;min-height:8rem}.tile i{background:#2a2c32;border-radius:50%;width:2.4rem;height:2.4rem;display:grid;place-content:center}.tile span{font-size:.8rem}.tile .big{margin-top:auto}
-.opts{margin:.4rem 0}.btitle{flex:1;text-align:center;font-size:1.05rem;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#bq{margin:.2rem 0 .6rem;width:100%;box-sizing:border-box}.bsum{display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;padding-top:.45rem;border-top:1px solid #ffffff33;font-size:.85rem}.lh{margin:.3rem .2rem .5rem;font-size:1rem}.nodate{display:block;width:100%;margin-bottom:.5rem;padding:.45rem;font-size:.85rem;border:1px dashed var(--line);background:transparent}.nodate.on{border-style:solid;border-color:#a5c9f5}.pwf{display:flex;gap:.3rem;align-items:center}.pwf input{flex:1;min-width:0}.pwf button{flex:none;padding:.5rem}.two2>.wide,.two2>#ngo{grid-column:1/-1}.two2>#ngo:disabled{opacity:.5}.ver{text-align:center;font-size:.8rem;opacity:.6;margin:.5rem 0}.item .days{flex-basis:4.2rem;width:4.2rem;height:4.2rem;line-height:1.3}.item .info{line-height:1.4}.item .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .info small{display:block;font-size:13px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .mid{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:14px}.item .mid .money{font-size:14.5px}.item{margin-bottom:.5rem;padding-bottom:.5rem;border-bottom:1px solid var(--line)}.sfab{position:fixed;z-index:4;bottom:calc(var(--sab) + 5.4rem);left:calc(50% - 1.6rem);width:3.2rem;height:3.2rem;border-radius:99px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px #0009}.sbar{position:fixed;z-index:4;bottom:calc(var(--sab) + 5.4rem);left:1rem;right:1rem;display:flex;gap:.5rem;align-items:center}.sbar input{flex:1;min-width:0;margin:0;border-radius:99px;background:var(--card);box-shadow:0 6px 18px #0009}.sbar button{flex:none;width:2.8rem;height:2.8rem;border-radius:99px;padding:0;background:var(--card);box-shadow:0 6px 18px #0009}#app:has(.sfab,.sbar) #list{padding-bottom:4.5rem}.duerow{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:.6rem;padding:.6rem .9rem;background:var(--card);font-size:.9rem}.duerow.on{outline:2px solid #a5c9f5}.dc .dtop .row{gap:.4rem;align-items:flex-start}.dc .rb,.rb{font-size:.85rem;padding:.5rem .7rem}.dc a.ip,a.ip{font-size:1rem;text-decoration:underline;color:inherit}.dcmenu{display:flex;gap:.5rem;margin:.5rem 0}.dcmenu button{flex:1}.dc .cl{background:#fff2;border:0;border-radius:14px;padding:.2rem .8rem;text-align:center}.cl b{display:block;font-size:1.3rem}.cl small{display:block}.dpic{flex:none;max-width:35%}.sta{padding:.6rem .2rem;border-bottom:1px solid var(--line)}.sta .line{display:flex;justify-content:space-between;gap:.6rem;padding:.1rem 0;border:0}.sta b,.sta span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sta small{opacity:.7}.sta a{color:inherit;text-decoration:underline}.sta .link{padding:0;font-size:1rem;text-decoration:underline}.mid_{color:#f2c94c}.fab{background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px #0009}#app:has(.fab) #list{padding-bottom:4rem}.when{display:block;margin-bottom:.3rem}.opt{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;margin-bottom:.35rem;padding:.55rem .8rem;border:1px solid var(--line);border-radius:12px;text-align:right}.opt.on{border-color:#a5c9f5;background:#a5c9f52e;color:inherit;font-weight:600}.opt.cur{opacity:.65}.opt small{display:inline;color:#8fd19e}#curpw{text-align:center;font-size:1.1rem;user-select:text;-webkit-user-select:text;margin:.4rem 0}#newu .sheet input,#newu .sheet select{margin-bottom:.4rem;width:100%;box-sizing:border-box}#newel{grid-column:1/-1;background:transparent;border:1px solid var(--line);color:inherit}.menu{display:block;width:100%;text-align:right;margin-bottom:.4rem;padding:.8rem}
+.opts{margin:.4rem 0}.btitle{flex:1;text-align:center;font-size:1.05rem;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#bq{margin:.2rem 0 .6rem;width:100%;box-sizing:border-box}.bsum{display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;padding-top:.45rem;border-top:1px solid #ffffff33;font-size:.85rem}.lh{margin:.3rem .2rem .5rem;font-size:1rem}.nodate{display:block;width:100%;margin-bottom:.5rem;padding:.45rem;font-size:.85rem;border:1px dashed var(--line);background:transparent}.nodate.on{border-style:solid;border-color:#a5c9f5}.pwf{display:flex;gap:.3rem;align-items:center}.pwf input{flex:1;min-width:0}.pwf button{flex:none;padding:.5rem}.two2>.wide,.two2>#ngo{grid-column:1/-1}.two2>#ngo:disabled{opacity:.5}.ver{text-align:center;font-size:.8rem;opacity:.6;margin:.5rem 0}.item .days{flex-basis:4.2rem;width:4.2rem;height:4.2rem;line-height:1.3}.item .info{line-height:1.4}.item .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .info small{display:block;font-size:13px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .mid{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.5rem;font-size:14px}.item .mid .money{font-size:14.5px}.item{margin-bottom:.5rem;padding-bottom:.5rem;border-bottom:1px solid var(--line)}.sfab{position:fixed;z-index:4;bottom:calc(var(--sab) + 5.4rem);left:calc(50% - 1.6rem);width:3.2rem;height:3.2rem;border-radius:99px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px #0009}.sbar{position:fixed;z-index:4;bottom:calc(var(--sab) + 5.4rem);left:1rem;right:1rem;display:flex;gap:.5rem;align-items:center}.sbar input{flex:1;min-width:0;margin:0;border-radius:99px;background:var(--card);box-shadow:0 6px 18px #0009}.sbar button{flex:none;width:2.8rem;height:2.8rem;border-radius:99px;padding:0;background:var(--card);box-shadow:0 6px 18px #0009}#app:has(.sfab,.sbar) #list{padding-bottom:4.5rem}.duerow{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:.6rem;padding:.6rem .9rem;background:var(--card);font-size:.9rem}.duerow.on{outline:2px solid #a5c9f5}.dc .dtop .row{gap:.4rem;align-items:flex-start}.dc .rb,.rb{font-size:.85rem;padding:.5rem .7rem}.dc a.ip,a.ip{font-size:1rem;text-decoration:underline;color:inherit}.dcmenu{display:flex;gap:.5rem;margin:.5rem 0}.dcmenu button{flex:1}.dc .cl{background:#fff2;border:0;border-radius:14px;padding:.2rem .8rem;text-align:center}.cl b{display:block;font-size:1.3rem}.cl small{display:block}.dpic{flex:none;max-width:35%}.sta{padding:.6rem .2rem;border-bottom:1px solid var(--line)}.sta .line{display:flex;justify-content:space-between;gap:.6rem;padding:.1rem 0;border:0}.sta b,.sta span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sta small{opacity:.7}.sta a{color:inherit;text-decoration:underline}.sta .link{padding:0;font-size:1rem;text-decoration:underline}.mid_{color:#f2c94c}.fab{background:var(--card);border:1px solid var(--line);box-shadow:0 6px 18px #0009}#app:has(.fab) #list{padding-bottom:4rem}.when{display:block;margin-bottom:.3rem}.opt{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;margin-bottom:.35rem;padding:.55rem .8rem;border:1px solid var(--line);border-radius:12px;text-align:right}.opt.on{border-color:#a5c9f5;background:#a5c9f52e;color:inherit;font-weight:600}.opt.cur{opacity:.65}.opt small{display:inline;color:#8fd19e}#curpw{text-align:center;font-size:1.1rem;user-select:text;-webkit-user-select:text;margin:.4rem 0}#newu .sheet input,#newu .sheet select{margin-bottom:.4rem;width:100%;box-sizing:border-box}#newel{grid-column:1/-1;background:transparent;border:1px solid var(--line);color:inherit}.menu{display:block;width:100%;text-align:right;margin-bottom:.4rem;padding:.8rem}
 .row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0;align-items:center}
 .row input{width:8rem}.row a{color:var(--main);padding:.4rem}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.5rem 0;text-align:center}
@@ -83,7 +83,9 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 .big{font-size:1.6rem;font-weight:700}
 
 .btop{display:flex;gap:.7rem;align-items:center;margin-bottom:.7rem}.btop>*{height:3rem;border-radius:2rem}.btop [data-a=bback]{background:none;border:0;font-size:1.7rem;padding:0 .3rem;margin-inline-end:auto}.btop select{width:11rem;text-align:center}.btop [data-a=badd],.btop [data-a=binadd]{width:4rem;font-size:1.7rem;line-height:1}
-.ehead{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}.ehead button{background:none;border:0;font-size:1.7rem;padding:0 .3rem}.ehead h2{margin:0;font-size:1.3rem}
+.mpage .mwho{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}.mpage .mwho>b{font-size:1.2rem}.mpage .mlab{display:block;margin:1.1rem 0 .4rem;color:var(--mute)}
+.mbox{display:flex;align-items:baseline;justify-content:center;gap:.1rem;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:.6rem 1rem;margin-bottom:.4rem}.mbox:focus-within{border-color:#a6cbf5}.mbox input.mamt{width:6ch;min-width:0;background:none;border:0;outline:0;padding:0;margin:0;text-align:right;font-size:2.4rem;font-weight:700}.mbox span{font-size:2.4rem;font-weight:700;color:var(--mute)}
+.chipq{margin-top:.6rem;display:block}.msum{margin-top:1rem}.mpage .mgo{width:100%;margin-top:1.4rem;padding:1rem;font-size:1.1rem}.ehead{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}.ehead button{background:none;border:0;font-size:1.7rem;padding:0 .3rem}.ehead h2{margin:0;font-size:1.3rem}
 .bhero{position:relative}.bpop{position:absolute;top:3.6rem;left:1rem;z-index:3;display:grid;min-width:10.5rem;background:var(--card);border-radius:8px;box-shadow:0 8px 24px #000a;padding:.3rem 0}.bpop>*{display:flex;gap:.8rem;align-items:center;background:none;border:0;border-radius:0;padding:.7rem 1rem;text-align:right;text-decoration:none}.bpop a,.bhero .bpop a{color:var(--ink)}
 #f.bform{gap:1rem}.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:3rem;padding:.3rem}.seg label{flex:1;margin:0;position:relative}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg span{display:block;text-align:center;padding:.6rem;border-radius:3rem;color:var(--mute);font-weight:700}.seg input:checked+span{background:#26323b;color:var(--main)}.seg input:focus-visible+span{outline:2px solid var(--main)}
 .fl{display:flex;gap:.7rem;align-items:flex-end}.fl>i{display:grid;place-content:center;width:3rem;height:3rem;margin-bottom:.15rem;background:var(--card);border-radius:12px}.fl fieldset{flex:1;min-width:0;display:flex;align-items:center;margin:0;padding:0 .4rem .2rem;border:1px solid var(--mute);border-radius:8px}.fl legend{font-size:.8rem;color:var(--mute);padding:0 .4rem}.fl input{border:0;background:none;text-align:right;flex:1;padding:.5rem}.fl button{background:none;border:0}.fl input:focus{outline:none}.fl fieldset:focus-within{border-color:var(--main)}
@@ -299,10 +301,15 @@ const listed=()=>D.subs.filter(x=>!!x.deleted===showDel&&!off.includes(Number(x.
 function longDate(v){const m=String(v||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/);if(!m)return v||'';const d=m[1]+'/'+m[2]+'/'+m[3];if(!m[4])return d;const h=+m[4];return d+' '+String(h%12||12).padStart(2,'0')+':'+m[5]+' '+(h<12?'AM':'PM')}
 function remain(x){if(x.expt&&x.expt.startsWith(x.exp)){const ms=new Date(x.expt.replace(' ','T'))-Date.now();if(!isNaN(ms)){const h=Math.floor(ms%864e5/36e5);return ms<0?['منتهي','']:[Math.floor(ms/864e5)+' يوم',h+(h>2&&h<11?' ساعات':' ساعة')]}}
 const n=left(x);return n===null?['--','']:n<0?['منتهي','']:[n+' يوم','']}
+// signal as the tower's sector sees the subscriber, and what his own nano reports
+let secSig=new Map();
+function scanSig(){secSig=new Map();for(const t of D.towers){const d=info[t.id];if(!d?.stations||Date.now()-d.at>18e4)continue;for(const c of d.stations){const x=staSub(c);if(x&&c.signal<0)secSig.set(x.id,c.signal)}}}
+function sigBox(x){if(String(cfg.sig)!=='true')return'';const n=sig[x.id],v=secSig.get(x.id)??n?.[0],lan=n?.[1];if(v==null&&!lan)return'';
+return `<div class="lan">${v==null?'':`<b class="${quality(v)[0]}" dir="ltr">${esc(v)}</b><small>dBm</small>`}${lan?`<small dir="ltr">LAN ${esc(lan)}</small>`:''}</div>`}
 function card(x){const [a,b]=remain(x),d=debt(x),o=online(x);
 return `<div class="item" role="button" tabindex="0" data-a="open" data-k="${x.id}"><div class="days ${a==='منتهي'?'end':''}"><div>${a}<small>${b}</small></div></div>
-<div class="info"><b>${esc(x.name)}${x.notes?' 📝':''}</b><div class="mid"><span class="${isOff(x)?'neg':o?'ok':o===false?'neg':'mute'}">● ${isOff(x)?'معطل':o===null?'غير مربوط':o?'متصل':'غير متصل'}</span><span class="money ${d<0?'ok':''}">${d<0?'له ':''}${num(Math.abs(d))} د.ع</span></div><small dir="ltr">${esc(x.manager||x.user)}</small></div>
-${String(cfg.sig)==='true'&&sig[x.id]?`<div class="lan"><bdi dir="ltr">${esc(sig[x.id]?.[0]??'--')}</bdi><br>LAN ${esc(sig[x.id]?.[1]??'--')}</div>`:''}</div>`}
+<div class="info"><b>${esc(x.name)}${x.notes?' 📝':''}</b><div class="money ${d<0?'ok':d>0?'neg':''}">${d<0?'له ':''}${num(Math.abs(d))} د.ع</div><div class="mid"><span class="${isOff(x)?'neg':o?'ok':o===false?'neg':'mute'}">● ${isOff(x)?'معطل':o===null?'غير مربوط':o?'متصل':'غير متصل'}</span><small dir="ltr">${esc(x.manager||x.user)}</small></div></div>
+${sigBox(x)}</div>`}
 function sheetView(){const sw=(k,l,on)=>`<button class="sw" data-a="brd" data-k="${k}" aria-pressed="${on}"><span>${l}</span><i></i></button>`;
 return `<div class="shade" data-a="sheet"></div><div class="sheet" role="dialog" aria-label="الترتيب واللوحات"><h3>الترتيب بحسب</h3><div class="row">${Object.entries(SORTS).filter(([k])=>k!=='signal'||Object.keys(sig).length).map(([k,l])=>chip('sort',k,l,k===sortBy)).join('')}</div>${Object.keys(sig).length?'':'<small>ترتيب الإشارة يظهر من تنقرا إشارة المشتركين (إعدادات النانو).</small>'}<h3>اللوحات</h3>
 ${sw('all','الكل',!off.length)}${D.boards.map(b=>sw(b.id,esc(b.name),!off.includes(b.id))).join('')}${sw('del','محذوفة',showDel)}</div>`}
@@ -312,6 +319,20 @@ IC.search='M18 11a7 7 0 11-14 0 7 7 0 0114 0zM20 20l-4-4';
 let srch=false;
 const searchBox=(id,label,val)=>srch||val?`<div class="sbar"><input id="${id}" placeholder="${label}" aria-label="${label}" autocomplete="off" enterkeyhint="search" value="${esc(val)}"><button data-a="sclose" aria-label="إغلاق البحث">✕</button></div>`:`<button class="sfab" data-a="sopen" aria-label="بحث">${ic('search')}</button>`;
 const ic=n=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="${n==='more'?3.5:2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+// the amount is typed in thousands: 35 means 35,000
+const thou=v=>{const n=amt(v);return Number.isFinite(n)?Math.round(n*1000):NaN};
+const mform={v:'',n:''};
+function moneySum(x,v){const d=debt(x),pay=panel==='pay',after=pay?d-v:d+v,ok=v>0;
+return `<div class="line"><span>${pay?'مبلغ التسديد':'مبلغ الدين'}</span><b class="${pay?'ok':'neg'}">${num(ok?v:0)} د.ع</b></div><div class="line"><span>${after<0?'يصير له رصيد':'يبقى عليه'}</span><b>${num(Math.abs(ok?after:d))} د.ع</b></div>${v>=1e6?'<p class="neg">⚠️ مبلغ كبير. اكتب الرقم بدون الأصفار الثلاثة.</p>':''}`}
+function moneyPage(x,d){const pay=panel==='pay',v=thou(mform.v),quick=pay&&d>0&&d%250===0?`<button type="button" class="chipq" data-a="payall">كل الدين ${num(d)}</button>`:'';
+return `<div class="dpage mpage"><div class="ehead"><button data-a="close" aria-label="رجوع">→</button><h2>${pay?'تسديد مبلغ':'إضافة دين'}</h2></div>
+<div class="card mwho"><b>${esc(x.name)}</b><span>${d<0?'له رصيد':'الديون'}: <b>${num(Math.abs(d))} د.ع</b></span></div>
+<label class="mlab" for="${pay?'p'+x.id:'da'}">المبلغ</label>
+<div class="mbox" dir="ltr"><input id="${pay?'p'+x.id:'da'}" class="mamt" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(mform.v)}"><span>,000</span></div>
+<small class="mute">اكتب الرقم بس، مثلاً 35 تصير 35,000</small>${quick}
+<div class="card msum" id="msum">${moneySum(x,v)}</div>
+${pay?'':`<label class="mlab" for="dn">السبب</label><input id="dn" placeholder="كيبل، راوتر، اشتراك..." value="${esc(mform.n)}">`}
+<button class="act on mgo" ${pay?`data-a="pay" data-k="${x.id}"`:'data-a="adddebt"'}>${pay?'تأكيد التسديد':'إضافة الدين'}</button></div>`}
 function detail(x){
 const d=debt(x),t=D.towers.find(t=>t.id==x.tower),bd=D.boards.find(b=>b.id==x.board),o=online(x),[ra,rb]=remain(x),gone=ra==='منتهي';
 let p=String(x.phone).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
@@ -322,8 +343,7 @@ const send=(l,m)=>(p?`<a class="act" target="_blank" rel="noopener" href="https:
 const field=(id,l,type='number')=>`<input id="${id}" type="${type==='number'?'text':type}" ${type==='number'?'inputmode="numeric"':''} placeholder="${l}" aria-label="${l}">`;
 const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',lock:'تقييد',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك',ext:'تمديد الإشتراك',pack:'تغيير الباقة',onoff:'تعطيل / تشغيل',pass:'باسورد المشترك'};
 let h='';
-if(panel==='debt')h=field('da','مبلغ الدين')+field('dn','السبب (كيبل، راوتر...)','text')+`<button class="act on" data-a="adddebt">إضافة الدين</button>`;
-if(panel==='pay')h=field('p'+x.id,'مبلغ التسديد')+`<button class="act on" data-a="pay" data-k="${x.id}">تأكيد التسديد</button>`;
+if(panel==='debt'||panel==='pay')return moneyPage(x,d);
 if(panel==='bell')h=send('تذكير بالدين',fill(cfg.debt,x))+send('تذكير بالانتهاء',fill(cfg.end,x))+(p?'':'<p>أضف رقم هاتف حتى يظهر واتساب.</p>');
 if(panel==='note')h=`<textarea id="nt" rows="4" aria-label="ملاحظة" placeholder="اكتب ملاحظة">${esc(x.notes)}</textarea><button class="act on" data-a="savenote">حفظ الملاحظة</button>`;
 if(panel==='hist')h=D.log.filter(l=>l.sub===x.id).reverse().map(l=>`<div class="line"><span>${{renew:'تجديد',pay:'تسديد',debt:'دين'}[l.type]}: ${num(l.amt)}<small>${l.date} ${esc(l.note)}</small></span>${del(l.id).replace('data-k','data-log="1" data-k')}</div>`).join('')||'<p>ماكو عمليات بعد.</p>';
@@ -376,7 +396,7 @@ grid:draw_(80,92,'<path d="M44 62L56 90H34z" fill="#77808c"/><circle cx="40" cy=
 disc:draw_(76,76,'<circle cx="38" cy="38" r="35" fill="#e3e7ec"/><circle cx="38" cy="38" r="24" fill="#d5d9de"/><circle cx="38" cy="58" r="3" fill="#7fd99a"/>'),
 switch:draw_(96,46,'<rect x="1" y="6" width="94" height="34" rx="4" fill="#d5d9de"/>'+[0,1,2,3,4,5,6,7].map(i=>`<rect x="${7+i*11}" y="21" width="8" height="10" rx="1" fill="#56606c"/><circle cx="${11+i*11}" cy="15" r="2" fill="#54994f"/>`).join('')),
 router:draw_(88,60,'<rect x="2" y="16" width="84" height="34" rx="7" fill="#d5d9de"/>'+[0,1,2,3,4].map(i=>`<rect x="${12+i*13}" y="31" width="9" height="11" rx="1" fill="#56606c"/>`).join('')+'<circle cx="14" cy="24" r="2" fill="#54994f"/><circle cx="22" cy="24" r="2" fill="#f2c94c"/>')};
-const MODELS=[['grid',/LHG|LDF|grid/i],['switch',/CRS|CSS|switch|netPower|netFiber|USW|fiberbox/i],['dish',/PowerBeam|LiteBeam|NanoBeam|DynaDish|airFiber|IsoStation|PBE|LBE|NBE|AF-?\d|dish|wireless wire|cube/i],
+const MODELS=[['grid',/LHG|LDF|grid/i],['dish',/^(Mimosa|C5c?\b|C5x|B5c?\b|B11)/i],['switch',/CRS|CSS|switch|netPower|netFiber|USW|fiberbox/i],['dish',/PowerBeam|LiteBeam|NanoBeam|DynaDish|airFiber|IsoStation|PBE|LBE|NBE|AF-?\d|dish|wireless wire|cube/i],
 ['sector',/mANT|sector|NetMetal|BaseBox|Rocket|LiteAP|LAP-|OmniTik|Prism|R[25]AC|RM[25]\b/i],['disc',/disc|UAP|wAP|cAP|mAP/i],['nano',/NanoStation|NSM\d|Loco|SXT|Bullet|LiteStation|Groove|Metal/i],['router',/hEX|CCR|hAP|L009|RB\d|router|CHR|ER-/i]];
 const models=()=>get('dmodel',{});
 function picKind(t){const m=info[t.id]?.model||models()[t.id]||'';const hit=m&&MODELS.find(x=>x[1].test(m));if(hit)return hit[0];const k=t.kind||'Sector';return k==='Switch'?'switch':k==='Ping'?'router':k==='Link'||t.brand==='Mimosa'?'dish':'sector'}
@@ -385,7 +405,7 @@ const web=v=>{const a=devAddr(v);return a?(a.s||(webS[a.h]??'http'))+'://'+a.h:'
 const count=t=>alive().filter(x=>x.tower==t.id).length;
 const COL={'10Gbps':'#5b3fb0','2.5Gbps':'#9275c9','1Gbps':'#54994f','100Mbps':'#8fc98a','10Mbps':'#d6da5c'};
 function devCard(t){const u=web(t.ip),d=info[t.id]||{},k=t.kind||'Sector';
-const head=k==='Link'?[['Signal',d.signal],['CCQ',d.ccq]]:k==='Switch'?[['CPU',d.cpu],['Temp',d.temp]]:k==='Ping'?[['CPU',d.cpu],['Uptime',d.uptime]]:[['Clients',d.clients],['CCQ',d.ccq]];
+const head=k==='Link'?[['Signal',d.signal],d.snr?['SNR',d.snr]:['CCQ',d.ccq]]:k==='Switch'?[['CPU',d.cpu],['Temp',d.temp]]:k==='Ping'?[['CPU',d.cpu],['Uptime',d.uptime]]:[['Clients',d.clients],['CCQ',d.ccq]];
 let body='';
 if(k==='Sector'||k==='Link')body=`<div class="grid">${[['↓ Rx',d.rx],['↑ Tx',d.tx],['↔ Ethernet',d.eth],['Noise',d.noise],['⏱ Uptime',d.uptime]].map(([l,v])=>box(l,esc(v??'--'))).join('')}</div>`;
 if(k==='Switch'){const P=d.ports||[];body=`<div class="ports">${P.map(p=>`<i style="background:${p.up?COL[p.rate]||'#5b6b75':'#bbb'}">${esc(p.n.replace('ether','e').replace('sfp','s'))}</i>`).join('')||'--'}</div><div class="leg">${Object.entries(COL).map(([r,c])=>`<span style="--c:${c}">${r.replace('bps','')}</span>`).join('')}<span style="--c:#bbb">No link</span></div><div class="grid">${box('Active Ports',P.length?P.filter(p=>p.up).length+'/'+P.length:'--')}${box('Uptime',esc(d.uptime??'--'))}</div>`}
@@ -470,10 +490,17 @@ return L.map(c=>{const x=staSub(c),[cls,word]=quality(c.signal),a=devAddr(c.ip);
 return `<div class="sta"><div class="line"><b>${x?`<button class="link" data-a="goto" data-k="${x.id}">${esc(x.name)}</button>`:esc(c.name||c.mac)}</b><b class="${cls}" dir="ltr">${c.signal<0?c.signal+' dBm':'--'}</b></div>
 <div class="line"><span class="${cls}">● ${word}</span><span dir="ltr">${[c.ccq!=null?'CCQ '+c.ccq+'%':'',c.tx||c.rx?'↑'+(c.tx||'--')+' ↓'+(c.rx||'--'):''].filter(Boolean).join(' · ')}</span></div>
 <small class="line"><span dir="ltr">${a?`<a href="http://${esc(a.h)}" target="_blank" rel="noopener">${esc(c.ip)}</a> · `:''}${esc(c.mac)}</span><span dir="ltr">${esc(c.up||'')}</span></small></div>`}).join('')}
+async function cpeRead(ip){const R=window.Capacitor.Plugins.RouterOS,c=get('nano',{});
+if(R){const ask=async(path,params={})=>(await R.command({host:ip,user:c.u||'admin',password:c.p,path,params})).rows||[];
+try{const port=(await ask('/interface/ethernet/print')).find(p=>p.running==='true');let lan='',signal;
+if(port)try{lan=(await ask('/interface/ethernet/monitor',{numbers:port.name,once:''}))[0]?.rate||''}catch(e){}
+for(const path of ['/interface/wireless/registration-table/print','/interface/wifi/registration-table/print'])try{const r=(await ask(path))[0];if(r){signal=parseInt(r['signal-strength']??r.signal);break}}catch(e){}
+return[signal<0?signal:undefined,port?lan||'متصل':'مفصول']}catch(e){if(e.code!=='CONNECT')throw e}}
+const d=await airRead(ip);return[d.signal,d.eth]}
 let sigBusy=false;
 async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!get('nano',{}).p)return;sigBusy=true;
 const L=alive().map(x=>[x.id,ips[x.board]?.get(String(x.user).toLowerCase())]).filter(a=>a[1]);
-try{for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async([id,ip])=>{try{const d=await airRead(ip);sig[id]=[d.signal,d.eth]}catch(e){}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
+try{for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip)}catch(e){}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
 const slow={};
 async function mtRead(ip,log,cred){const d={},ask=(path,body)=>mt(ip,path,body,cred),safe=async f=>{try{await f()}catch(e){}};
 try{const r=await ask('system/resource');d.uptime=clockUp(r.uptime);d.cpu=r['cpu-load']+'%';d.model=r['board-name']}catch(e){log.push('MikroTik: '+why(e));if(e.status===401)throw Object.assign(new Error('يوزر أو باسورد المايكروتك غلط. صححها من ⋮ ثم تعديل.'),{auth:true});throw e}
@@ -491,18 +518,48 @@ else await safe(async()=>{reg=await ask('interface/wifi/registration-table')});
 if(reg){d.stations=reg.map(r=>{const c=mtSta(r);c.ip||=S.arp?.get(c.mac)||'';return c});d.clients=reg.length;const sig=d.stations.map(c=>c.signal).filter(v=>v<0);if(sig.length)d.signal=Math.round(sig.reduce((a,b)=>a+b,0)/sig.length);const q=d.stations.map(c=>c.ccq).filter(v=>v>=0);if(q.length)d.ccq=Math.round(q.reduce((a,b)=>a+b,0)/q.length)+'%'}
 const ifc=wl||d.ports?.find(p=>p.up)?.n;if(ifc)await safe(async()=>{const m=await ask('interface/monitor-traffic',{interface:ifc,once:''}),f=v=>(v/1e6).toFixed(2)+' Mbps';d.rx=f(m[0]['rx-bits-per-second']);d.tx=f(m[0]['tx-bits-per-second'])});
 return d}
+// Mimosa radios. The sign-in request is published; the layout of the status reply is not,
+// so it is read loosely and copied into the report when nothing in it is recognised.
+const mimo={},worked={};
+const flat=(o,k='',out=[])=>{if(o&&typeof o==='object')for(const [n,v] of Object.entries(o))flat(v,k?k+'.'+n:n,out);else out.push([k,o]);return out};
+function mimoParse(j){const L=flat(j),nums=(re,ok)=>L.filter(([k,v])=>re.test(k)&&v!==null&&v!==''&&!isNaN(v)&&ok(+v)).map(x=>+x[1]),dbm=v=>v<-10&&v>-100;
+const total=nums(/total_?rx_?power|rx_?power_?total/i,dbm),any=nums(/rx_?power|signal|rssi/i,dbm),d={};
+if(total.length||any.length)d.signal=Math.round(total[0]??Math.max(...any));
+const noise=nums(/noise/i,dbm)[0],snr=nums(/snr/i,v=>v>0&&v<90)[0],up=L.find(([k,v])=>/uptime/i.test(k)&&v);
+if(noise!==undefined)d.noise=noise+'dBm';if(snr!==undefined)d.snr=Math.round(snr)+'dB';if(up)d.uptime=/^\d+$/.test(up[1])?upt(+up[1]):String(up[1]);
+return d}
+async function mimosaRead(ip,log,cred){const a=devAddr(ip),c=own(cred)||{},p=c.p||'';
+if(!p)throw Object.assign(new Error('ماكو كلمة سر للجهاز. اضغط ⋮ على الجهاز ثم تعديل واكتب اليوزر والباسورد.'),{auth:true,missing:true});
+const call=async(n,m,q,o)=>{try{const r=await http(m,{url:'http://'+a.h+'/index.php?q='+q+'&mimosa_ajax=1',...o});log.push('mimosa '+n+': '+r.status);return r}catch(e){log.push('mimosa '+n+': '+why(e));throw e}};
+const body=r=>{let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){return null}return d&&typeof d==='object'?d:null};
+const signIn=async()=>{for(const u of new Set([c.u||'configure','configure'])){const r=await call('login','post','index.login',{headers:{'Content-Type':'application/x-www-form-urlencoded'},data:'username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p)});
+if(r.status===401||r.status===403)continue;const j=r.status===200&&body(r);if(!j)throw new Error('مو جهاز ميموزا');if(j.productName||j.version)return mimo[a.h]={ck:cookie(r),model:String(j.productName||'Mimosa')}}
+throw Object.assign(new Error('يوزر أو باسورد الميموزا غلط. صححها من ⋮ ثم تعديل.'),{auth:true})};
+const status=async S=>body(await call('status','get','status.dashboard',{headers:S.ck?{Cookie:S.ck}:{}}));
+let S=mimo[a.h],j=S&&await status(S);
+if(!j||!Object.keys(mimoParse(j)).length){S=await signIn();j=await status(S)}
+const d=j?mimoParse(j):{};
+if(d.signal===undefined){const hide=/pass|psk|key|secret|community|token|cookie|session/i;
+log.push('reply: '+(j?flat(j).filter(x=>!hide.test(x[0])).map(x=>x[0]+'='+String(x[1]).slice(0,30)).join(' ; ').slice(0,900):'not JSON'));
+throw Object.assign(new Error('دخلت على '+S.model+' بس ما عرفت أقرا الإشارة. صوّر هذا التقرير كله ودزه.'),{shown:true,model:S.model})}
+return{...d,model:S.model}}
 async function probe(a,log){let answered=false;for(const sc of schemes(a,'https')){try{const r=await http('get',{url:sc+'://'+a.h+'/',responseType:'text',disableRedirects:true});answered=true;
 log.push([sc+' /:',r.status,hdr(r,'server'),hdr(r,'location'),String(r.data).match(/<title>\s*([^<]{0,60})/i)?.[1]].filter(Boolean).join(' | ').slice(0,160))}catch(e){log.push(sc+' /: '+why(e))}}return answered}
 const fails={};
 async function readDev(t,auto){const ip=t.ip.trim(),a=devAddr(ip),log=[],cred=devCreds()[t.id];if(!a)return;
-const air=()=>airRead(ip,log,cred),tik=()=>mtRead(ip,log,cred),order=t.brand==='Ubiquiti'?[air,tik]:t.brand==='Mimosa'||t.brand==='أخرى'?[air]:[tik,air];
-let auth,noapi;for(const f of order){try{info[t.id]=await f();up[t.ip]=true;fails[t.id]=0;record(t.id,info[t.id]);const m=info[t.id].model;if(m&&models()[t.id]!==m)put('dmodel',{...models(),[t.id]:m});return}catch(e){if(e.noapi)noapi=true;if(e.auth&&(f===order[0]||!e.missing)){auth=e;break}}}
+const F={air:()=>airRead(ip,log,cred),tik:()=>mtRead(ip,log,cred),mimo:()=>mimosaRead(ip,log,cred)};
+let order=t.brand==='Ubiquiti'?['air','tik']:t.brand==='Mimosa'?['mimo','air']:t.brand==='أخرى'?['air','mimo']:['tik','air','mimo'];
+if(worked[a.h])order=[worked[a.h],...order.filter(n=>n!==worked[a.h])];
+let auth,noapi,shown;for(const n of order){
+// a Mimosa has a web server that knows none of the other two ways in
+if(n==='mimo'&&order[0]!=='mimo'&&!log.some(l=>/: 404$/.test(l)))continue;
+try{info[t.id]={...await F[n](),at:Date.now()};worked[a.h]=n;up[t.ip]=true;fails[t.id]=0;record(t.id,info[t.id]);const m=info[t.id].model;if(m&&models()[t.id]!==m)put('dmodel',{...models(),[t.id]:m});return}catch(e){if(e.noapi)noapi=true;if(e.shown){shown=e;worked[a.h]=n;put('dmodel',{...models(),[t.id]:e.model});break}if(e.auth&&(n===order[0]||!e.missing)){auth=e;break}}}
 if(auto&&!auth&&info[t.id]&&!info[t.id].err&&(fails[t.id]=(fails[t.id]||0)+1)<3)return;
 const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
-info[t.id]={auth:!!auth,log,err:auth?auth.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
+info[t.id]={auth:!!auth,log,err:auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='0.9.2';let apkNo='';
+const VER='0.9.3';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
 const diag=d=>d.err?`<p class="neg">${esc(d.err)}</p>${d.log?.length?`<pre class="diag" dir="ltr">${esc([verText(),...d.log].join('\n'))}</pre>`:''}`:'';
@@ -514,6 +571,10 @@ function paintDevices(){clearTimeout(paint);paint=setTimeout(()=>{if(tab!=='t'||
 async function checkDevices(auto){if(!window.Capacitor?.Plugins?.CapacitorHttp){if(!auto)note('قراءة الأجهزة تشتغل بتطبيق APK فقط.');return}
 await Promise.all(D.towers.filter(t=>okIp(t)&&(!dev||t.id===dev)).map(async t=>{if(busy.has(t.id)||(auto&&Date.now()<(nextAt[t.id]||0)))return;busy.add(t.id);
 try{await readDev(t,auto);nextAt[t.id]=info[t.id]?.err?Date.now()+10000:0;paintDevices()}finally{busy.delete(t.id)}}))}
+let secBusy=false;
+async function scanSectors(){if(secBusy||!window.Capacitor||String(cfg.sig)!=='true')return;secBusy=true;
+try{await Promise.all(D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)&&!busy.has(t.id)).map(async t=>{busy.add(t.id);try{await readDev(t,true)}finally{busy.delete(t.id)}}));
+if(tab==='s'&&!open&&!sheet&&!menu&&!adding&&!edit&&!panel)list()}finally{secBusy=false}}
 async function reboot(id){const t=D.towers.find(t=>t.id===id);if(!window.Capacitor||!t||!okIp(t))return note('إعادة التشغيل من تطبيق APK وبـ IP صحيح.');
 if((t.brand||'MikroTik')!=='MikroTik')return note('إعادة التشغيل حالياً لأجهزة MikroTik فقط.');
 if(armed!=='rb'+id){armed='rb'+id;list();return note('اضغط إعادة التشغيل مرة ثانية للتأكيد.')}armed='';list();
@@ -584,6 +645,7 @@ ${extra}<textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملا
 <div class="two tog"><label><input type="checkbox" id="paid"><span>✓ واصل</span></label><label><input type="checkbox" id="prn"><span>${ic('print')} طباعة</span></label></div>
 <button class="act on" data-a="doact" ${busy||low?'disabled':''}>${low?'الرصيد ما يكفي':'تجديد'}</button>`}
 // thousands separators while typing the price, like 35,000
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='dn')mform.n=t.value;if(!t.classList.contains('mamt'))return;mform.v=t.value;const x=D.subs.find(s=>s.id===open);if(x)$('msum').innerHTML=moneySum(x,thou(t.value))});
 document.addEventListener('input',e=>{if(e.target.id!=='price')return;const n=dig(e.target.value).replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('en'):''});
 function renewBox(x){const b=D.boards.find(b=>b.id==x.board),ext=panel==='ext',kind=ext?'extend':'activate';
 const manual=ext?'':`<button class="act" data-a="renew" data-k="${x.id}">${armed==='renew'+x.id?'اضغط مرة ثانية للتأكيد':'تسجيل تجديد يدوي على الدين (بدون اللوحة)'}</button>`;
@@ -1006,7 +1068,7 @@ async function deleteAccount(){if(prompt('حذف الحساب يمسح كل مش
 note('جاري الحذف...');try{await rpc('delete_account');ses=null;localStorage.clear();location.reload()}catch(e){note('ما انحذف الحساب: '+String(e.message).slice(0,120))}}
 const MENU=[['plan','اشتراكي','#0e9f8a',()=>PL?planText(planState(PL)):''],['admin','إدارة الاشتراكات','#c9a227'],['boards','اللوحات','#6466e9',()=>D.boards.length],['log','سجل العمليات','#6466e9'],['pdf','تصدير ملف PDF','#d9534f'],['auto','تنبيهات واتساب','#8b3fd1'],['notify','نص الإشعارات','#4cbb68'],['sent','التنبيهات المرسلة','#4cbb68',()=>get('sent',[]).length||''],['set','الإعدادات','#4d5768'],['imp','استيراد مشتركين','#d98a2b']];
 const mrow=(a,k,l,c,n='')=>`<button class="mrow" data-a="${a}" data-k="${k}"><i style="background:${c}">${ic('m_'+(k||a))}</i><span>${l}</span><b>${n}</b>‹</button>`;
-let ticks=0;setInterval(()=>{ticks++;if(window.Capacitor&&+cfg.poll&&!document.hidden&&tab==='t'&&!adding&&!edit&&ticks%cfg.poll===0)checkDevices(true)},1000);
+let ticks=0;setInterval(()=>{ticks++;if(window.Capacitor&&+cfg.poll&&!document.hidden&&tab==='t'&&!adding&&!edit&&ticks%cfg.poll===0)checkDevices(true);if(window.Capacitor&&!document.hidden&&tab==='s'&&!open&&!adding&&!edit&&ticks%30===3)scanSectors()},1000);
 setInterval(()=>{if(tab==='s'&&!open)readSignals()},60000);
 let minutes=0;setInterval(()=>{minutes++;if(!window.Capacitor||!+cfg.every||minutes%cfg.every)return;Object.entries(sas).forEach(async([id,call])=>{try{const j=await call('index/online',{page:1,count:500,sortBy:'username',direction:'asc',search:''});live[id]=new Set(j.data.map(o=>String(o.username).toLowerCase()));if(!panel&&!adding&&!edit&&!page&&tab==='s')list()}catch(e){}})},60000);
 const chip=(a,k,l,on)=>`<button class="${on?'on':''}" data-a="${a}" data-k="${k}">${l}</button>`;
@@ -1018,6 +1080,7 @@ function list(){
 let h='';
 const cur=tab==='s'&&D.subs.find(x=>x.id===open);if(cur){$('list').innerHTML=detail(cur);return}
 const cd=tab==='t'&&D.towers.find(t=>t.id===dev);if(cd){$('list').innerHTML=devView(cd);return}
+if(tab==='s')scanSig();
 if(tab==='s')h=listed().filter(x=>(x.name+x.phone+(x.user||'')).includes(q)&&(flt==='all'?!(cfg.hide&&ended(x)):flt==='due'?isDue(x):ended(x))).sort(CMP[sortBy]||CMP.end).map(card).join('')||'<p>ماكو مشتركين هنا.</p>';
 if(tab==='t')h=D.towers.filter(t=>(t.kind||'Sector')===kind&&(!tw||t.name===tw)).map(devCard).join('')||'<p>ماكو أجهزة بهذا القسم.</p>';
 if(tab==='i')h='<h1>الإحصائيات</h1><div class="stats">'+stat(alive().length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+stat(sum('pay',10),'تسديدات اليوم')+stat(sum('pay',7),'تسديدات الشهر')+stat(sum('pay',7)-sum('out',7),'صافي الشهر')+stat(alive().filter(x=>x.exp&&left(x)>=0).reduce((t,x)=>t+x.price,0),'مبلغ الاشتراكات الفعالة')+'</div>';
@@ -1063,7 +1126,7 @@ const inside=tab==='s'&&D.subs.some(x=>x.id===open);const ind=tab==='t'&&D.tower
 if(tab==='s'&&!inside)h=`${planBar()}<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]||elOk.has(b.id)?'up':'down'}" data-a="solo" data-k="${b.id}" title="${esc(b.name)}"><b>${b.type==='إيرثلنك'?'EL':'SAS'}</b></button>`).join('')}</div>
 <div class="pill"><button data-a="sheet" aria-label="الترتيب">${ic('filter')}</button><button data-a="goboards" aria-label="اللوحات">${ic('folder')}</button><button data-a="add" aria-label="إضافة مشترك">${ic('plus')}</button></div></div>
 ${searchBox('q','بحث',q)}${sheet?sheetView():''}`;
-if(tab==='t'&&!ind)h=`<div class="row"><select id="tw" aria-label="البرج"><option value="">كل الأبراج</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select>${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div>`;
+if(tab==='t'&&!ind)h=`<div class="row trow"><select id="tw" aria-label="البرج"><option value="">الكل</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select>${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div>`;
 const inb=tab==='m'&&page==='boards'&&(bf==='all'?{id:'all'}:D.boards.find(b=>b.id==bf));
 if(tab==='m')h=page==='boards'?`<div class="btop"><button data-a="bback" aria-label="رجوع">→</button><b class="btitle">${inb?inb.id==='all'?'كل المشتركين':'لوحة '+(isEL(inb)?'EarthLink':'SAS'):'اللوحات'}</b><button data-a="${inb?'binadd':'badd'}" aria-label="${inb?'إضافة مشترك':'إضافة لوحة'}">+</button></div>${inb?searchBox('bq','بحث بهاي اللوحة',bq):''}`:page?`<div class="row">${chip('page','log','› رجوع',false)}</div>`:'<h1>المزيد</h1>';
 $('top').innerHTML=h;
@@ -1168,12 +1231,13 @@ if(a==='metric'){metric=k;return list()}
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);if(0){note('هذي الميزة تحتاج تطبيق APK مربوط بالأجهزة، بعدها ما تشتغل.');return}
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
 if(a==='close'){if(goBack())return;open=0;armed='';edit=null;form();return draw()}
-if(a==='panel'){panel=panel===k?'':k;armed='';list();if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
-if(a==='adddebt'){const v=amt($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:Date.now(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
+if(a==='panel'){panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
+if(a==='payall'){const x=D.subs.find(s=>s.id===open);mform.v=String(debt(x)/1000);return list()}
+if(a==='adddebt'){const v=thou($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:Date.now(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
 if(a==='savenote'){const x=D.subs.find(s=>s.id===open);x.notes=$('nt').value.trim();panel='';save();return draw()}
 const id=Number(k),x=D.subs.find(s=>s.id===id);
 if(a==='edit'){panel='';edit=x;form();draw();return scrollTo(0,0)}
-if(a==='pay'){const v=amt($('p'+k).value);if(!(v>0))return $('p'+k).focus();D.log.push({id:Date.now(),type:'pay',sub:id,amt:v,date:day()})}
+if(a==='pay'){const v=thou($('p'+k).value);if(!(v>0))return $('p'+k).focus();D.log.push({id:Date.now(),type:'pay',sub:id,amt:v,date:day()})}
 else if(armed!==a+k){armed=a+k;return list()}
 else if(a==='renew'){const d=new Date((x.exp>day()?x.exp:day())+'T12:00');d.setDate(d.getDate()+30);
 D.log.push({id:Date.now(),type:'renew',sub:id,amt:x.price,date:day(),prev:x.exp,next:day(d)});x.exp=day(d)}
