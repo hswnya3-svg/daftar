@@ -106,7 +106,7 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 .pickbtn{display:flex;align-items:center;gap:.8rem;width:100%;min-height:3.5rem;border-radius:16px}.pickbtn span{color:var(--mute)}.pickbtn b{flex:1;text-align:right}
 #pick .sheet{height:80%;display:flex;flex-direction:column;gap:.5rem;z-index:8}#pick .shade{z-index:7}#pl{overflow:auto;flex:1;min-height:0}
 .co{display:flex;align-items:center;gap:.8rem;width:100%;background:none;border:0;padding:.55rem .2rem;text-align:right}.co i{display:grid;place-content:center;flex:0 0 3.2rem;height:2.6rem;background:var(--bg);border-radius:12px;font-style:normal;font-weight:700;color:var(--main)}.co span{flex:1}.co small{color:#7fd99a}
-.planbar{display:flex;width:100%;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.5rem;padding:.55rem .9rem;font-size:.9rem;text-align:right;border-color:#c9a227;color:#f0d77a}.planbar.bad{border-color:#d9534f;color:#ff9b97}.center{text-align:center}.center small{display:block}.red{color:#ff8a85}.green{color:#6fdc8c}.pre{white-space:pre-wrap;margin:.4rem 0 0}.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}#users .row button{flex:1}
+.planbar{display:flex;width:100%;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.5rem;padding:.55rem .9rem;font-size:.9rem;text-align:right;border-color:#c9a227;color:#f0d77a}.planbar.bad{border-color:#d9534f;color:#ff9b97}.center{text-align:center}.center small{display:block}.red{color:#ff8a85}.green{color:#6fdc8c}.pre{white-space:pre-wrap;margin:.4rem 0 0}details *{box-sizing:border-box}details input,details textarea{margin-bottom:.4rem}.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}#users .row button{flex:1}
 </style>
 </head>
 <body>
@@ -170,7 +170,7 @@ const num=n=>`<bdi dir="ltr">${n.toLocaleString('en')}</bdi>`;
 const debt=x=>D.log.reduce((t,l)=>l.sub!==x.id?t:t+(l.type==='renew'||l.type==='debt'?l.amt:l.type==='pay'?-l.amt:0),x.open||0);
 const left=x=>x.exp?Math.round((new Date(x.exp)-new Date(day()))/864e5):null;
 const status=x=>{const n=left(x);return n===null?'بدون تاريخ':n<0?'منتهي':n===0?'ينتهي اليوم':'باقي '+n+' يوم'};
-function inp(k,l,v='',type='text',req=''){return `<label>${l}<input name="${k}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="any"':''} ${req}></label>`}
+function inp(k,l,v='',type='text',req=''){return `<label>${l}<input name="${k}" type="${type==='number'?'text':type}" value="${esc(v)}" ${type==='number'?'inputmode="numeric" dir="ltr"':''} ${req}></label>`}
 function form(){
 const x=edit||{};let h='';
 if(tab==='s'&&(adding||edit))h=inp('name','اسم المشترك',x.name,'text','required')+`<label>اللوحة<select name="board"><option value="">بدون</option>${(D.boards||[]).map(b=>`<option value="${b.id}" ${x.board==b.id?'selected':''}>${esc(b.name)} - ${esc(b.type)}</option>`).join('')}</select></label>`+inp('phone','رقم الهاتف',x.phone,'tel')+inp('user','اليوزر',x.user)+inp('plan','نوع الاشتراك',x.plan)+inp('manager','المدير',x.manager)
@@ -226,7 +226,7 @@ const r=(l,v)=>`<div class="line"><span>${l}</span><b>${v||'--'}</b></div>`;
 const ltr=v=>v?`<bdi dir="ltr">${esc(v)}</bdi>`:'';
 const tb=(k,l)=>`<button class="tbtn ${panel===k?'on':''}" data-a="panel" data-k="${k}" aria-label="${l}">${ic(k)}</button>`;
 const send=(l,m)=>(p?`<a class="act" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(m)}">${l} (واتساب)</a>`:'')+`<a class="act" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text=${encodeURIComponent(m)}">${l} (تيليجرام)</a>`;
-const field=(id,l,type='number')=>`<input id="${id}" type="${type}" ${type==='number'?'min="0" inputmode="numeric"':''} placeholder="${l}" aria-label="${l}">`;
+const field=(id,l,type='number')=>`<input id="${id}" type="${type==='number'?'text':type}" ${type==='number'?'inputmode="numeric"':''} placeholder="${l}" aria-label="${l}">`;
 const TITLE={plan:'نوع الإشتراك',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',lock:'تقييد',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك'};
 let h='';
 if(panel==='debt')h=field('da','مبلغ الدين')+field('dn','السبب (كيبل، راوتر...)','text')+`<button class="act on" data-a="adddebt">إضافة الدين</button>`;
@@ -378,9 +378,9 @@ if(type==='activate'){const j=await call('user/activationData/'+u.id);info=j.dat
 else{const j=await call('allowedExtensions/'+u.profile_id);list_=Array.isArray(j)?j:j.data||[];if(!list_.length)throw new Error('ماكو باقة تمديد لهاي الباقة، سوّيها باللوحة')}
 act={type,sub:x.id,u,info,list:list_};note('');list()}catch(e){note('ما تمت القراءة: '+e.message);scrollTo(0,0)}}
 async function confirmAct(){if(!paidOk)return note('انتهى اشتراكك في نت برو.');const a=act,x=D.subs.find(s=>s.id===a.sub),call=sas[x.board],paid=$('paid')?.checked,ext=$('ext')?.value,sale=$('price')?.value,cm=$('cm')?.value.trim(),prn=$('prn')?.checked;
-if(a?.type==='activate'&&!(Number(sale)>0))return $('price').focus();if(!a||a.busy||!call)return;if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
+if(a?.type==='activate'&&!(amt(sale)>0))return $('price').focus();if(!a||a.busy||!call)return;if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
 a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
-const tid=crypto.randomUUID(),price=a.type==='activate'?Number(sale):x.price;
+const tid=crypto.randomUUID(),price=a.type==='activate'?amt(sale):x.price;
 try{const r=await call(a.type==='activate'?'user/activate':'user/extend',a.type==='activate'
 ?{method:'credit',pin:'',user_id:a.u.id,money_collected:paid?1:0,comments:cm||null,user_price:price,issue_invoice:0,transaction_id:tid,activation_units:1}
 :{user_id:a.u.id,profile_id:Number(ext),method:'credit',transaction_id:tid});
@@ -398,7 +398,7 @@ if(!act||act.sub!==x.id)return `<button class="act on" data-a="prep" data-k="act
 if(act.type==='extend')return `<div class="line"><span>الانتهاء الحالي</span><bdi dir="ltr">${esc(act.u.expiration)}</bdi></div><label>مدة التمديد<select id="ext">${act.list.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><button class="act on" data-a="doact" ${act.busy?'disabled':''}>تمديد من رصيد اللوحة</button><button class="act" data-a="noact">إلغاء</button>`;
 const n=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v),cost=n(act.info.unit_price),bal=n(act.info.manager_balance),after=cost===null||bal===null?null:bal-cost;
 const money=v=>v===null?'--':num(v)+' د.ع',row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
-return `<label>سعر الاشتراك (د.ع)<input id="price" type="number" inputmode="numeric" min="0" class="price" value="${x.price||n(act.info.user_price)||''}"></label>
+return `<label>سعر الاشتراك (د.ع)<input id="price" type="text" inputmode="numeric" class="price" value="${x.price||n(act.info.user_price)||''}"></label>
 <div class="box">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}</div>
 <textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
 <div class="two"><label class="chk"><input type="checkbox" id="paid">✓ واصل</label><label class="chk"><input type="checkbox" id="prn">طباعة / وصل</label></div>
@@ -466,17 +466,22 @@ function myPlanView(){if(!PL)return '<div class="card">ما قدرت أعرف ح
 const p=planState(PL),m=+PL.month||0,y=+PL.year||0,w=phone({phone:PL.wa});
 const ask=t=>`<a class="act on" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent('أريد أشترك بنت برو ('+t+'). حسابي: '+PL.email)}">اطلب اشتراك ${t} بالواتساب</a>`;
 return `<div class="card center"><div class="big ${p.k==='off'?'red':''}">${planText(p)}</div>${p.k==='free'||!p.end?'':`<small>${p.k==='off'?'انتهى بتاريخ':'ينتهي بتاريخ'} <bdi dir="ltr">${p.end}</bdi></small>`}<small><bdi dir="ltr">${esc(PL.email)}</bdi></small></div>
-${p.k==='free'?'':`<div class="card">${m?`<div class="line"><span>الاشتراك الشهري</span><b>${num(m)} د.ع</b></div>`:''}${y?`<div class="line"><span>الاشتراك السنوي</span><b>${num(y)} د.ع</b></div>`:''}${m&&y&&m*12>y?`<div class="line"><span>توفر بالسنوي</span><b class="green">${num(m*12-y)} د.ع</b></div>`:''}${!m&&!y?'<p class="mute">الأسعار تنعلن قريباً.</p>':''}</div>
+${p.k==='free'?'':`<div class="card">${m?`<div class="line"><span>الاشتراك الشهري</span><b>${num(m)} د.ع</b></div>`:''}${y?`<div class="line"><span>الاشتراك السنوي</span><b>${num(y)} د.ع</b></div>`:''}${m&&y&&m*12>y?`<div class="line"><span>توفر بالسنوي (خصم ${discount(m,y)}%)</span><b class="green">${num(m*12-y)} د.ع</b></div>`:''}${!m&&!y?'<p class="mute">الأسعار تنعلن قريباً.</p>':''}</div>
 ${PL.pay?`<div class="card"><b>طريقة الدفع</b><p class="pre">${esc(PL.pay)}</p></div>`:''}${w?(m||!y?ask('شهري'):'')+(y||!m?ask('سنوي'):''):''}`}
 <button class="act" data-a="recheck">تحديث الحالة</button>`}
 async function loadUsers(){if(auBusy)return;auBusy=true;try{AU=await rpc('admin_users')}catch(e){AU=[];note('ما انجلبت القائمة: '+String(e.message).slice(0,120))}auBusy=false;if(tab==='m'&&page==='admin')list()}
+const discount=(m,y)=>m>0&&y>0&&y<m*12?Math.round((1-y/(m*12))*100):'';
+function priceCalc(from){const m=amt($('im').value),d=amt($('idc').value);if(!(m>0))return;
+if(from!=='y'&&$('idc').value.trim()&&d>=0&&d<100)$('iy').value=Math.round(m*12*(100-d)/100);
+else if(from==='d')return;
+else $('idc').value=discount(m,amt($('iy').value))}
 function userCards(){const L=(AU||[]).filter(u=>(u.name+' '+u.email).toLowerCase().includes(auQ.toLowerCase()));
 return L.map(u=>{const p=planState({until:u.until,trial_end:new Date(Date.parse(u.created)+14*864e5).toISOString()}),me=u.email===PL?.email;
 return `<div class="card"><div class="line"><b>${esc(u.name||'بدون اسم')}</b><b class="${p.k==='off'?'red':p.k==='trial'?'':'green'}">${planText(p)}</b></div><small><bdi dir="ltr">${esc(u.email)}</bdi></small><small>سجل ${day(new Date(u.created))} · مشتركيه ${num(u.subs)}${p.end&&p.k!=='free'?' · الانتهاء '+p.end:''}</small>${me?'':`<div class="row"><button data-a="aext" data-k="${u.id}:1">+ شهر</button><button data-a="aext" data-k="${u.id}:12">+ سنة</button><button data-a="adate" data-k="${u.id}">التاريخ</button></div>`}</div>`}).join('')||'<p>ماكو حسابات.</p>'}
 function adminView(){if(!AU){loadUsers();return '<p>جاري التحميل...</p>'}
 const n={paid:0,trial:0,off:0,free:0};AU.forEach(u=>n[planState({until:u.until,trial_end:new Date(Date.parse(u.created)+14*864e5).toISOString()}).k]++);
 return `<div class="tiles3">${[[n.paid,'مشتركين'],[n.trial,'تجربة'],[n.off,'منتهي']].map(([v,l])=>`<div class="card center"><div class="big">${num(v)}</div><small>${l}</small></div>`).join('')}</div>
-<div class="card"><details><summary>الأسعار وطريقة الدفع</summary><label>السعر الشهري (د.ع)<input id="im" type="number" inputmode="numeric" value="${+PL?.month||''}"></label><label>السعر السنوي (د.ع)<input id="iy" type="number" inputmode="numeric" value="${+PL?.year||''}"></label><label>طريقة الدفع (تظهر للزبون)<textarea id="ip" rows="3" placeholder="مثال: زين كاش على الرقم ...">${esc(PL?.pay||'')}</textarea></label><label>رقم الواتساب لطلب الاشتراك<input id="iw" type="tel" dir="ltr" value="${esc(PL?.wa||'')}" placeholder="07..."></label><button class="act on" data-a="ainfo">حفظ</button></details></div>
+<div class="card"><details><summary>الأسعار وطريقة الدفع</summary><label>السعر الشهري (د.ع)<input id="im" type="text" inputmode="numeric" dir="ltr" value="${+PL?.month||''}"></label><label>الخصم السنوي %<input id="idc" type="text" inputmode="numeric" dir="ltr" value="${discount(+PL?.month,+PL?.year)}" placeholder="مثلاً 20"></label><label>السعر السنوي (د.ع)<input id="iy" type="text" inputmode="numeric" dir="ltr" value="${+PL?.year||''}"></label><label>طريقة الدفع (تظهر للزبون)<textarea id="ip" rows="3" placeholder="مثال: زين كاش على الرقم ...">${esc(PL?.pay||'')}</textarea></label><label>رقم الواتساب لطلب الاشتراك<input id="iw" type="tel" dir="ltr" value="${esc(PL?.wa||'')}" placeholder="07..."></label><button class="act on" data-a="ainfo">حفظ</button></details></div>
 <input id="aq" placeholder="بحث بالاسم أو الإيميل" aria-label="بحث" value="${esc(auQ)}"><div id="users">${userCards()}</div>`}
 async function adminDo(name,body,ok){try{await rpc(name,body);note(ok);if(name==='admin_info'){await checkPlan();list()}else{AU=await rpc('admin_users');list()}}catch(e){note('ما تم: '+String(e.message).slice(0,120))}}
 function extend(k){const [id,m]=k.split(':'),u=AU.find(u=>u.id===id);if(!u||!confirm('تفعيل '+(m==='12'?'سنة':'شهر')+' للحساب '+u.email+'؟'))return;adminDo('admin_extend',{u:id,months:+m},'تم التفعيل.')}
@@ -504,7 +509,7 @@ if(tab==='t')h=D.towers.filter(t=>(t.kind||'Sector')===kind&&(!tw||t.name===tw))
 if(tab==='i')h=stat(alive().length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+stat(sum('pay',10),'تسديدات اليوم')+stat(sum('pay',7),'تسديدات الشهر')+stat(sum('pay',7)-sum('out',7),'صافي الشهر');
 if(tab==='m'&&page==='boards'){$('list').innerHTML=boardsView();return}
 if(tab==='m'&&page==='plan'){$('list').innerHTML=myPlanView();return}
-if(tab==='m'&&page==='admin'&&PL?.admin){$('list').innerHTML=adminView();if($('aq'))$('aq').oninput=e=>{auQ=e.target.value;$('users').innerHTML=userCards()};return}
+if(tab==='m'&&page==='admin'&&PL?.admin){$('list').innerHTML=adminView();if($('idc')){$('im').oninput=()=>priceCalc('m');$('idc').oninput=()=>priceCalc('d');$('iy').oninput=()=>priceCalc('y')}if($('aq'))$('aq').oninput=e=>{auQ=e.target.value;$('users').innerHTML=userCards()};return}
 if(tab==='m'&&PG[page]){$('list').innerHTML=PG[page]();return}
 if(tab==='m'&&page==='imp'){$('list').innerHTML=impView();return}
 if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join(''):`<div class="card">${[[alive().length,'عدد المشتركين'],[total(),'الدين الكلي (د.ع)'],[D.log.reduce((t,l)=>t+(l.type==='pay'?l.amt:0),0),'الإيداع الكلي (د.ع)']].map(([v,l])=>`<div class="big">${num(v)}</div><small>${l}</small>`).join('')}</div><div class="card">${MENU.filter(m=>m[0]!=='admin'||PL?.admin).map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><div class="card">${mrow('backup','','تنزيل نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
@@ -541,7 +546,9 @@ const F=[['name','الاسم'],['user','اليوزر'],['phone','الهاتف'],
 const G={name:/name|اسم|الاسم/i,user:/user|يوزر|المستخدم/i,phone:/phone|mobile|هاتف|موبايل/i,price:/price|سعر/i,open:/debt|balance|دين|ديون/i,exp:/expir|انتهاء/i,plan:/profile|plan|package|باقة|نوع/i,manager:/manager|parent|owner|مدير/i};
 let imp=null,pick={},done='';
 const dig=v=>String(v??'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim();
-const money=v=>Number(dig(v).replace(/[^\d.-]/g,''))||0;
+const thousands=s=>/^-?\d{1,3}(\.\d{3})+$/.test(s)?s.replace(/\./g,''):s;
+const amt=v=>{const s=thousands(dig(v).replace(/[\s,٬،']/g,'').replace(/٫/g,'.'));return s===''?0:/^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+const money=v=>Number(thousands(dig(v).replace(/[^\d.-]/g,'')))||0;
 function date(v){if(v instanceof Date)return day(new Date(v.getTime()+60000));const t=dig(v);let m=t.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/),y,mo,d;
 if(m)[,y,mo,d]=m;else if(m=t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/))[,d,mo,y]=m;else return'';
 return +mo>=1&&+mo<=12&&+d>=1&&+d<=new Date(y,mo,0).getDate()?`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`:''}
@@ -567,7 +574,7 @@ function doImport(){const f=fresh();if(!f.length)return;const id=Date.now();D.su
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;page='';if(t==='t'&&window.Capacitor)setTimeout(checkDevices);dev=0;armed='';edit=null;adding=false;form();draw()}};
 $('list').onclick=e=>{if(bm&&!e.target.closest('.bpop,[data-a="bmenu"]')){bm=0;list()}const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;if(a==='out')return out();if(a==='boards'){tab='t';return draw(),form()}if(a==='recheck')return checkPlan().then(()=>list());
 if(a==='aext')return extend(k);if(a==='adate')return setDate(k);
-if(a==='ainfo')return adminDo('admin_info',{month_price:+$('im').value||0,year_price:+$('iy').value||0,pay:$('ip').value.trim(),wa:$('iw').value.trim()},'انحفظت.');
+if(a==='ainfo'){const m=amt($('im').value),y=amt($('iy').value);if(!(Number.isInteger(m)&&m>=0&&Number.isInteger(y)&&y>=0))return note('اكتب السعر بالأرقام فقط، مثل 7500');return adminDo('admin_info',{month_price:m,year_price:y,pay:$('ip').value.trim(),wa:dig($('iw').value)},'انحفظت.')}
 if(a==='delacc')return deleteAccount();
 if(a==='page'){if(k==='admin')AU=null;bfrom='';adding=false;edit=null;page=k;form();return draw()}if(a==='open'){open=Number(k);panel='';act=null;armed='';adding=false;edit=null;form();draw();return scrollTo(0,0)}
 if(a==='sas'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board)||(D.boards.length===1?D.boards[0]:null);
@@ -586,7 +593,7 @@ if(a==='mark'){const [i,v]=k.split(':'),L=get('sent',[]);L[i].st=v;put('sent',L)
 if(a==='copyuser'){navigator.clipboard?.writeText(D.subs.find(s=>s.id===open).user).then(()=>note('انتسخ اليوزر'));panel='';return list()}
 if(a==='extend'){panel='renew';act=null;list();const b=D.subs.find(s=>s.id===open).board;if(sas[b]||creds()[b])prepare('extend');return}
 if(a==='doprint')return window.print();
-if(a==='saveplan'||a==='savename'){const x=D.subs.find(s=>s.id===open);if(a==='savename'){const v=$('nm').value.trim();if(!v)return $('nm').focus();x.name=v}else{const v=$('pl').value.trim(),p=$('pr').value;if(v)x.plan=v;if(p!=='')x.price=Number(p)}panel='';save();return draw()}
+if(a==='saveplan'||a==='savename'){const x=D.subs.find(s=>s.id===open);if(a==='savename'){const v=$('nm').value.trim();if(!v)return $('nm').focus();x.name=v}else{const v=$('pl').value.trim(),p=$('pr').value;if(v)x.plan=v;if(p!==''){if(!(amt(p)>=0))return note('اكتب السعر بالأرقام');x.price=amt(p)}}panel='';save();return draw()}
 if(a==='restore'){D.subs.find(s=>s.id===open).deleted=false;panel='';save();return draw()}
 if(a==='sync_sas')return sasSync(Number(k));
 if(a==='bmenu'){bm=bm===Number(k)?0:Number(k);return list()}
@@ -603,11 +610,11 @@ if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||
 if(a==='dedit'){edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
 if(a==='close'){open=0;armed='';edit=null;form();return draw()}
 if(a==='panel'){panel=panel===k?'':k;armed='';list();if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
-if(a==='adddebt'){const v=Number($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:Date.now(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
+if(a==='adddebt'){const v=amt($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:Date.now(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
 if(a==='savenote'){const x=D.subs.find(s=>s.id===open);x.notes=$('nt').value.trim();panel='';save();return draw()}
 const id=Number(k),x=D.subs.find(s=>s.id===id);
 if(a==='edit'){panel='';edit=x;form();draw();return scrollTo(0,0)}
-if(a==='pay'){const v=Number($('p'+k).value);if(!(v>0))return $('p'+k).focus();D.log.push({id:Date.now(),type:'pay',sub:id,amt:v,date:day()})}
+if(a==='pay'){const v=amt($('p'+k).value);if(!(v>0))return $('p'+k).focus();D.log.push({id:Date.now(),type:'pay',sub:id,amt:v,date:day()})}
 else if(armed!==a+k){armed=a+k;return list()}
 else if(a==='renew'){const d=new Date((x.exp>day()?x.exp:day())+'T12:00');d.setDate(d.getDate()+30);
 D.log.push({id:Date.now(),type:'renew',sub:id,amt:x.price,date:day(),prev:x.exp,next:day(d)});x.exp=day(d)}
@@ -617,7 +624,7 @@ else{const l=D.log.find(l=>l.id===id),s=D.subs.find(s=>s.id===l.sub);if(l.type==
 armed='';panel='';save();draw()};
 $('f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));
 const pw=o.pw;delete o.pw;
-for(const k of ['price','open','amt','balance'])if(k in o)o[k]=Number(o[k]);
+for(const k of ['price','open','amt','balance'])if(k in o){o[k]=amt(o[k]);if(!(o[k]>=0))return note('اكتب المبلغ بالأرقام فقط')}
 if(o.url&&!/^https?:\/\//.test(o.url))o.url='http://'+o.url.trim();
 if(page==='boards'&&tab==='m'){const co=o.co;delete o.co;o.name=co||(edit?.name&&edit.name!==edit.username&&!PANELS.some(p=>p[0]===edit.name)?edit.name:o.username||o.url.replace(/^https?:\/\//,''));if(co){const L=get('links',{});L[co]=o.url.trim();put('links',L)}if(!edit)o.balance=0;const id=edit?edit.id:(o.id=Date.now()),u=o.username||edit?.username,p=pw||creds()[id]?.p;if(u&&p){setCred(id,{u,p});delete sas[id];setTimeout(()=>sasSync(id))}}
 if(edit){Object.assign(edit,o);edit=null}else{o.id||=Date.now();adding=false;if(tab==='s')D.subs.push(o);else if(tab==='t')D.towers.push(o);else if(page==='boards')D.boards.push(o);else D.log.push({...o,type:'out',date:day()})}
