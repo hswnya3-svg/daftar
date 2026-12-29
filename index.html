@@ -74,6 +74,8 @@ body.app::before{content:"";position:fixed;top:0;left:0;right:0;height:2.5rem;ba
 .pill button{padding:.4rem .8rem;display:grid;place-content:center}#top .row{margin:.4rem 0}#top .row button{border:0;border-radius:99px;font-size:13px;padding:.35rem .9rem;background:none;color:var(--mute)}#top .row button.on{background:#2c2e34;color:var(--ink)}
 #q{width:8.5rem;left:calc(50% - 4.25rem);height:2.8rem;font-size:14px}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;background:none}nav button>*{pointer-events:none}nav button.on{background:none;color:var(--ink);font-weight:700}
+.bh{display:flex;justify-content:space-between;align-items:center}.bh>b{font-size:2rem;letter-spacing:1px}.bh>button{background:none;border:0;color:#fff}.bh.end_{align-items:flex-end;margin-top:2.2rem}.bhero{min-height:10rem}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;text-align:right;border:0;min-height:8rem}.tile i{background:#2a2c32;border-radius:50%;width:2.4rem;height:2.4rem;display:grid;place-content:center}.tile span{font-size:.8rem}.tile .big{margin-top:auto}
 .menu{display:block;width:100%;text-align:right;margin-bottom:.4rem;padding:.8rem}
 .row{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0;align-items:center}
 .row input{width:8rem}.row a{color:var(--main);padding:.4rem}
@@ -127,7 +129,7 @@ D=n;for(const t of TB)base[t]=D[t].map(x=>row(t,x));put('base',base);put('data',
 function sync(load){chain=chain.then(async()=>{try{note('جاري الحفظ...');await push();if(load){await pull();form();draw()}note('')}
 catch(e){note('ما انحفظ بالسيرفر. تأكد من النت، والتغييرات باقية بالجهاز. '+String(e.message).slice(0,120))}});return chain}
 function save(){put('data',D);sync()}
-function start(){const on=!!ses;tab=cfg.start;$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;if(on){D=get('data',D);D.boards||=[];form();draw();checkPlan();sync(true).then(()=>{if(window.Capacitor)D.boards.forEach(b=>ensure(b.id).then(c=>{if(c){note('');if(!panel&&!adding&&!edit)draw()}}).catch(e=>note(b.name+': '+e.message)))})}}
+function start(){const on=!!ses;tab=cfg.start;$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;if(on){D=get('data',D);D.boards||=[];form();draw();checkPlan();sync(true).then(()=>{if(window.Capacitor)D.boards.forEach(b=>{if(creds()[b.id])sasSync(b.id)})})}}
 async function out(){await sync();if($('msg').textContent)return;['ses','base','data','sasurl','sascred','nano','mt'].forEach(k=>localStorage.removeItem(k));location.reload()}
 const num=n=>`<bdi dir="ltr">${n.toLocaleString('en')}</bdi>`;
 const debt=x=>D.log.reduce((t,l)=>l.sub!==x.id?t:t+(l.type==='renew'||l.type==='debt'?l.amt:l.type==='pay'?-l.amt:0),x.open||0);
@@ -140,7 +142,7 @@ if(tab==='s'&&(adding||edit))h=inp('name','اسم المشترك',x.name,'text',
 +`<label>السكتر<select name="tower"><option value="">بدون</option>${D.towers.map(t=>`<option value="${t.id}" ${x.tower==t.id?'selected':''}>${esc(t.name)} - ${esc(t.sector)}</option>`).join('')}</select></label>`
 +inp('price','سعر الاشتراك (د.ع)',x.price,'number','required')+inp('open','دين سابق',x.open||0,'number')+inp('exp','تاريخ الانتهاء',x.exp,'date');
 if(tab==='t'&&(adding||edit))h=inp('name','اسم البرج',x.name??tw,'text','required')+inp('sector','اسم الجهاز',x.sector,'text','required')+inp('ip','عنوان IP',x.ip)+`<label>الشركة<select name="brand">${['MikroTik','Ubiquiti','Mimosa','أخرى'].map(k=>`<option ${x.brand===k?'selected':''}>${k}</option>`).join('')}</select></label>`+`<label>النوع<select name="kind">${K.map(k=>`<option ${k===(x.kind||kind)?'selected':''}>${k}</option>`).join('')}</select></label>`;
-if(tab==='m'&&page==='boards'&&(adding||edit))h=inp('name','اسم اللوحة',x.name,'text','required')+`<label>نوع اللوحة<select name="type">${['SAS 4','SAS 3','Radius Manager','User Manager','أخرى'].map(k=>`<option ${x.type===k?'selected':''}>${k}</option>`).join('')}</select></label>`+inp('url','رابط اللوحة',x.url,'text','required')+inp('username','يوزر المدير (بدون كلمة مرور)',x.username)+inp('pw',creds()[x.id]?'رمز الساس (محفوظ، اتركه فارغ)':'رمز الساس (ينحفظ بالتلفون فقط)','','password')+inp('balance','الرصيد (تسجيل يدوي)',x.balance||0,'number');
+if(tab==='m'&&page==='boards'&&(adding||edit))h=inp('name','اسم اللوحة',x.name,'text','required')+`<label>نوع اللوحة<select name="type">${['SAS 4','إيرثلنك','SAS 3','Radius Manager','User Manager','أخرى'].map(k=>`<option ${x.type===k?'selected':''}>${k}</option>`).join('')}</select></label>`+inp('url','رابط اللوحة',x.url,'text','required')+inp('username','يوزر المدير (بدون كلمة مرور)',x.username)+inp('pw',creds()[x.id]?'رمز الساس (محفوظ، اتركه فارغ)':'رمز الساس (ينحفظ بالتلفون فقط)','','password')+inp('balance','الرصيد (تسجيل يدوي)',x.balance||0,'number');
 if(tab==='m'&&page==='log')h=inp('amt','مبلغ المصروف','','number','required')+inp('note','التفاصيل');
 $('f').innerHTML=h&&h+`<button class="on">${edit?'حفظ التعديل':'حفظ'}</button>`}
 function del(k){return `<button data-a="del" data-k="${k}">${armed==='del'+k?'تأكيد الحذف':'حذف'}</button>`}
@@ -155,12 +157,12 @@ const n=left(x);return n===null?['--','']:n<0?['منتهي','']:[n+' يوم','']
 function card(x){const [a,b]=remain(x),d=debt(x),o=online(x);
 return `<div class="item" role="button" tabindex="0" data-a="open" data-k="${x.id}"><div class="days ${a==='منتهي'?'end':''}"><div>${a}<small>${b}</small></div></div>
 <div class="info"><b>${esc(x.name)}${x.notes?' 📝':''}</b><div class="${o?'ok':o===false?'neg':'mute'}">● ${o===null?'غير مربوط':o?'متصل':'غير متصل'}</div><div class="money">${num(d)} د.ع</div><small dir="ltr">${esc(x.manager||x.user)}</small></div>
-${String(cfg.sig)==='true'?'<div class="lan">--<br>LAN --</div>':''}</div>`}
+${String(cfg.sig)==='true'?`<div class="lan"><bdi dir="ltr">${esc(sig[x.id]?.[0]??'--')}</bdi><br>LAN ${esc(sig[x.id]?.[1]??'--')}</div>`:''}</div>`}
 function sheetView(){const sw=(k,l,on)=>`<button class="sw" data-a="brd" data-k="${k}" aria-pressed="${on}"><span>${l}</span><i></i></button>`;
 return `<div class="shade" data-a="sheet"></div><div class="sheet" role="dialog" aria-label="الترتيب واللوحات"><h3>الترتيب بحسب</h3><div class="row">${Object.entries(SORTS).map(([k,l])=>chip('sort',k,l,k===sortBy)).join('')}<button disabled>قوة الإشارة (بعد الربط)</button></div><h3>اللوحات</h3>
 ${sw('all','الكل',!off.length)}${D.boards.map(b=>sw(b.id,esc(b.name),!off.includes(b.id))).join('')}${sw('del','محذوفة',showDel)}</div>`}
 let panel='';
-const IC={subs:'M9 5a3 3 0 100 6 3 3 0 000-6M3 19c0-6 12-6 12 0M16 6a3 3 0 010 5M18 14c2 1 3 2 3 5',dev:'M4 14l6 6 4-4-6-6zM10 10l3-3 4 4-3 3M15 19a5 5 0 005-5',stat:'M4 4h16v16H4zM8 16v-4M12 16V8M16 16v-2',dots:'M5 12h.01M12 12h.01M19 12h.01',filter:'M4 7h16M7 12h10M10 17h4',folder:'M3 6h6l2 2h10v11H3z',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5',back:'M5 12h14M13 6l6 6-6 6',debt:'M12 3v18M16 7H10a3 3 0 000 6h4a3 3 0 010 6H7',plan:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2',print:'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',tg:'M21 4L3 11l6 2 2 7 4-5 5 3z',ext:'M5 6h5a2 2 0 114 0h5v5a2 2 0 100 4v5H5z',user:'M12 4a4 4 0 100 8 4 4 0 000-8M4 20c0-7 16-7 16 0',lock:'M6 11h12v9H6zM9 11V7a3 3 0 016 0v4',pen:'M4 20l4-1L19 8l-3-3L5 16z',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',bell:'M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8 9h8M8 12h5',hist:'M4 12a8 8 0 108-8 8 8 0 00-6 3M4 4v4h4M12 8v5l3 2',more:'M12 5h.01M12 12h.01M12 19h.01',card:'M3 6h18v12H3zM3 10h18',renew:'M20 12a8 8 0 11-3-6M20 4v5h-5'};
+const IC={users:'M12 6a3 3 0 100 6 3 3 0 000-6M6 19c0-6 12-6 12 0M4 9a2 2 0 100 4M20 9a2 2 0 110 4',wifi:'M5 9a10 10 0 0114 0M8 12a6 6 0 018 0M12 17h.01',wifioff:'M5 9a10 10 0 0114 0M8 12a6 6 0 018 0M12 17h.01M4 4l16 16',check:'M12 3a9 9 0 100 18 9 9 0 000-18M8 12l3 3 5-6',hour:'M7 3h10M7 21h10M8 3c0 6 8 12 8 18M16 3c0 6-8 12-8 18',hourx:'M7 3h10M7 21h10M8 3c0 6 8 12 8 18M16 3c0 6-8 12-8 18M4 4l16 16',power:'M12 3v9M6 7a8 8 0 1012 0',subs:'M9 5a3 3 0 100 6 3 3 0 000-6M3 19c0-6 12-6 12 0M16 6a3 3 0 010 5M18 14c2 1 3 2 3 5',dev:'M4 14l6 6 4-4-6-6zM10 10l3-3 4 4-3 3M15 19a5 5 0 005-5',stat:'M4 4h16v16H4zM8 16v-4M12 16V8M16 16v-2',dots:'M5 12h.01M12 12h.01M19 12h.01',filter:'M4 7h16M7 12h10M10 17h4',folder:'M3 6h6l2 2h10v11H3z',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5',back:'M5 12h14M13 6l6 6-6 6',debt:'M12 3v18M16 7H10a3 3 0 000 6h4a3 3 0 010 6H7',plan:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2',print:'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',tg:'M21 4L3 11l6 2 2 7 4-5 5 3z',ext:'M5 6h5a2 2 0 114 0h5v5a2 2 0 100 4v5H5z',user:'M12 4a4 4 0 100 8 4 4 0 000-8M4 20c0-7 16-7 16 0',lock:'M6 11h12v9H6zM9 11V7a3 3 0 016 0v4',pen:'M4 20l4-1L19 8l-3-3L5 16z',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',bell:'M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8 9h8M8 12h5',hist:'M4 12a8 8 0 108-8 8 8 0 00-6 3M4 4v4h4M12 8v5l3 2',more:'M12 5h.01M12 12h.01M12 19h.01',card:'M3 6h18v12H3zM3 10h18',renew:'M20 12a8 8 0 11-3-6M20 4v5h-5'};
 const ic=n=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="${n==='more'?3.5:2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 function detail(x){
 const d=debt(x),t=D.towers.find(t=>t.id==x.tower),bd=D.boards.find(b=>b.id==x.board),o=online(x),[ra,rb]=remain(x),gone=ra==='منتهي';
@@ -203,7 +205,7 @@ const head=k==='Link'?[['Signal',d.signal],['CCQ',d.ccq]]:k==='Switch'?[['CPU',d
 let body='';
 if(k==='Sector'||k==='Link')body=`<div class="grid">${[['↓ Rx',d.rx],['↑ Tx',d.tx],['↔ Ethernet',d.eth],['Noise',d.noise],['⏱ Uptime',d.uptime]].map(([l,v])=>box(l,esc(v??'--'))).join('')}</div>`;
 if(k==='Switch'){const P=d.ports||[];body=`<div class="ports">${P.map(p=>`<i style="background:${p.up?COL[p.rate]||'#5b6b75':'#bbb'}">${esc(p.n.replace('ether','e').replace('sfp','s'))}</i>`).join('')||'--'}</div><div class="leg">${Object.entries(COL).map(([r,c])=>`<span style="--c:${c}">${r.replace('bps','')}</span>`).join('')}<span style="--c:#bbb">No link</span></div><div class="grid">${box('Active Ports',P.length?P.filter(p=>p.up).length+'/'+P.length:'--')}${box('Uptime',esc(d.uptime??'--'))}</div>`}
-return `<div class="dc ${up[t.ip]===false?'off':''}"><div class="dtop"><div class="row"><button data-a="refresh" aria-label="تحديث">↻</button>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="صفحة الجهاز">⌂</a>`:''}<button data-a="reboot" data-k="${t.id}" aria-label="إعادة تشغيل">⏻</button></div><div style="text-align:left;flex:1;min-width:0"><button class="link" data-a="dopen" data-k="${t.id}">${esc(t.sector)}</button><small>${dstat(t)} <bdi dir="ltr">${esc(t.ip)}</bdi></small></div></div>
+return `<div class="dc ${up[t.ip]===false?'off':''}"><div class="dtop"><div class="row"><button data-a="refresh" aria-label="تحديث">↻</button>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="صفحة الجهاز">⌂</a>`:''}<button data-a="reboot" data-k="${t.id}" aria-label="إعادة تشغيل">${ic('power')}</button></div><div style="text-align:left;flex:1;min-width:0"><button class="link" data-a="dopen" data-k="${t.id}">${esc(t.sector)}</button><small>${dstat(t)} <bdi dir="ltr">${esc(t.ip)}</bdi></small></div></div>
 <div class="dhead" dir="ltr"><div class="nums">${head.map(([l,v])=>`<div><b>${esc(v??'--')}</b><small>${l}</small></div>`).join('')}</div>${k==='Switch'?'':pic}</div></div>${d.err?`<p class="neg">${d.err}</p>`:''}${body}`}
 function devView(t){const u=web(t.ip);
 let h=`<div class="tools"><button data-a="dclose">→ رجوع</button><span></span><button data-a="dmenu" aria-label="القائمة">⋮</button></div>`;
@@ -214,7 +216,7 @@ if(dtab==='dev')h+=`<div class="card"><div class="row">${M.map(m=>chip('metric',
 <div class="grid">${box('Clients',info[t.id]?.clients??'--')}${box('RX Throughput',esc(info[t.id]?.rx??'--'))}${box('TX Throughput',esc(info[t.id]?.tx??'--'))}</div>`;
 else h+=alive().filter(x=>x.tower==t.id).map(x=>`<div class="card"><b>${esc(x.name)}</b><small dir="ltr">${esc(x.user)}</small></div>`).join('')||'<p>ماكو مشتركين مربوطين بهذا الجهاز.</p>';
 return h+`<div class="row">${chip('dtab','cli','Clients '+count(t),dtab==='cli')}${chip('dtab','dev','Device',dtab==='dev')}</div>`}
-let bf='',tl='',AG=null;
+let bf='',tl='',AG=null,bm=0;const pinfo={},syncing=new Set();
 const live={},ips={};
 const fresh_=()=>Object.keys(live).length>0;
 const online=x=>{const l=live[x.board];return !l||!x.user?null:l.has(x.user.trim().toLowerCase())};
@@ -225,9 +227,38 @@ const info={};
 async function mt(ip,path,body){const c=get('mt',{u:'admin'}),o={url:'http://'+ip+'/rest/'+path,headers:{Authorization:'Basic '+btoa((c.u||'admin')+':'+(c.p||'')),'Content-Type':'application/json'},connectTimeout:4000,readTimeout:6000};
 const H=window.Capacitor.Plugins.CapacitorHttp,r=body?await H.post({...o,data:body}):await H.get(o);if(r.status>=300)throw Object.assign(new Error('رمز '+r.status),{status:r.status});return typeof r.data==='string'&&r.data?JSON.parse(r.data):r.data}
 const okIp=t=>/^\d{1,3}(\.\d{1,3}){3}$/.test((t.ip||'').trim());
+const sess={},last={},sig={};
+const http=(m,o)=>window.Capacitor.Plugins.CapacitorHttp[m]({connectTimeout:5000,readTimeout:8000,...o});
+const hdr=(r,n)=>Object.entries(r.headers||{}).find(([k])=>k.toLowerCase()===n)?.[1]||'';
+const cookie=r=>String(hdr(r,'set-cookie')).split(/,(?=\s*[A-Za-z_0-9]+=)/).map(c=>c.split(';')[0].trim()).filter(Boolean).join('; ');
+const json=r=>{let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){return null}return d&&d.host?d:null};
+async function airStatus(ip){const base='https://'+ip,get_=()=>http('get',{url:base+'/status.cgi',headers:sess[ip]?{Cookie:sess[ip]}:{}});
+let j=sess[ip]!==undefined&&json(await get_());if(j)return j;
+const c=get('nano',{}),u=c.u||'ubnt',p=c.p||'';
+let r=await http('post',{url:base+'/api/auth',headers:{'Content-Type':'application/x-www-form-urlencoded'},data:'username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p)});
+if(r.status===200){sess[ip]=cookie(r);j=json(await get_())}
+if(!j){const a=await http('get',{url:base+'/login.cgi'}),ck=cookie(a),b='----netpro';
+r=await http('post',{url:base+'/login.cgi',headers:{'Content-Type':'multipart/form-data; boundary='+b,...(ck?{Cookie:ck}:{})},data:[['uri','/status.cgi'],['username',u],['password',p]].map(([k,v])=>`--${b}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`).join('')+`--${b}--\r\n`});
+sess[ip]=cookie(r)||ck;j=json(r)||json(await get_())}
+if(!j){delete sess[ip];throw new Error('ما كدرت أدخل للنانو، تأكد من اليوزر والباسورد بالإعدادات')}return j}
+const upt=s=>s>=0?`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m`:undefined;
+const spd=v=>v>=1000?v/1000+'Gbps':v>0?v+'Mbps':undefined;
+async function airRead(ip){const j=await airStatus(ip),w=j.wireless||{},h=j.host||{},I=j.interfaces||[],d={};
+const eth=I.find(i=>/^eth/.test(i.ifname)&&i.status?.plugged)||I.find(i=>/^eth/.test(i.ifname)),wl=I.find(i=>/^ath/.test(i.ifname));
+d.signal=w.signal;d.ccq=w.ccq?Math.round(w.ccq>100?w.ccq/10:w.ccq)+'%':undefined;d.noise=w.noisef!==undefined?w.noisef+'dBm':undefined;d.clients=w.count??w.sta?.length;d.uptime=upt(h.uptime);d.cpu=h.cpuload!==undefined?Math.round(h.cpuload)+'%':undefined;d.eth=spd(eth?.status?.speed);
+const f=v=>(v/1000).toFixed(2)+' Mbps';
+if(w.throughput){d.rx=f(w.throughput.rx);d.tx=f(w.throughput.tx)}else{const st=wl?.status||wl?.stats;if(st&&st.rx_bytes!==undefined){const now=Date.now(),o=last[ip];if(o){const sec=(now-o.t)/1000,m=v=>(v*8/1e6/sec).toFixed(2)+' Mbps';d.rx=m(st.rx_bytes-o.r);d.tx=m(st.tx_bytes-o.x)}last[ip]={t:now,r:st.rx_bytes,x:st.tx_bytes}}}
+return d}
+let sigBusy=false;
+async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!get('nano',{}).p)return;sigBusy=true;
+const L=alive().map(x=>[x.id,ips[x.board]?.get(String(x.user).toLowerCase())]).filter(a=>a[1]);
+try{for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async([id,ip])=>{try{const d=await airRead(ip);sig[id]=[d.signal,d.eth]}catch(e){}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
 async function readDev(t){const ip=t.ip.trim(),d={},safe=async f=>{try{await f()}catch(e){}};
-try{if((t.brand||'MikroTik')!=='MikroTik'){await window.Capacitor.Plugins.CapacitorHttp.get({url:'http://'+ip,connectTimeout:4000,readTimeout:4000,responseType:'text'});up[t.ip]=true;return}
-const r=await mt(ip,'system/resource');up[t.ip]=true;d.uptime=r.uptime;d.cpu=r['cpu-load']+'%'}catch(e){up[t.ip]=!!e.status||/ssl|cert/i.test(e.message);if(e.status===401)d.err='يوزر أو باسورد المايكروتك غلط';info[t.id]=d;return}
+const air=async()=>{try{info[t.id]=await airRead(ip);up[t.ip]=true}catch(e){up[t.ip]=/نانو/.test(e.message);info[t.id]={err:e.message}}};
+if(t.brand==='Ubiquiti')return air();
+if(t.brand&&t.brand!=='MikroTik'){try{await http('get',{url:'http://'+ip,responseType:'text'});up[t.ip]=true}catch(e){up[t.ip]=false}return}
+try{const r=await mt(ip,'system/resource');up[t.ip]=true;d.uptime=r.uptime;d.cpu=r['cpu-load']+'%'}catch(e){up[t.ip]=!!e.status||/ssl|cert/i.test(e.message);if(e.status===401){d.err='يوزر أو باسورد المايكروتك غلط';info[t.id]=d;return}
+try{info[t.id]=await airRead(ip);up[t.ip]=true}catch(x){d.err='ما قدرت أقرا: MikroTik يحتاج RouterOS 7.1 وخدمة www، وللنانو اختار Ubiquiti. ('+String(x.message).slice(0,80)+')';info[t.id]=d}return}
 await safe(async()=>{const h=await mt(ip,'system/health'),v=h.find(x=>/temperature/.test(x.name));if(v)d.temp=v.value+'°C'});
 await safe(async()=>{const e=await mt(ip,'interface/ethernet');d.ports=[];for(const p of e.slice(0,28)){let rate='';if(p.running==='true')await safe(async()=>{const m=await mt(ip,'interface/ethernet/monitor',{numbers:p.name,once:''});rate=m[0].rate||''});d.ports.push({n:p['default-name']||p.name,up:p.running==='true',rate})}d.eth=d.ports.find(p=>p.up)?.rate});
 let wl;await safe(async()=>{const w=await mt(ip,'interface/wireless');wl=w[0]?.name;const reg=await mt(ip,'interface/wireless/registration-table');d.clients=reg.length;if(reg[0]){d.signal=parseInt(reg[0]['signal-strength']);d.ccq=reg[0]['tx-ccq']&&reg[0]['tx-ccq']+'%'}const m=await mt(ip,'interface/wireless/monitor',{numbers:wl,once:''});d.noise=m[0]['noise-floor']&&m[0]['noise-floor']+'dBm'});
@@ -261,13 +292,16 @@ return `<div class="card"><b>${fresh_()?'🟢 المايكروتك مربوط':'
 function boardsView(){const subs=alive().filter(x=>!bf||x.board==bf);
 const tile=(v,l)=>`<div class="card"><small>${l}</small><div class="big">${v}</div></div>`;
 let h=`<div class="row"><select id="bf" aria-label="اللوحة"><option value="">الكل</option>${D.boards.map(b=>`<option value="${b.id}" ${bf==b.id?'selected':''}>${esc(b.name)} - ${esc(b.type)}</option>`).join('')}</select><button data-a="badd">${adding?'إغلاق':'+ لوحة جديدة'}</button></div>`;
-h+=D.boards.filter(b=>!bf||b.id==bf).map(b=>`<div class="bhero"><div class="big">${esc(b.name)}</div><small>${esc(b.type)} | <bdi dir="ltr">${esc(b.username)}</bdi></small><div class="big">${num(b.balance||0)} د.ع</div><div class="row"><input id="su${b.id}" placeholder="يوزر الساس" aria-label="يوزر الساس" value="${esc(b.username)}"><input id="sp${b.id}" type="password" placeholder="${creds()[b.id]?'الرمز محفوظ ✓':'الباسورد'}" aria-label="باسورد الساس"><button data-a="sync_sas" data-k="${b.id}">مزامنة من الساس</button></div><div class="row"><a href="${esc(b.url)}" target="_blank" rel="noopener">فتح اللوحة</a><button data-a="bedit" data-k="${b.id}">تعديل</button><button data-a="bdel" data-k="${b.id}">${armed==='bdel'+b.id?'تأكيد الحذف':'حذف'}</button></div></div>`).join('')||'<p>ماكو لوحات بعد. أضف أول لوحة.</p>';
+h+=D.boards.filter(b=>!bf||b.id==bf).map(b=>{const p=pinfo[b.id]||{};return `<div class="bhero"><div class="bh"><button data-a="bmenu" data-k="${b.id}" aria-label="خيارات اللوحة">${ic('more')}</button><b>${b.type==='إيرثلنك'?'إيرثلنك':'SAS'}</b></div>
+<div class="bh end_"><div><div class="big">${num(Number(p.balance??b.balance)||0)} د.ع</div><small>النقاط</small><div>${esc(p.points??'--')}</div></div><div style="text-align:left"><span class="dash">${esc(b.name)}</span><br><bdi dir="ltr">${esc(creds()[b.id]?.u||b.username)}</bdi></div></div>
+${creds()[b.id]||b.type==='إيرثلنك'?'':'<small>اضغط ⋮ ثم تعديل وأضف اليوزر والرمز.</small>'}
+${bm===b.id?`<div class="row"><button data-a="bsync" data-k="${b.id}">تحديث</button><button data-a="bedit" data-k="${b.id}">تعديل</button><a href="${esc(b.url)}" target="_blank" rel="noopener">فتح اللوحة</a><button data-a="bdel" data-k="${b.id}">${armed==='bdel'+b.id?'تأكيد الحذف':'حذف'}</button></div>`:''}</div>`}).join('')||'<p>ماكو لوحات بعد. أضف أول لوحة.</p>';
 const G2={all:['الكل',()=>true],act:['الفعالين',x=>x.exp&&left(x)>=0],soon:['قريب الانتهاء',x=>x.exp&&left(x)>=0&&left(x)<=3],end:['منتهي',ended]};
 const ids=new Set(subs.map(x=>x.id));
 const paid=n=>D.log.filter(l=>l.type==='pay'&&ids.has(l.sub)&&l.date.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
-const tb=k=>`<button class="card ${tl===k?'on':''}" data-a="tile" data-k="${k}">${G2[k][0]}<div class="big">${subs.filter(G2[k][1]).length}</div></button>`;
-const off=l=>`<div class="card">${l}<div class="big">--</div></div>`;
-h+=`<div class="tiles">${tb('all')}${fresh_()?`<div class="card">المتصلين<div class="big">${subs.filter(x=>online(x)===true).length}</div></div>`:off('المتصلين')}${tb('act')}${fresh_()?`<div class="card">غير المتصلين<div class="big">${subs.filter(x=>online(x)===false).length}</div></div>`:off('غير المتصلين')}${tb('soon')}${tb('end')}</div>
+const btile=(k,l,i,c,v)=>`<${k?`button data-a="tile" data-k="${k}"`:'div'} class="card tile ${tl&&tl===k?'on':''}"><i style="color:${c}">${ic(i)}</i><span>${l}</span><div class="big">${v}</div></${k?'button':'div'}>`;
+const cnt=k=>subs.filter(G2[k][1]).length,con=v=>fresh_()?subs.filter(x=>online(x)===v).length:'--';
+h+=`<div class="tiles">${btile('all','الكل','users','#e6e8ee',cnt('all'))}${btile('','المتصلين','wifi','#a6cbf5',con(true))}${btile('act','الفعالين','check','#7fd99a',cnt('act'))}${btile('','غير المتصلين','wifioff','#f0b56a',con(false))}${btile('soon','قريب الانتهاء','hour','#f2c94c',cnt('soon'))}${btile('end','منتهي','hourx','#f2a99b',cnt('end'))}</div>
 <div class="card">${[['الدين الكلي',subs.reduce((t,x)=>t+Math.max(0,debt(x)),0)],['تسديدات اليوم',paid(10)],['تسديدات الشهر',paid(7)],['مبلغ الاشتراكات الفعالة',subs.filter(G2.act[1]).reduce((t,x)=>t+x.price,0)]].map(([l,v])=>`<div class="line"><span>${l}</span><b>${num(v)} د.ع</b></div>`).join('')}</div>`;
 if(tl)h+=subs.filter(G2[tl][1]).map(x=>`<button class="menu" data-a="goto" data-k="${x.id}">${esc(x.name)} | الدين: ${num(debt(x))} ‹</button>`).join('')||'<p>ماكو مشتركين بهذا القسم.</p>';
 return h}
@@ -302,6 +336,7 @@ act=null;panel=prn?'print':'';save();draw();note(msg)}
 catch(e){act=null;list();note(e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.')}scrollTo(0,0)}
 function renewBox(x){const b=D.boards.find(b=>b.id==x.board);
 const manual=`<button class="act" data-a="renew" data-k="${x.id}">${armed==='renew'+x.id?'اضغط مرة ثانية للتأكيد':'تسجيل تجديد يدوي على الدين (بدون الساس)'}</button>`;
+if(b?.type==='إيرثلنك')return `<p>التفعيل التلقائي لإيرثلنك ما مربوط بعد. فعّل من لوحتهم، وسجّل التجديد هنا.</p><a class="act" href="${esc(b.url)}" target="_blank" rel="noopener">فتح لوحة إيرثلنك</a>`+manual;
 if(!b||!x.user)return '<p>المشترك يحتاج لوحة ويوزر حتى يتفعّل من الساس.</p>'+manual;
 if(!sas[b.id]&&!creds()[b.id])return `<input id="lu" placeholder="يوزر الساس" aria-label="يوزر الساس" value="${esc(b.username)}"><input id="lp" type="password" placeholder="باسورد الساس" aria-label="باسورد الساس"><button class="act on" data-a="saslogin">دخول للساس</button>`+manual;
 if(!act||act.sub!==x.id)return `<button class="act on" data-a="prep" data-k="activate">قراءة الرصيد والتجديد</button><button class="act" data-a="prep" data-k="extend">تمديد الاشتراك</button>`+manual;
@@ -313,9 +348,11 @@ return `<label>سعر الاشتراك (د.ع)<input id="price" type="number" in
 <textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
 <div class="two"><label class="chk"><input type="checkbox" id="paid">✓ واصل</label><label class="chk"><input type="checkbox" id="prn">طباعة / وصل</label></div>
 <button class="act on" data-a="doact" ${act.busy||(after!==null&&after<0)?'disabled':''}>${after!==null&&after<0?'الرصيد ما يكفي':'تجديد'}</button><button class="act" data-a="prep" data-k="extend">تمديد بدل التجديد</button>`}
-async function sasSync(id){const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)return note('المزامنة تشتغل من تطبيق APK فقط.');
-const b=D.boards.find(b=>b.id===id),c=creds()[id],user=$('su'+id).value.trim()||c?.u,password=$('sp'+id).value||c?.p;if(!user||!password)return note('اكتب يوزر وباسورد الساس.');
+async function sasSync(id){if(D.boards.find(b=>b.id===id)?.type==='إيرثلنك')return;const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)return note('المزامنة تشتغل من تطبيق APK فقط.');
+const b=D.boards.find(b=>b.id===id),c=creds()[id],user=c?.u,password=c?.p;if(!user||!password)return note('أضف يوزر ورمز الساس من تعديل اللوحة.');
+if(syncing.has(id))return;syncing.add(id);
 try{const call=await sasConnect(b,user,password);
+try{const r=await call('auth'),cl=r.client||r;pinfo[id]={balance:cl.balance,points:cl.reward_points??cl.points}}catch(e){}
 const all=async route=>{const out=[];for(let page=1;page<=60;page++){const j=await call(route,{page,count:200,sortBy:'username',direction:'asc',search:''});if(!Array.isArray(j.data))throw new Error('رد غير متوقع');out.push(...j.data);if(page>=(j.last_page||1))break}return out};
 note('جاري جلب المشتركين...');const users=await all('index/user');
 let add=0,upd=0,n=Date.now();const have=new Map(D.subs.filter(x=>x.user).map(x=>[x.user.toLowerCase(),x]));
@@ -324,8 +361,8 @@ const x=have.get(u.username.toLowerCase());if(x){Object.assign(x,info);x.phone||
 save();let msg=`تمت المزامنة: انضاف ${add} وتحدّث ${upd}.`;
 try{const on_=await all('index/online');live[id]=new Set(on_.map(o=>String(o.username||'').toLowerCase()));ips[id]=new Map(on_.map(o=>[String(o.username||'').toLowerCase(),o.framedipaddress||o.ip||'']));msg+=` المتصلين: ${live[id].size}`}catch(e){msg+=' وما كدرت أجيب المتصلين: '+e.message}
 const mx=users.map(u=>String(u.expiration||'')).sort().pop();msg+=` | أبعد تاريخ انتهاء وصل من الساس: ${mx||'فارغ'}`;
-list();note(msg);scrollTo(0,0)}catch(e){note('ما تمت المزامنة: '+e.message)}}
-const cfg=Object.assign({keep:true,hide:false,sig:true,dev:0,due:7,start:'s',every:0,pin:'',head:'وصل نت برو',font:14,debt:'مرحبا {الاسم}، المبلغ المطلوب: {الدين} د.ع',end:'مرحبا {الاسم}، اشتراكك ينتهي بتاريخ {التاريخ}'},get('cfg',{}));
+if(!panel&&!adding&&!edit&&!sheet)draw();note(msg);readSignals()}catch(e){note('ما تمت المزامنة: '+e.message)}finally{syncing.delete(id)}}
+const cfg=Object.assign({keep:true,hide:false,sig:true,dev:10,due:7,start:'s',every:0,pin:'',head:'وصل نت برو',font:14,debt:'مرحبا {الاسم}، المبلغ المطلوب: {الدين} د.ع',end:'مرحبا {الاسم}، اشتراكك ينتهي بتاريخ {التاريخ}'},get('cfg',{}));
 const fill=(t,x)=>t.replaceAll('{الاسم}',x.name).replaceAll('{الدين}',debt(x)).replaceAll('{التاريخ}',x.exp||'--');
 const phone=x=>String(x.phone||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'964');
 const isDue=x=>{const l=started(x);return debt(x)>0&&(!l||(Date.now()-new Date(l))/864e5>=cfg.due)};
@@ -360,6 +397,7 @@ async function checkPlan(){try{paidOk=await(await api('rpc/active',{method:'POST
 const MENU=[['boards','اللوحات','#6466e9',()=>D.boards.length],['log','سجل العمليات','#6466e9'],['pdf','تصدير ملف PDF','#d9534f'],['auto','تنبيهات واتساب','#8b3fd1'],['notify','نص الإشعارات','#4cbb68'],['sent','التنبيهات المرسلة','#4cbb68',()=>get('sent',[]).length||''],['set','الإعدادات','#4d5768'],['imp','استيراد مشتركين','#d98a2b']];
 const mrow=(a,k,l,c,n='')=>`<button class="mrow" data-a="${a}" data-k="${k}"><i style="background:${c}"></i><span>${l}</span><b>${n}</b>‹</button>`;
 let ticks=0;setInterval(()=>{ticks+=10;if(window.Capacitor&&+cfg.dev&&tab==='t'&&!adding&&!edit&&!menu&&ticks%cfg.dev===0)checkDevices()},10000);
+setInterval(()=>{if(tab==='s'&&!open)readSignals()},60000);
 let minutes=0;setInterval(()=>{minutes++;if(!window.Capacitor||!+cfg.every||minutes%cfg.every)return;Object.entries(sas).forEach(async([id,call])=>{try{const j=await call('index/online',{page:1,count:500,sortBy:'username',direction:'asc',search:''});live[id]=new Set(j.data.map(o=>String(o.username).toLowerCase()));if(!panel&&!adding&&!edit&&!page&&tab==='s')list()}catch(e){}})},60000);
 const chip=(a,k,l,on)=>`<button class="${on?'on':''}" data-a="${a}" data-k="${k}">${l}</button>`;
 const ended=x=>x.exp&&left(x)<0;
@@ -384,10 +422,10 @@ if(editing){$('nav').hidden=true;$('top').innerHTML=`<div class="row"><button da
 $('nav').innerHTML=Object.keys(T).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${ic({s:'subs',t:'dev',i:'stat',m:'dots'}[k])}<span>${T[k]}</span></button>`).join('');
 let h='';
 const inside=tab==='s'&&D.subs.some(x=>x.id===open);const ind=tab==='t'&&D.towers.some(t=>t.id===dev);$('nav').hidden=inside||ind;
-if(tab==='s'&&!inside)h=`<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]?'up':'down'}" data-a="solo" data-k="${b.id}" title="${esc(b.name)}"><b>SAS</b></button>`).join('')}</div>
+if(tab==='s'&&!inside)h=`<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]?'up':'down'}" data-a="solo" data-k="${b.id}" title="${esc(b.name)}"><b>${b.type==='إيرثلنك'?'EL':'SAS'}</b></button>`).join('')}</div>
 <div class="pill"><button data-a="sheet" aria-label="الترتيب">${ic('filter')}</button><button data-a="goboards" aria-label="اللوحات">${ic('folder')}</button><button data-a="add" aria-label="إضافة مشترك">${ic('plus')}</button></div></div>
 <div class="row">${chip('flt','all','الكل '+listed().length,flt==='all')}${chip('flt','end','المنتهية '+listed().filter(ended).length,flt==='end')}${chip('flt','due','مستحقين '+listed().filter(isDue).length,flt==='due')}</div><input id="q" placeholder="بحث" aria-label="بحث" value="${esc(q)}">${sheet?sheetView():''}`;
-if(tab==='t'&&!ind)h=`<div class="row"><select id="tw" aria-label="البرج"><option value="">كل الأبراج</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select>${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div><small>القراءات تظهر بعد ربط الأجهزة.</small>`;
+if(tab==='t'&&!ind)h=`<div class="row"><select id="tw" aria-label="البرج"><option value="">كل الأبراج</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select>${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div>`;
 if(tab==='m')h=page?`<div class="row">${chip('page','log','› رجوع',false)}</div>`:'<h1>المزيد</h1>';
 $('top').innerHTML=h;
 if($('q'))$('q').oninput=e=>{q=e.target.value;list()};
@@ -452,6 +490,8 @@ if(a==='doprint')return window.print();
 if(a==='saveplan'||a==='savename'){const x=D.subs.find(s=>s.id===open);if(a==='savename'){const v=$('nm').value.trim();if(!v)return $('nm').focus();x.name=v}else{const v=$('pl').value.trim(),p=$('pr').value;if(v)x.plan=v;if(p!=='')x.price=Number(p)}panel='';save();return draw()}
 if(a==='restore'){D.subs.find(s=>s.id===open).deleted=false;panel='';save();return draw()}
 if(a==='sync_sas')return sasSync(Number(k));
+if(a==='bmenu'){bm=bm===Number(k)?0:Number(k);return list()}
+if(a==='bsync'){bm=0;return sasSync(Number(k))}
 if(a==='badd'){adding=!adding;edit=null;form();return list()}
 if(a==='bedit'){edit=D.boards.find(b=>b.id===Number(k));form();return scrollTo(0,0)}
 if(a==='bdel'){if(armed!==a+k){armed=a+k;return list()}setCred(k);delete sas[k];D.boards=D.boards.filter(b=>b.id!==Number(k));D.subs.forEach(x=>{if(x.board==k)x.board=''});bf='';armed='';save();return draw()}
@@ -480,7 +520,7 @@ $('f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e
 const pw=o.pw;delete o.pw;
 for(const k of ['price','open','amt','balance'])if(k in o)o[k]=Number(o[k]);
 if(o.url&&!/^https?:\/\//.test(o.url))o.url='http://'+o.url.trim();
-if(page==='boards'&&tab==='m'){const id=edit?edit.id:(o.id=Date.now()),u=o.username||edit?.username,p=pw||creds()[id]?.p;if(u&&p){setCred(id,{u,p});delete sas[id];setTimeout(()=>ensure(id).then(c=>{if(c){note('تم الدخول للوحة.');draw()}}).catch(e=>note(e.message)))}}
+if(page==='boards'&&tab==='m'){const id=edit?edit.id:(o.id=Date.now()),u=o.username||edit?.username,p=pw||creds()[id]?.p;if(u&&p){setCred(id,{u,p});delete sas[id];setTimeout(()=>sasSync(id))}}
 if(edit){Object.assign(edit,o);edit=null}else{o.id||=Date.now();adding=false;if(tab==='s')D.subs.push(o);else if(tab==='t')D.towers.push(o);else if(page==='boards')D.boards.push(o);else D.log.push({...o,type:'out',date:day()})}
 save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};put('ses',ses)}
