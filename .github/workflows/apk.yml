@@ -1,9 +1,14 @@
 name: Build APK
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -11,6 +16,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Signing key
+        env:
+          PASS: ${{ secrets.APK_KEY_PASS }}
+        run: |
+          if [ "${#PASS}" -lt 16 ]; then echo "::error::ضيف السر APK_KEY_PASS من 16 حرف او اكثر: Settings ثم Secrets and variables ثم Actions"; exit 1; fi
+          if [ -f repo/signing.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in repo/signing.enc -out release.jks -pass env:PASS || { echo "::error::الباسورد APK_KEY_PASS مو نفس الاول"; exit 1; }
+          else
+            keytool -genkeypair -keystore release.jks -storetype PKCS12 -storepass:env PASS -keypass:env PASS -alias netpro -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Net Pro"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in release.jks -out repo/signing.enc -pass env:PASS
+            git -C repo config user.name github-actions
+            git -C repo config user.email github-actions@users.noreply.github.com
+            git -C repo add signing.enc
+            git -C repo commit -m "Add encrypted APK signing key"
+            git -C repo push
+          fi
       - name: Build
         run: |
           sudo apt-get update && sudo apt-get install -y imagemagick
@@ -61,8 +82,18 @@ jobs:
             }catch(Exception e){}}
           }
           JAVA
-          cd android && ./gradlew assembleDebug
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          printf '\nandroid { lint { checkReleaseBuilds false } }\n' >> android/app/build.gradle
+          cd android && ./gradlew assembleRelease
+      - name: Sign
+        env:
+          PASS: ${{ secrets.APK_KEY_PASS }}
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT"/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT"/apksigner sign --ks release.jks --ks-pass env:PASS --ks-key-alias netpro --out netpro.apk aligned.apk
+          "$BT"/apksigner verify netpro.apk
       - uses: actions/upload-artifact@v4
         with:
           name: netpro-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: netpro.apk
