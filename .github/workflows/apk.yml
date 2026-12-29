@@ -16,83 +16,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Signing key
+      - name: Build and sign
         env:
           PASS: ${{ secrets.APK_KEY_PASS }}
-        run: |
-          if [ "${#PASS}" -lt 16 ]; then echo "::error::ضيف السر APK_KEY_PASS من 16 حرف او اكثر: Settings ثم Secrets and variables ثم Actions"; exit 1; fi
-          if [ -f repo/signing.enc ]; then
-            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in repo/signing.enc -out release.jks -pass env:PASS || { echo "::error::الباسورد APK_KEY_PASS مو نفس الاول"; exit 1; }
-          else
-            keytool -genkeypair -keystore release.jks -storetype PKCS12 -storepass:env PASS -keypass:env PASS -alias netpro -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Net Pro"
-            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in release.jks -out repo/signing.enc -pass env:PASS
-            git -C repo config user.name github-actions
-            git -C repo config user.email github-actions@users.noreply.github.com
-            git -C repo add signing.enc
-            git -C repo commit -m "Add encrypted APK signing key"
-            git -C repo push
-          fi
-      - name: Build
-        run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick
-          npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7
-          mkdir www && echo "<p>Net Pro</p>" > www/index.html
-          cat > capacitor.config.json <<'CFG'
-          {"appId":"com.netpro.manager","appName":"نت برو","webDir":"www",
-           "server":{"url":"https://hswnya3-svg.github.io/daftar/","cleartext":true},
-           "plugins":{"CapacitorHttp":{"enabled":false},"CapacitorCookies":{"enabled":true}}}
-          CFG
-          npx cap add android
-          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
-          curl -fsSL https://hswnya3-svg.github.io/daftar/icon-512.png -o icon.png
-          R=android/app/src/main/res
-          rm -rf $R/mipmap-anydpi-v26
-          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            for n in ic_launcher ic_launcher_round; do convert icon.png -resize ${p#*:}x${p#*:} $R/mipmap-${p%:*}/$n.png; done
-          done
-          cat > android/app/src/main/java/com/netpro/manager/MainActivity.java <<'JAVA'
-          package com.netpro.manager;
-          import android.os.Bundle;
-          import com.getcapacitor.BridgeActivity;
-          import java.net.Socket;
-          import java.security.KeyStore;
-          import java.security.cert.CertificateException;
-          import java.security.cert.X509Certificate;
-          import javax.net.ssl.*;
-          public class MainActivity extends BridgeActivity {
-            static boolean lan(String h){return h!=null&&h.matches("(10\\.\\d+|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d+\\.\\d+");}
-            @Override public void onCreate(Bundle b){super.onCreate(b);try{
-              TrustManagerFactory f=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());f.init((KeyStore)null);
-              final X509ExtendedTrustManager d=(X509ExtendedTrustManager)f.getTrustManagers()[0];
-              SSLContext c=SSLContext.getInstance("TLS");
-              c.init(null,new TrustManager[]{new X509ExtendedTrustManager(){
-                public void checkServerTrusted(X509Certificate[] x,String a,Socket s)throws CertificateException{
-                  if(s instanceof SSLSocket&&((SSLSocket)s).getHandshakeSession()!=null&&lan(((SSLSocket)s).getHandshakeSession().getPeerHost()))return;d.checkServerTrusted(x,a,s);}
-                public void checkServerTrusted(X509Certificate[] x,String a,SSLEngine e)throws CertificateException{d.checkServerTrusted(x,a,e);}
-                public void checkServerTrusted(X509Certificate[] x,String a)throws CertificateException{d.checkServerTrusted(x,a);}
-                public void checkClientTrusted(X509Certificate[] x,String a,Socket s)throws CertificateException{d.checkClientTrusted(x,a,s);}
-                public void checkClientTrusted(X509Certificate[] x,String a,SSLEngine e)throws CertificateException{d.checkClientTrusted(x,a,e);}
-                public void checkClientTrusted(X509Certificate[] x,String a)throws CertificateException{d.checkClientTrusted(x,a);}
-                public X509Certificate[] getAcceptedIssuers(){return d.getAcceptedIssuers();}
-              }},null);
-              HttpsURLConnection.setDefaultSSLSocketFactory(c.getSocketFactory());
-              final HostnameVerifier v=HttpsURLConnection.getDefaultHostnameVerifier();
-              HttpsURLConnection.setDefaultHostnameVerifier((h,s)->lan(h)||v.verify(h,s));
-            }catch(Exception e){}}
-          }
-          JAVA
-          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
-          printf '\nandroid { lint { checkReleaseBuilds false } }\n' >> android/app/build.gradle
-          cd android && ./gradlew assembleRelease
-      - name: Sign
-        env:
-          PASS: ${{ secrets.APK_KEY_PASS }}
-        run: |
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT"/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-          "$BT"/apksigner sign --ks release.jks --ks-pass env:PASS --ks-key-alias netpro --out netpro.apk aligned.apk
-          "$BT"/apksigner verify netpro.apk
+          BUILD: ${{ github.run_number }}
+        run: bash repo/build-app.sh
       - uses: actions/upload-artifact@v4
         with:
           name: netpro-apk
