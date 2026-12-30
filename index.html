@@ -566,7 +566,9 @@ if(first.status===200){sess[base]=cookie(first);const j=await status();if(j)retu
 const a=await step('login.cgi','get','/login.cgi'),ck=cookie(a),b='----netpro';
 const r=await step('login','post','/login.cgi',{headers:{'Content-Type':'multipart/form-data; boundary='+b,...(ck?{Cookie:ck}:{})},data:[['uri','/status.cgi'],['username',u],['password',p]].map(([k,v])=>`--${b}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`).join('')+`--${b}--\r\n`});
 sess[base]=cookie(r)||ck;const j=json(r)||await status();if(j)return j;
-delete sess[base];if(first.status===401||first.status===403)throw Object.assign(new Error('يوزر أو كلمة سر الجهاز غلط. صححها من ⋮ ثم تعديل.'),{auth:true});
+delete sess[base];const page=String(typeof r.data==='string'?r.data:''),bad=page.match(/Invalid credentials|incorrect|too many|locked/i)?.[0],form=/name=["']password["']/i.test(page);
+if(form||bad)log?.push(base.split(':')[0]+' page: '+(bad||'login page again'));
+if(first.status===401||first.status===403||form||bad)throw Object.assign(new Error('يوزر أو كلمة سر الجهاز غلط. صححها من ⋮ ثم تعديل.'),{auth:true});
 throw new Error('الجهاز رد بس ما انقبل الدخول. اضغط ⋮ ثم تعديل وتأكد من اليوزر وكلمة السر.')}
 async function airStatus(ip,log,cred){const a=devAddr(ip),c=own(cred)||get('nano',{}),u=c.u||'ubnt',p=c.p||'';if(!a)throw new Error('عنوان IP غير صحيح');
 if(!p)throw Object.assign(new Error('ماكو كلمة سر للجهاز. اضغط ⋮ على الجهاز ثم تعديل واكتب اليوزر والباسورد.'),{auth:true,missing:true});
@@ -595,29 +597,35 @@ return L.map(c=>{const x=staSub(c,t),[cls,word]=quality(c.signal),a=devAddr(c.ip
 return `<div class="sta"><div class="line"><b>${x?`<button class="link" data-a="goto" data-k="${x.id}">${esc(x.name)}</button>`:esc(c.name||c.mac)}</b><b class="${cls}" dir="ltr">${c.signal<0?c.signal+' dBm':'--'}</b></div>
 <div class="line"><span class="${cls}">● ${word}</span><span dir="ltr">${esc([c.ccq!=null?'CCQ '+c.ccq+'%':'',c.tx||c.rx?'↑'+(c.tx||'--')+' ↓'+(c.rx||'--'):''].filter(Boolean).join(' · '))}</span></div>
 <small class="line"><span dir="ltr">${a?`<a href="http://${esc(a.h)}" target="_blank" rel="noopener">${esc(c.ip)}</a> · `:''}${esc(c.mac)}</span><span dir="ltr">${esc(c.up||'')}</span></small></div>`}).join('')}
-async function cpeRead(ip,log){const R=window.Capacitor.Plugins.RouterOS,c=get('nano',{});
-if(R){const ask=async(path,params={})=>(await R.command({host:ip,user:c.u||'admin',password:c.p,path,params})).rows||[];
+// towers often use more than one password on the subscribers' radios: each is tried, the one that worked goes first next time
+const nanoUsed={},nanoNo={};
+function nanoCreds(){const c=get('nano',{});return[[c.u,c.p],[c.u2,c.p2],[c.u3,c.p3]].filter(x=>x[1]).map(([u,p])=>({u:u||'ubnt',p}))}
+async function cpeRead(ip,log){const R=window.Capacitor.Plugins.RouterOS,L=nanoCreds(),first=L[nanoUsed[ip]];let err;
+// Ubiquiti first: asking a nano on the MikroTik port only wastes the five seconds it takes to time out
+for(const c of first?[first,...L.filter(x=>x!==first)]:L)try{const d=await airRead(ip,log,c);nanoUsed[ip]=L.indexOf(c);return[d.signal,d.eth]}catch(e){err=e;if(!e.auth)break}
+if(R)for(const c of L){const ask=async(path,params={})=>(await R.command({host:ip,user:get('nano',{}).u?c.u:'admin',password:c.p,path,params})).rows||[];
 try{const port=(await ask('/interface/ethernet/print')).find(p=>p.running==='true');webS[ip]='http';let lan='',signal;
 if(port)try{lan=(await ask('/interface/ethernet/monitor',{numbers:port.name,once:''}))[0]?.rate||''}catch(e){}
 for(const path of ['/interface/wireless/registration-table/print','/interface/wifi/registration-table/print'])try{const r=(await ask(path))[0];if(r){signal=parseInt(r['signal-strength']??r.signal);break}}catch(e){}
-log?.push('mikrotik: ok');return[signal<0?signal:undefined,port?lan||'متصل':'مفصول']}catch(e){log?.push('mikrotik: '+(e.code||'')+' '+why(e));if(e.code!=='CONNECT'&&e.code!=='BLOCKED')throw e}}
-const d=await airRead(ip,log);return[d.signal,d.eth]}
+log?.push('mikrotik: ok');return[signal<0?signal:undefined,port?lan||'متصل':'مفصول']}catch(e){log?.push('mikrotik: '+(e.code||'')+' '+why(e));if(e.code==='AUTH'){e.auth=true;err=e;continue}break}}
+throw err||new Error('ما انقرا')}
 let sigBusy=false,nchk={busy:false,say:'',log:''};
 // the background reading is silent, so this says on screen why a nano gave no signal
-async function nanoCheck(){if(nchk.busy)return;const c=get('nano',{}),subs=alive(),L=subs.map(x=>ips[x.board]?.get(String(x.user).toLowerCase())).filter(Boolean),log=[verText(),'show='+cfg.sig+' user='+(c.u||'ubnt')+' password='+(c.p?c.p.length+' chars':'none'),'subscribers='+subs.length+' online-with-ip='+L.length];
+async function nanoCheck(){if(nchk.busy)return;const c=get('nano',{}),subs=alive(),L=subs.map(x=>ips[x.board]?.get(String(x.user).toLowerCase())).filter(Boolean),log=[verText(),'show='+cfg.sig+' user='+(c.u||'ubnt')+' password='+(c.p?c.p.length+' chars':'none')+' extra='+Math.max(0,nanoCreds().length-(c.p?1:0)),'subscribers='+subs.length+' online-with-ip='+L.length];
 const done=say=>{nchk={busy:false,say,log:log.join('\n')};list()};
 if(!window.Capacitor?.Plugins?.CapacitorHttp)return done('الفحص يشتغل من تطبيق APK فقط.');
-if(!c.p)return done('ماكو باسورد نانو محفوظ. اكتبه بخانة Password.');
+if(!nanoCreds().length)return done('ماكو باسورد نانو محفوظ. اكتبه بخانة Password.');
 if(String(cfg.sig)!=='true')return done('«عرض إشارة النانو بالرئيسية» مطفي. خليه «نعم».');
 if(!L.length)return done('ماكو ولا مشترك عنده IP. سوي مزامنة للوحة، والمشترك لازم يكون متصل.');
 nchk={busy:true,say:'جاري الفحص... لا تسد هاي الصفحة',log:''};list();let got=0,auth=0,open_=0,n=0;
 for(const ip of L.slice(0,3)){n++;log.push('--- '+ip);const part=[];
 try{const r=await cpeRead(ip,part);open_++;if(r[0]<0)got++;log.push(...part,'signal='+(r[0]??'none')+' lan='+(r[1]??'none'))}
 catch(e){if(e.auth||e.code==='AUTH')auth++;else if(part.some(l=>/: \d{3}$/.test(l)))open_++;log.push(...part,'error: '+why(e))}}
-done(!got&&log.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l))?'النانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':got?'قرأت الإشارة من '+got+' من '+n+'. ارجع للرئيسية وانتظر دقيقة.':auth?'النانو رفض اليوزر أو الباسورد.':open_?'وصلت للجهاز بس ما طلعت منه إشارة. صوّر هاي الصفحة ودزها.':'التلفون ما يوصل للنانو. كن على شبكة البرج وطفي بيانات الهاتف. إذا بقى، صوّر هاي الصفحة.')}
-async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!get('nano',{}).p)return;sigBusy=true;
-const L=alive().map(x=>[x.id,ips[x.board]?.get(String(x.user).toLowerCase())]).filter(a=>a[1]);
-try{for(let i=0;i<L.length;i+=10){await Promise.all(L.slice(i,i+10).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip)}catch(e){}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
+done(!got&&log.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l))?'النانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':got?'قرأت الإشارة من '+got+' من '+n+'. ارجع للرئيسية وانتظر دقيقة.'+(auth?' الباقي رفضوا اليوزر أو الباسورد: إذا إلهم باسورد ثاني اكتبه بخانة Password 2.':''):auth?'النانو رفض اليوزر أو الباسورد.':open_?'وصلت للجهاز بس ما طلعت منه إشارة. صوّر هاي الصفحة ودزها.':'التلفون ما يوصل للنانو. كن على شبكة البرج وطفي بيانات الهاتف. إذا بقى، صوّر هاي الصفحة.')}
+async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!nanoCreds().length)return;sigBusy=true;
+// in the order the list shows them; a radio that refused every password is left alone for ten minutes
+const L=alive().sort(CMP[sortBy]||CMP.end).map(x=>[x.id,ips[x.board]?.get(String(x.user).toLowerCase())]).filter(a=>a[1]&&!(Date.now()-nanoNo[a[1]]<6e5));
+try{for(let i=0;i<L.length;i+=10){await Promise.all(L.slice(i,i+10).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip);delete nanoNo[ip]}catch(e){if(e.auth)nanoNo[ip]=Date.now()}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
 const slow={};
 async function mtRead(ip,log,cred){const d={},ask=(path,body)=>mt(ip,path,body,cred),safe=async f=>{try{await f()}catch(e){}};
 try{const r=await ask('system/resource');d.uptime=clockUp(r.uptime);d.cpu=r['cpu-load']+'%';d.model=r['board-name']}catch(e){log.push('MikroTik: '+why(e));if(e.status===401)throw Object.assign(new Error('يوزر أو باسورد المايكروتك غلط. صححها من ⋮ ثم تعديل.'),{auth:true});throw e}
@@ -654,9 +662,12 @@ const mimoNo={},mimoHide=/pass|psk|key|secret|community|token|cookie|session/i;
 const mimoBody=r=>{let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){return null}return d&&typeof d==='object'?d:null};
 const mimoJar=(...c)=>Object.entries(Object.fromEntries(c.join('; ').split('; ').filter(Boolean).map(v=>[v.split('=')[0],v]))).map(x=>x[1]).join('; ');
 // open the page first (cookie and model name), then send the sign-in
-async function mimosaSignIn(base,p){let pre='',title='';try{const g=await http('get',{url:base+'/',responseType:'text'});pre=cookie(g);title=String(g.data).match(/<title>\s*([^<]{1,30}?)\s*<\/title>/i)?.[1]||''}catch(e){}
+async function mimosaSignIn(base,p){let pre='',title='';
+// a session cookie the radio has already closed must not be sent again
+try{await window.Capacitor.Plugins.CapacitorCookies?.clearCookies({url:base})}catch(e){}
+try{const g=await http('get',{url:base+'/',responseType:'text'});pre=cookie(g);title=String(g.data).match(/<title>\s*([^<]{1,30}?)\s*<\/title>/i)?.[1]||''}catch(e){}
 const r=await http('post',{url:base+'/login.php',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest',Referer:base+'/',Origin:base,...(pre?{Cookie:pre}:{})},data:'username=configure&password='+encodeURIComponent(p)});
-const j=mimoBody(r),ok=r.status===200&&!!j&&!j.error&&(Number(j.role)>0||!!j.productName);
+const j=mimoBody(r),ok=r.status===200&&!!j&&!j.error&&(j.role!==undefined?Number(j.role)>0:!!j.productName);
 return{r,j,pre,ok,ck:mimoJar(pre,cookie(r)),model:String(j?.productName||title||'Mimosa')}}
 const mimoStatus=(base,ck)=>http('get',{url:base+'/?q=status.dashboard&mimosa_ajax=1',headers:{'X-Requested-With':'XMLHttpRequest',Referer:base+'/',...(ck?{Cookie:ck}:{})}});
 // the live numbers: the same file the radio's own dashboard asks every few seconds
@@ -666,7 +677,7 @@ if(!p)throw Object.assign(new Error('ماكو كلمة سر للجهاز. اضغ
 const base=(a.s||'http')+'://'+a.h,wrong=()=>Object.assign(new Error('باسورد الميموزا غلط. صححه من ⋮ ثم تعديل.'),{auth:true});
 const step=async(n,f)=>{try{const r=await f();log.push('mimosa '+n+': '+(r.r||r).status);return r}catch(e){log.push('mimosa '+n+': '+why(e));throw e}};
 const signIn=async()=>{const no=mimoNo[a.h];if(no&&no.p===p&&Date.now()-no.at<6e4)throw wrong();   // a refused password is not sent again for a minute
-const x=await step('login',()=>mimosaSignIn(base,p));if(x.ok){delete mimoNo[a.h];return mimo[a.h]={ck:x.ck,model:x.model}}
+const x=await step('login',()=>mimosaSignIn(base,p));log.push('mimosa login role: '+(x.j?.role??'?'));if(x.ok){delete mimoNo[a.h];return mimo[a.h]={ck:x.ck,model:x.model}}
 if(x.r.status===401||x.r.status===403||/U_LOGIN|Authentication|password/i.test(String(x.j?.error||''))){mimoNo[a.h]={p,at:Date.now()};throw wrong()}
 if(x.r.status===404)throw new Error('مو جهاز ميموزا');
 log.push('mimosa reply: '+(String(typeof x.r.data==='string'?x.r.data:JSON.stringify(x.r.data)).split(p).join('***').replace(/\s+/g,' ').slice(0,200)||'(رد فارغ)'));
@@ -676,7 +687,10 @@ const read=async S=>{let j=null,live=null;if(!S.dash)j=mimoBody(await step('stat
 if(!j||mimoParse(j).signal===undefined)try{live=mimoBody(await step('dashboard',()=>mimoDash(base,S.ck)))?.realtime||null}catch(e){if(S.dash)throw e}
 if(live&&Object.keys(mimoParse(live)).length)S.dash=true;return{j,live,inside:!!live||!!j&&j.role!==0}};
 let S=mimo[a.h],x=S&&await read(S);
-if(!x||!x.inside){S=await signIn();x=await read(S)}
+if(!x||!x.inside){S=await signIn();x=await read(S);
+// the cookie can take a moment to be stored: ask once more before giving up
+if(!x.inside){await new Promise(r=>setTimeout(r,700));x=await read(S)}
+if(!x.inside){delete mimo[a.h];throw Object.assign(new Error('الميموزا سكرت الجلسة رأساً. إذا فاتح صفحتها بالمتصفح سجل خروج منها وسدها.'),{shown:true,model:S.model})}}
 const d={...mimoParse(x.j||{}),...mimoParse(x.live||{})};
 if(!Object.keys(d).length){const got=x.live||x.j;log.push('reply: '+(got?flat(got).filter(f=>!mimoHide.test(f[0])).map(f=>f[0]+'='+String(f[1]).slice(0,30)).join(' ; ').slice(0,900):'not JSON'));
 throw Object.assign(new Error('دخلت على '+S.model+' بس ما عرفت أقرا بياناته. دوس «فحص الميموزا» ودز الملف.'),{shown:true,model:S.model})}
@@ -713,12 +727,12 @@ let auth,noapi,shown;for(const n of order){
 // a Mimosa has a web server that knows none of the other two ways in
 if(n==='mimo'&&order[0]!=='mimo'&&!log.some(l=>/: 404$/.test(l)))continue;
 try{info[t.id]={...await F[n](),at:Date.now()};worked[a.h]=n;up[t.ip]=true;fails[t.id]=0;record(t.id,info[t.id]);const m=info[t.id].model;if(m&&models()[t.id]!==m)put('dmodel',{...models(),[t.id]:m});return}catch(e){if(e.noapi)noapi=true;if(e.shown){shown=e;worked[a.h]=n;put('dmodel',{...models(),[t.id]:e.model});break}if(e.auth&&(n===order[0]||!e.missing)){auth=e;break}}}
-if(auto&&!auth&&info[t.id]&&!info[t.id].err&&(fails[t.id]=(fails[t.id]||0)+1)<3)return;
+if(auto&&!auth&&info[t.id]&&!info[t.id].err&&((fails[t.id]=(fails[t.id]||0)+1)<3||worked[a.h]==='mimo'&&Date.now()-info[t.id].at<60000))return;
 const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.37';let apkNo='';
+const VER='1.38';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -730,7 +744,8 @@ for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,()=>setT
 function paintDevices(){clearTimeout(paint);paint=setTimeout(()=>{if(tab!=='t'||adding||edit)return;if(pressing&&Date.now()-pressing<2000)return paintDevices();list()},120)}
 async function checkDevices(auto){if(!window.Capacitor?.Plugins?.CapacitorHttp){if(!auto)note('قراءة الأجهزة تشتغل بتطبيق APK فقط.');return}
 await Promise.all(D.towers.filter(t=>okIp(t)&&(!dev||t.id===dev)).map(async t=>{if(busy.has(t.id)||(auto&&Date.now()<(nextAt[t.id]||0)))return;busy.add(t.id);
-try{await readDev(t,auto);nextAt[t.id]=info[t.id]?.err?Date.now()+10000:0;paintDevices()}finally{busy.delete(t.id)}}))}
+try{await readDev(t,auto);// a Mimosa updates every few seconds and dislikes being asked every second
+nextAt[t.id]=info[t.id]?.err?Date.now()+10000:worked[devAddr(t.ip)?.h]==='mimo'?Date.now()+(fails[t.id]?8000:3000):0;paintDevices()}finally{busy.delete(t.id)}}))}
 let secBusy=false;
 async function scanSectors(){if(secBusy||!window.Capacitor||String(cfg.sig)!=='true')return;secBusy=true;
 try{await Promise.all(D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)&&!busy.has(t.id)).map(async t=>{busy.add(t.id);try{await readDev(t,true)}finally{busy.delete(t.id)}}));
@@ -1270,7 +1285,7 @@ pdf:()=>`<div class="card"><label>اللوحة<select id="pb"><option value="">�
 set:()=>`${alarmCard()}<div class="card">${pick2('keep','تذكر سعر التجديد',[[true,'نعم'],[false,'لا']])}${pick2('due','مستحقين التسديد بعد',[[3,'3 أيام'],[7,'7 أيام'],[15,'15 يوم'],[30,'30 يوم']])}${pick2('hide','إخفاء المنتهية من الرئيسية',[[false,'عرض الجميع'],[true,'إخفاء']])}${pick2('start','شاشة البداية',[['s','المشتركين'],['t','الأجهزة'],['i','الإحصائيات'],['m','المزيد']])}${pick2('every','تحديث المتصلين',[[0,'يدوي'],[1,'كل دقيقة'],[5,'كل 5 دقائق']])}</div>
 <div class="card">${field2('pin',cfg.pin?'قفل التجديد مفعّل (رمز جديد أو فارغ للإلغاء)':'رمز قفل قبل التجديد (اختياري)','password')}</div>
 <div class="card"><b>دخول أجهزة MikroTik</b><small>هذا الافتراضي للأجهزة الي ما إلها يوزر خاص بيها.</small><label>User<input data-mt="u" dir="ltr" value="${esc(get('mt',{}).u??'admin')}"></label><label>Password<input data-mt="p" dir="ltr" type="password" value="${esc(get('mt',{}).p)}"></label><small>RouterOS 6 أو 7، وخدمة api مفعّلة (IP ثم Services). تنحفظ بالتلفون فقط.</small></div>
-<div class="card"><b>أجهزة Ubiquiti (نانو / سكتر)</b>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<label>User<input data-nano="u" dir="ltr" value="${esc(get('nano',{}).u??'ubnt')}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(get('nano',{}).p)}"></label><button data-a="eye">👁 إظهار / إخفاء</button><small>تنحفظ بالتلفون فقط.</small><button class="act on" data-a="nchk" ${nchk.busy?'disabled':''}>فحص إشارة النانو</button>${nchk.say?`<p>${esc(nchk.say)}</p>`:''}${nchk.log?`<pre class="diag" dir="ltr">${esc(nchk.log)}</pre>`:''}</div>
+<div class="card"><b>أجهزة Ubiquiti (نانو / سكتر)</b>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<label>User<input data-nano="u" dir="ltr" value="${esc(get('nano',{}).u??'ubnt')}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(get('nano',{}).p)}"></label><button data-a="eye">👁 إظهار / إخفاء</button><details ${get('nano',{}).p2||get('nano',{}).p3?'open':''}><summary>نانوات بيوزر أو باسورد ثاني</summary>${[2,3].map(n=>`<label>User ${n}<input data-nano="u${n}" dir="ltr" value="${esc(get('nano',{})['u'+n]??'ubnt')}"></label><label>Password ${n}<input data-nano="p${n}" dir="ltr" type="password" value="${esc(get('nano',{})['p'+n]||'')}"></label>`).join('')}</details><small>تنحفظ بالتلفون فقط.</small><button class="act on" data-a="nchk" ${nchk.busy?'disabled':''}>فحص إشارة النانو</button>${nchk.say?`<p>${esc(nchk.say)}</p>`:''}${nchk.log?`<pre class="diag" dir="ltr">${esc(nchk.log)}</pre>`:''}</div>
 <div class="card">${field2('head','عنوان الوصل')}${pick2('font','حجم خط الوصل',[10,12,14,16,18,20].map(n=>[n,n]))}</div>
 ${isSub()?`<div class="card"><b>حساب فرعي</b><small>${esc(myName())}</small><small>الرمز يغيره صاحب الحساب.</small></div>`:`<div class="card"><b>حسابي</b><small><bdi dir="ltr">${esc(PL?.email||ses?.email||'')}</bdi></small><button class="act" data-a="chpass">تغيير كلمة المرور</button>${PL?.admin?'':'<button class="act red" data-a="delacc">حذف حسابي وكل بياناتي</button>'}</div>`}
 <div class="card"><details><summary>الشروط وسياسة الخصوصية</summary>${LEGAL}</details></div>`};
@@ -1525,7 +1540,7 @@ async function readFile(file){try{const csv=/\.csv$/i.test(file.name);
 const rows=await readBook(csv?await file.text():await file.arrayBuffer(),csv);
 if(!rows.length)throw 0;imp={rows,cols:Object.keys(rows[0])};pick={};done='';for(const[k]of F)pick[k]=imp.cols.find(c=>G[k].test(c))||'';list()}
 catch(e){note(e==='load'?'أداة Excel ما تحمّلت. تأكد من النت، وسد البرنامج وافتحه.':'ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
-$('list').onchange=e=>{const t=e.target;if(t.dataset.mt){put('mt',{...get('mt',{u:'admin'}),[t.dataset.mt]:t.value});return note('انحفظ')}if(t.dataset.nano){put('nano',{...get('nano',{u:'ubnt'}),[t.dataset.nano]:t.value});return note('انحفظ')}if(t.dataset.set){const k=t.dataset.set;let v=t.value;
+$('list').onchange=e=>{const t=e.target;if(t.dataset.mt){put('mt',{...get('mt',{u:'admin'}),[t.dataset.mt]:t.value});return note('انحفظ')}if(t.dataset.nano){for(const k in nanoNo)delete nanoNo[k];put('nano',{...get('nano',{u:'ubnt'}),[t.dataset.nano]:t.value});return note('انحفظ')}if(t.dataset.set){const k=t.dataset.set;let v=t.value;
 if(k==='pin'&&cfg.pin&&prompt('اكتب الرمز الحالي')!==cfg.pin){t.value='';return note('الرمز غلط')}
 if(v==='true'||v==='false')v=v==='true';cfg[k]=v;put('cfg',cfg);if(k==='pin'){note(v?'انحفظ الرمز':'انلغى القفل');list()}if(k==='alarm'||k==='lead')setAlarms();return}if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
 function doImport(){const f=fresh();if(!f.length)return;D.subs.push(...f.map(x=>({id:uid(),...x})));imp=null;done=`<p>انضاف ${f.length} مشترك.</p>`;save();list()}
