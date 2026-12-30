@@ -637,11 +637,18 @@ const html=await get_(base);if(!html)return note('ما وصلت للجهاز. ت
 const files=[],add=(f,from)=>{try{const u=new URL(f,from);if(u.origin===new URL(base).origin&&!files.includes(u.href)&&files.length<60&&!/(jquery|bootstrap|highcharts|angular|d3|moment|lodash)[\w.-]*\.js/i.test(u.href))files.push(u.href)}catch(e){}};
 for(const m of html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))add(m[1],base);
 for(const m of html.matchAll(/(?:location(?:\.href)?\s*=|url=)\s*["']?([^"'>;\s]+)/gi)){const page=await get_(new URL(m[1],base).href);parts.push('--- page '+m[1]+'\n'+page.slice(0,4000));for(const s of page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))add(s[1],new URL(m[1],base).href)}
-for(const u of files){const js=await get_(u);let last=-1;const hits=[];
-for(const k of ['index.login','mimosa_ajax','login','Login','password','status.dashboard','q=']){let i=js.indexOf(k),n=0;for(;i>=0&&n<4;n++,i=js.indexOf(k,i+k.length))hits.push(i)}
-for(const i of hits.sort((a,b)=>a-b)){if(i<last||size>90000)continue;last=i+600;const part='--- '+u.slice(base.length-1)+' @'+i+'\n'+js.slice(Math.max(0,i-200),i+600);parts.push(part);size+=part.length}}
-for(const q of ['status.dashboard','index.login'])parts.push('--- GET '+q+' without sign in\n'+(await get_(base+'index.php?q='+q+'&mimosa_ajax=1')).slice(0,600));
-const text=verText()+' mimosa check\n'+head.join('\n')+'\n\n--- first page\n'+html.slice(0,5000)+'\n\n'+parts.join('\n');
+// the page's own sign-in code: the button's action and the function that sends it
+const KEYS=[['btn-login',300,2600,3],['mimosa.data=function',0,5200,1],['apiUrl=',150,250,3],['Incorrect password',600,600,2],['"index","login"',600,900,3],['index.login',300,900,3],['mimosa.session=',0,1800,1]];
+for(const u of files){const js=await get_(u);for(const [k,before,after,max] of KEYS){let i=js.indexOf(k),n=0;for(;i>=0&&n<max&&size<60000;n++,i=js.indexOf(k,i+after)){const part='--- '+u.slice(base.length-1)+' '+k+' @'+i+'\n'+js.slice(Math.max(0,i-before),i+after);parts.push(part);size+=part.length}}}
+// one sign-in, the way the app does it, to record what the device answers. The password and any session value are blanked.
+const t_=devCreds()[id]||{},pw=t_.p||'',hide=v=>{let x=String(v??'');if(pw)for(const w of [pw,encodeURIComponent(pw)])x=x.split(w).join('***');return x.replace(/("[^"]*(?:token|session|cookie|key|psk|pass)[^"]*"\s*:\s*)"[^"]*"/gi,'$1"***"')};
+if(!pw)parts.push('--- sign in: no password saved for this device');
+else try{let pre='';try{pre=cookie(await http('get',{url:base,responseType:'text'}))}catch(e){}
+const r=await http('post',{url:base+'index.php?q=index.login&mimosa_ajax=1',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest',Referer:base,...(pre?{Cookie:pre}:{})},data:'username='+encodeURIComponent(t_.u||'configure')+'&password='+encodeURIComponent(pw)});
+const names=c=>c.split('; ').filter(Boolean).map(v=>v.split('=')[0]).join(',');
+parts.push('--- sign in as '+(t_.u||'configure')+' (password '+pw.length+' chars): '+r.status+' | '+hdr(r,'content-type')+'\ncookies first: '+names(pre)+' | after: '+names(cookie(r))+'\nreply: '+hide(typeof r.data==='string'?r.data:JSON.stringify(r.data)).slice(0,800))}
+catch(e){parts.push('--- sign in failed: '+hide(why(e)))}
+const text=verText()+' mimosa check 2\n'+head.join('\n')+'\n\n'+parts.join('\n');
 note('خلص الفحص. شارك الملف وياي.');await give('netpro-mimosa-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
 async function probe(a,log){let answered=false;for(const sc of schemes(a,'https')){try{const r=await http('get',{url:sc+'://'+a.h+'/',responseType:'text',disableRedirects:true});answered=true;
 log.push([sc+' /:',r.status,hdr(r,'server'),hdr(r,'location'),String(r.data).match(/<title>\s*([^<]{0,60})/i)?.[1]].filter(Boolean).join(' | ').slice(0,160))}catch(e){log.push(sc+' /: '+why(e))}}return answered}
@@ -659,7 +666,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب يوزر وباسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.18';let apkNo='';
+const VER='1.19';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
