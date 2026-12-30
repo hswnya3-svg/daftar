@@ -174,6 +174,9 @@ main{padding-bottom:6rem!important}
 .line span.ok{color:#7fd99a}.line span.neg{color:var(--neg)}
 .dhead{display:flex;justify-content:flex-end;margin-bottom:.8rem}.dhead select{width:auto;min-width:6.5rem;max-width:60%;margin:0;padding:.4rem .8rem;font-size:.9rem}.row.trow{background:var(--card);border-radius:99px;padding:.25rem;margin-bottom:.9rem}
 .sheet .sw{margin-top:.55rem}
+.sheet:has(.xt){min-height:70%;font-size:1rem}.sheet:has(.xt) h3{font-size:1.25rem;margin-bottom:.9rem}.xt{display:flex;flex-direction:column;gap:.75rem}.xt label{margin:0}.xt select{margin-top:.35rem;padding:.8rem;width:100%}.xt p{margin:0}
+.xtiles{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.xtiles>div{background:var(--bg);border-radius:18px;padding:.8rem;text-align:center}.xtiles span{display:block;color:var(--mute);font-size:.8rem;margin-bottom:.25rem}.xtiles b{font-size:1.5rem}.xtiles.small b{font-size:1.1rem}
+.xlab{color:var(--mute);margin-bottom:-.4rem}.xseg{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;background:var(--bg);border-radius:99px;padding:.3rem}.xseg button{margin:0;padding:.6rem;border:0;background:none;color:var(--mute);border-radius:99px}.xseg button.on{background:var(--main);color:var(--on)}.xseg button:disabled{opacity:.35}.sheet .xt .sw{margin:0;padding:.75rem 1rem}.sheet .xt .act{padding:.9rem;font-size:1.05rem;margin-top:.3rem}
 </style>
 </head>
 <body>
@@ -612,7 +615,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب يوزر وباسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.14';let apkNo='';
+const VER='1.15';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -664,7 +667,7 @@ return h}
 const sas={};let act=null;
 const creds=()=>get('sascred',{});
 const badCred=new Set();let renewErr='';
-const setCred=(id,v)=>{badCred.delete(Number(id));const c=creds();if(v)c[id]=v;else delete c[id];put('sascred',c)};
+const setCred=(id,v)=>{badCred.delete(Number(id));forget();const c=creds();if(v)c[id]=v;else delete c[id];put('sascred',c)};
 async function ensure(id){if(sas[id])return sas[id];const c=creds()[id],b=D.boards.find(b=>b.id==id);if(!c||!b||isEL(b))return null;
 try{return await sasConnect(b,c.u,c.p)}catch(e){if([401,403].includes(e.status))badCred.add(Number(id));throw e}}
 async function sasConnect(b,username,password,quiet){const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)throw new Error('هذي الميزة تشتغل من تطبيق APK فقط');
@@ -679,7 +682,6 @@ const noPts={},numOr=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:N
 const extBy=(p,pts,b)=>p.need>0&&pts!==null&&pts>=p.need&&!noPts[b]?'reward_points':'credit';
 const extFree=p=>p.cost===0&&!(p.need>0);
 function extSort(L,pts,b){const key=p=>extFree(p)?[0,0]:extBy(p,pts,b)==='reward_points'?[1,p.need]:[2,p.need>0&&p.cost===0?1e15:p.cost??1e14];return[...L].sort((a,c)=>key(a)[0]-key(c)[0]||key(a)[1]-key(c)[1])}
-const extTag=p=>extFree(p)?'مجاني':[p.cost===null?'السعر غير معروف':p.cost>0?plain(p.cost)+' د.ع':'',p.need>0?plain(p.need)+' نقطة':''].filter(Boolean).join(' · ');
 // what the button would do: balance is used only while its switch is on
 function extPlan(p,want,pts,b){if(extFree(p))return{by:'credit',why:'',label:'تمديد مجاني'};
 const by=want==='credit'&&cfg.extBal?'credit':want==='reward_points'?want:extBy(p,pts,b)==='reward_points'||!cfg.extBal?'reward_points':'credit';
@@ -691,16 +693,26 @@ const j=await call('allowedExtensions/'+(info.profile_id||u.profile_id)),L=Array
 const list_=await Promise.all(L.map(async p=>{let d={};try{d=(await call('profile/'+p.id))?.data||{}}catch(e){}const price=numOr(d.price);
 return{id:p.id,name:p.name,cost:price===null?null:Math.round(price+price*(numOr(d.vat)||0)),need:numOr(d.reward_points_required)}}));
 return{list:list_,pts:numOr(info.reward_points_balance),bal:await sasBal(call)}}
-document.addEventListener('change',e=>{const id=e.target.id;if((id!=='ext'&&id!=='extby')||!act?.list)return;if(id==='ext')act.pick=e.target.value;else act.by=e.target.value;list()});
-async function prepare(type){const x=D.subs.find(s=>s.id===open);act=null;if(isEL(D.boards.find(b=>b.id==x.board)))return elPrepare(type);renewErr='';note('جاري القراءة من الساس...');
-try{const call=await ensure(x.board);const u=await sasUser(call,x);let info={},more={};
-if(type==='activate'){const j=await call('user/activationData/'+u.id);info=j.data||j}
-else more=await sasExtOptions(call,u);
-act={type,sub:x.id,u,info,...more};note('');list()}catch(e){renewErr='ما تمت القراءة: '+e.message;note('');list()}}
+document.addEventListener('change',e=>{if(e.target.id!=='ext'||!act?.list)return;act.pick=e.target.value;list()});
+// what a sheet needs from the panel (reading only). It is read ahead when a subscriber is opened and kept for a minute.
+const preRead={},forget=()=>{for(const k in preRead)delete preRead[k]};
+async function readNow(x,type){if(isEL(D.boards.find(b=>b.id==x.board))){const token=await elLogin(x.board),u=await elUser(token,x.user),info=type==='activate'?await elQuote(token,u):{exp:u.manualExpirationDate||'',tests:await elTests(token)};return{el:true,type,sub:x.id,u,...info}}
+const call=await ensure(x.board),u=await sasUser(call,x);if(type==='activate'){const j=await call('user/activationData/'+u.id);return{type,sub:x.id,u,info:j.data||j}}
+return{type,sub:x.id,u,info:{},...await sasExtOptions(call,u)}}
+function readPanel(x,type){const k=x.id+':'+type+':'+x.board+':'+x.user,c=preRead[k];if(c&&Date.now()-c.at<6e4)return c.p;
+const p=readNow(x,type);preRead[k]={at:Date.now(),p};p.catch(()=>{if(preRead[k]?.p===p)delete preRead[k]});return p}
+function warm(id,type){const x=D.subs.find(s=>s.id===id),b=x&&D.boards.find(b=>b.id==x.board);
+if(!b||x.deleted||!x.user||!window.Capacitor?.Plugins?.CapacitorHttp||badCred.has(Number(b.id))||!(sas[b.id]||creds()[b.id])||(isEL(b)&&elPend()[x.id]))return;readPanel(x,type).catch(()=>{})}
+// the answer goes into the open renewal sheet without rebuilding it, so what is being typed stays
+function showRead(){const s=document.querySelector('.sheet'),x=D.subs.find(s=>s.id===open),box=s?.querySelector('#rbox');if(!box||!x||act?.type!=='activate')return list();
+const t=document.createElement('div');t.innerHTML=renewBox(x);const nb=t.querySelector('#rbox'),go=t.querySelector('#rgo');if(!nb||!go)return list();box.replaceWith(nb);s.querySelector('#rgo').replaceWith(go);$('price').dispatchEvent(new Event('input',{bubbles:true}))}
+const sheetOf=type=>type==='activate'?'renew':'ext';
+async function prepare(type){const x=D.subs.find(s=>s.id===open);act=null;if(isEL(D.boards.find(b=>b.id==x.board)))return elPrepare(type);renewErr='';list();
+try{const data=await readPanel(x,type);if(open!==x.id||panel!==sheetOf(type))return;act={...data};showRead()}catch(e){if(open!==x.id||panel!==sheetOf(type))return;renewErr='ما تمت القراءة: '+e.message;list()}}
 async function confirmAct(){if(act?.el)return elConfirm();if(!paidOk)return note('انتهى اشتراكك في نت برو.');const a=act,x=D.subs.find(s=>s.id===a.sub),call=sas[x.board],paid=$('paid')?.checked,ext=$('ext')?.value,sale=$('price')?.value,cm=$('cm')?.value.trim(),prn=$('prn')?.checked;
 if(a?.type==='activate'&&!(amt(sale)>0))return $('price').focus();if(!a||a.busy||!call)return;if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
 if(a.type!=='activate'){const p=a.list.find(p=>String(p.id)===ext),why=p?extPlan(p,a.by,a.pts,x.board).why:'اختر مدة التمديد';if(why)return note(why)}
-a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
+a.busy=true;working++;forget();list();note('جاري التنفيذ... لا تسد التطبيق');
 const tid=crypto.randomUUID(),price=a.type==='activate'?amt(sale):x.price,opt=a.type==='activate'?null:a.list.find(p=>String(p.id)===ext),plan=opt?extPlan(opt,a.by,a.pts,x.board):null,by=plan?plan.by:'credit';if(opt)a.pick=ext;
 try{const had=a.type==='activate'?null:await sasBal(call);try{const r=await call(a.type==='activate'?'user/activate':'user/extend',a.type==='activate'
 ?{method:'credit',pin:'',user_id:a.u.id,money_collected:paid?1:0,comments:cm||null,user_price:price,issue_invoice:0,transaction_id:tid,activation_units:1}
@@ -713,12 +725,12 @@ let msg=by==='reward_points'?'تم التمديد من النقاط ('+plain(opt
 act=null;panel=prn?'print':'';save();draw();note(msg)}
 catch(e){act=null;if(e.refused&&by==='reward_points')noPts[x.board]=true;renewErr=e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.';list();note(renewErr)}finally{working--}scrollTo(0,0)}
 // one renewal form for every panel: selling price typed by the owner, then what the panel charges
-function renewForm(cost,bal,extra,busy){const after=cost===null||bal===null?null:bal-cost,low=after!==null&&after<0,money=v=>v===null?'--':num(v)+' د.ع',row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
+function renewForm(cost,bal,extra,busy,wait){const after=cost===null||bal===null?null:bal-cost,low=after!==null&&after<0,money=v=>v===null?'--':num(v)+' د.ع',row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
 return `<label class="sale">سعر الاشتراك<span><input id="price" type="text" inputmode="numeric" dir="ltr" placeholder="0,000" autocomplete="off"><em>د.ع</em></span></label>
-<div class="box">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}${cost===null?'':row('ربحك من هذا التجديد',`<span id="gain" data-cost="${cost}">--</span>`)}</div>
+<div class="box" id="rbox">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}${cost===null?'':row('ربحك من هذا التجديد',`<span id="gain" data-cost="${cost}">--</span>`)}</div>
 ${extra}<textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
 <div class="two tog"><label><input type="checkbox" id="paid"><span>✓ واصل</span></label><label><input type="checkbox" id="prn"><span>${ic('print')} طباعة</span></label></div>
-<button class="act on" data-a="doact" ${busy||low?'disabled':''}>${low?'الرصيد ما يكفي':'تجديد'}</button>`}
+<button class="act on" id="rgo" data-a="doact" ${busy||low||wait?'disabled':''}>${low?'الرصيد ما يكفي':'تجديد'}</button>`}
 // thousands separators while typing the price, like 35,000
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='dn')mform.n=t.value;if(!t.classList.contains('mamt'))return;mform.v=t.value;const x=D.subs.find(s=>s.id===open);if(x)$('msum').innerHTML=moneySum(x,thou(t.value))});
 document.addEventListener('input',e=>{if(e.target.id!=='price')return;const n=dig(e.target.value).replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('en'):'';const g=$('gain');if(g){const v=n?Number(n)-g.dataset.cost:null;g.innerHTML=v===null?'--':num(v)+' د.ع';g.className=v<0?'neg':v>0?'ok':''}});
@@ -728,12 +740,22 @@ if(!b||!x.user)return '<p>المشترك يحتاج لوحة ويوزر.</p>'+ma
 const a=act&&act.sub===x.id&&act.type===kind?act:null;
 if(isEL(b)&&(elPend()[x.id]||a?.busy))return elBox(x,a,kind);
 if(!creds()[b.id]&&!sas[b.id])return '<p>باسورد هاي اللوحة ما محفوظ بالتلفون. ضيفه مرة وحدة من تعديل اللوحة.</p><button class="act on" data-a="gocreds">تعديل اللوحة</button>'+manual;
-if(!a)return (renewErr?`<p class="neg">${esc(renewErr)}</p><button class="act on" data-a="prep" data-k="${kind}">إعادة المحاولة</button>`:'<p>جاري القراءة من اللوحة...</p>')+manual;
+if(!a){if(renewErr)return `<p class="neg">${esc(renewErr)}</p><button class="act on" data-a="prep" data-k="${kind}">إعادة المحاولة</button>`+manual;
+return !ext?renewForm(null,null,'',false,true):isEL(b)?elExt(null):sasExt(x,null)}
 if(isEL(b))return elBox(x,a,kind);
-if(ext){const L=extSort(a.list,a.pts,x.board),cur=L.find(p=>String(p.id)===a.pick)||L[0],plan=extPlan(cur,a.by,a.pts,x.board),line=(l,v)=>`<div class="line"><span>${l}</span><bdi dir="ltr">${v}</bdi></div>`,opt=(v,t,on)=>`<option value="${v}" ${on?'selected':''}>${t}</option>`;
-return line('الانتهاء الحالي',esc(a.u.expiration))+(a.bal===null?'':line('رصيد اللوحة',num(a.bal)))+(a.pts===null?'':line('النقاط التجميعية',num(a.pts)))+(noPts[x.board]?'<p class="neg">اللوحة رفضت الدفع بالنقاط.</p>':'')+`<label>مدة التمديد<select id="ext">${L.map(p=>opt(p.id,esc(p.name)+' — '+extTag(p),p===cur)).join('')}</select></label>`+(extFree(cur)?'':`<label>التمديد باستخدام<select id="extby">${opt('reward_points','النقاط التجميعية',plan.by==='reward_points')}${cfg.extBal?opt('credit','الرصيد',plan.by==='credit'):''}</select></label>`)+`<button class="sw" data-a="extbal" aria-pressed="${!!cfg.extBal}"><span>التمديد من الرصيد</span><i></i></button><button class="act on" id="extgo" data-a="doact" ${a.busy||plan.why?'disabled':''}>${plan.label}</button>`}
+if(ext)return sasExt(x,a);
 const n=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v);
 return renewForm(n(a.info.unit_price),n(a.info.manager_balance),'',a.busy)}
+const xtiles=(L,c='')=>`<div class="xtiles ${c}">${L.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+// the SAS extension sheet; before the panel answers it is the same sheet with dashes
+function sasExt(x,a){const L=a?extSort(a.list,a.pts,x.board):[],cur=L.find(p=>String(p.id)===a.pick)||L[0],plan=cur?extPlan(cur,a.by,a.pts,x.board):null,free=!!cur&&extFree(cur),n=v=>v===null||v===undefined?'--':num(v),
+seg=(v,t,off)=>`<button type="button" data-a="extby" data-k="${v}" class="${plan?.by===v?'on':''}" aria-pressed="${plan?.by===v}" ${off?'disabled':''}>${t}</button>`;
+return `<div class="xt">`+xtiles([['رصيد اللوحة',a?n(a.bal):'--'],['النقاط التجميعية',a?n(a.pts):'--']])+(x.board&&noPts[x.board]?'<p class="neg">اللوحة رفضت الدفع بالنقاط.</p>':'')+
+`<label>مدة التمديد<select id="ext" dir="${/[\u0600-\u06FF]/.test(cur?.name||'ا')?'rtl':'ltr'}" ${a?'':'disabled'}>${L.map(p=>`<option value="${p.id}" ${p===cur?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`+
+xtiles([['السعر',!cur?'--':extFree(cur)?'مجاني':cur.cost===null?'--':num(cur.cost)+' د.ع'],['النقاط المطلوبة',!cur?'--':cur.need>0?num(cur.need):'--']],'small')+
+(free?'':`<span class="xlab">التمديد باستخدام</span><div class="xseg">${seg('reward_points','النقاط التجميعية',!a)}${seg('credit','الرصيد',!a||!cfg.extBal)}</div>`)+
+`<button class="sw" data-a="extbal" aria-pressed="${!!cfg.extBal}"><span>التمديد من الرصيد</span><i></i></button><button class="act on" id="extgo" data-a="doact" ${!a||a.busy||plan.why?'disabled':''}>${plan?plan.label:'تمديد'}</button></div>`}
+const elExt=a=>`<div class="xt">`+xtiles([['عدد التيستات بلوحتك',a&&a.tests!==null?num(a.tests):'--'],['مدة التمديد','24 ساعة']])+`<p>بدون رمز تعبئة، وEarthLink تقرر إذا المشترك يستحقه.</p><button class="act on" data-a="doact" ${a?'':'disabled'}>تمديد 24 ساعة</button></div>`;
 // subscriber tools on the panel: package, disable/enable, password. Every change is sent once and then read back.
 let tool=null;const TOOLS=['pack','onoff','pass','user'];
 const boolLike=v=>[true,'true','True',1].includes(v)?true:[false,'false','False',0].includes(v)?false:null;
@@ -809,7 +831,7 @@ return `<input id="newpw" type="text" dir="ltr" autocapitalize="off" autocomplet
 // shared guard for the three changes
 async function toolRun(fn){const t=tool,x=D.subs.find(s=>s.id===t?.sub);if(!x||t.busy||!t.data)return;
 if(!paidOk)return note('انتهى اشتراكك في نت برو.');if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
-t.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');let msg='',sent=false;
+t.busy=true;working++;forget();list();note('جاري التنفيذ... لا تسد التطبيق');let msg='',sent=false;
 try{const ctx=t.el?await elLogin(x.board):await ensure(x.board);msg=await fn(ctx,x,t.data,()=>{sent=true})}
 catch(e){const why=String(e.message||e).slice(0,140);msg=!sent?'ما تنفذ شي: '+why:e.refused?(t.el?'EarthLink رفضت العملية: ':'الساس رفض العملية: ')+why:'ما وصل رد مؤكد ('+why+'). تأكد من اللوحة قبل ما تعيد.'}
 finally{working--}
@@ -970,9 +992,7 @@ const elTests=async token=>{try{return elNum((await elCall('testcount',null,toke
 async function elPrepare(type){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';list();
 if(!window.Capacitor?.Plugins?.CapacitorHttp){renewErr='التفعيل يشتغل من تطبيق APK فقط.';return list()}
 if(!creds()[x.board]||!x.user||elPend()[x.id])return;
-note('جاري القراءة من EarthLink...');
-try{const token=await elLogin(x.board),u=await elUser(token,x.user),info=type==='activate'?await elQuote(token,u):{exp:u.manualExpirationDate||'',tests:await elTests(token)};
-act={el:true,type,sub:x.id,u,...info};note('');list()}catch(e){renewErr='ما تمت القراءة: '+String(e.message||e).slice(0,160);note('');list()}}
+try{const data=await readPanel(x,type);if(open!==x.id||panel!==sheetOf(type))return;act={...data};showRead()}catch(e){if(open!==x.id||panel!==sheetOf(type))return;renewErr='ما تمت القراءة: '+String(e.message||e).slice(0,160);list()}}
 const elPend=()=>get('elpend',{});
 function elMark(id,v){const m=elPend();if(v)m[id]=v;else delete m[id];put('elpend',m)}
 const elRaw=u=>String(u?.manualExpirationDate||u?.accountExpirationDate||u?.expirationDate||'');
@@ -983,7 +1003,7 @@ async function elConfirm(){if(!paidOk)return note('انتهى اشتراكك ف�
 const pay=a.type==='activate',sale=pay?amt($('price').value):0,pw=pay?creds()[x.board]?.p||'':'',paid=$('paid')?.checked,cm=$('cm')?.value.trim(),prn=$('prn')?.checked;
 if(pay&&!(sale>0))return $('price').focus();if(pay&&!pw)return note('ادخل باسورد اللوحة من تعديل اللوحة.');
 if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
-a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
+a.busy=true;working++;forget();list();note('جاري التنفيذ... لا تسد التطبيق');
 const bid=x.board,path='user/'+a.u.userIndex;let sent=false,ok=false,token,before='';
 try{token=await elLogin(bid);before=elRaw((await elCall(path,null,token)).value);
 elMark(x.id,day()+' '+new Date().toTimeString().slice(0,5));sent=true;
@@ -1004,7 +1024,7 @@ note((pay?'تم التفعيل.':'تم التمديد.')+used+(y.expt!==old?' ت
 function elBox(x,a,kind){const seen=elSeenNow[x.id],pend=elPend()[x.id];
 if(a?.busy)return '<p>جاري التنفيذ... لا تسد التطبيق.</p>';
 if(pend)return `<p class="neg">محاولة بتاريخ <bdi dir="ltr">${esc(pend)}</bdi> ما وصل عليها رد مؤكد. افحص الرصيد وتاريخ المشترك قبل ما تعيد، حتى ما تدفع مرتين.</p>`+(seen?`<div class="box"><div class="line cost"><span>رصيدك هسه</span><b>${seen.bal===null?'--':num(seen.bal)+' د.ع'}</b></div><div class="line cost"><span>تاريخ المشترك هسه</span><b><bdi dir="ltr">${esc(seen.exp||'--')}</bdi></b></div></div>`:'')+`<button class="act on" data-a="elcheck">فحص الرصيد والتاريخ</button><button class="act" data-a="elunlock">تأكدت، افتح من جديد</button>`;
-if(kind==='extend')return `<div class="box"><div class="line cost"><span>الانتهاء الحالي</span><b><bdi dir="ltr">${esc(a.exp||'--')}</bdi></b></div><div class="line cost"><span>عدد التيستات بلوحتك</span><b>${a.tests===null?'--':num(a.tests)}</b></div></div><p>تمديد 24 ساعة بدون رمز تعبئة، وEarthLink تقرر إذا المشترك يستحقه.</p><button class="act on" data-a="doact">تمديد 24 ساعة</button>`;
+if(kind==='extend')return elExt(a);
 return renewForm(a.cost,a.bal,'',a.busy)}
 // walks the panel's own public web files (no login); visit() returning true stops the walk
 async function panelFiles(b,visit){const H=window.Capacitor.Plugins.CapacitorHttp;
@@ -1349,7 +1369,7 @@ if(a==='ainfo'){const m=amt($('im').value),y=amt($('iy').value);if(!(Number.isIn
 if(a==='delacc')return deleteAccount();
 if(a==='alarmtest')return testAlarm();
 if(a==='chpass'){const email=PL?.email||ses?.email;if(!email)return note('تأكد من النت وحاول مرة ثانية.');note('جاري الإرسال...');return post('recover'+back_(),{email}).then(r=>note(r.ok?'دزينا رابط تغيير كلمة المرور على إيميلك.':r.status===429?'انتظر دقيقة وحاول مرة ثانية.':'ما انرسلت، حاول بعدين.')).catch(()=>note('تعذر الاتصال بالسيرفر'))}
-if(a==='page'){if(k==='boards'){bf='';tl='';bq=''}if(k==='admin')AU=null;bfrom='';adding=false;edit=null;page=k;form();return draw()}if(a==='open'){listY=scrollY;open=Number(k);panel='';act=null;armed='';adding=false;edit=null;form();draw();return scrollTo(0,0)}
+if(a==='page'){if(k==='boards'){bf='';tl='';bq=''}if(k==='admin')AU=null;bfrom='';adding=false;edit=null;page=k;form();return draw()}if(a==='open'){listY=scrollY;open=Number(k);panel='';act=null;armed='';adding=false;edit=null;form();draw();warm(open,'activate');return scrollTo(0,0)}
 if(a==='sas'){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board)||(D.boards.length===1?D.boards[0]:null);
 if(!b){note('اربط المشترك بلوحة من ⋮ ثم تعديل المعلومات، أو أضف لوحة من المزيد.');return scrollTo(0,0)}
 if(x.user&&navigator.clipboard)navigator.clipboard.writeText(x.user).catch(()=>{});window.open(panelLink(b),'_blank','noopener');return}
@@ -1358,7 +1378,7 @@ if(a==='first'){adding=false;edit=null;if(k==='sub'){adding=true}else{tab='m';pa
 if(a==='binto'){if(hadMenu||e.target.closest('.bpop'))return;bf=k==='all'?'all':Number(k);tl='';bq='';srch=false;draw();return scrollTo(0,0)}
 if(a==='goto'){listY=scrollY;tab='s';page='';open=Number(k);panel='';form();draw();return scrollTo(0,0)}
 if(a==='gocreds'){bf='';tl='';const b=D.boards.find(b=>b.id==D.subs.find(s=>s.id===open).board);panel='';act=null;tab='m';page='boards';adding=false;edit=b;form();draw();return scrollTo(0,0)}
-if(a==='prep')return prepare(k);
+if(a==='prep'){forget();return prepare(k)}
 if(a==='doact')return confirmAct();
 if(a==='tool')return openTool(k);
 if(a==='pickpack'){tool.pick=Number(k);document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.dataset.k===k));const g=$('dopack');g.disabled=false;g.textContent='تغيير إلى '+tool.data.list[tool.pick].name;return}
@@ -1373,6 +1393,7 @@ if(a==='eye'){const i=$('npw');i.type=i.type==='password'?'text':'password';retu
 if(a==='wa'){const [id,type]=k.split(':'),x=D.subs.find(s=>s.id===+id);put('sent',[{name:x.name,date:day(),text:fill(cfg[type],x),st:''},...get('sent',[])].slice(0,200));return}
 if(a==='mark'){const [i,v]=k.split(':'),L=get('sent',[]);L[i].st=v;put('sent',L);return list()}
 if(a==='copyuser'){navigator.clipboard?.writeText(D.subs.find(s=>s.id===open).user).then(()=>note('انتسخ اليوزر'));panel='';return list()}
+if(a==='extby'){if(act?.list){act.by=k;list()}return}
 if(a==='extbal'){cfg.extBal=!cfg.extBal;put('cfg',cfg);if(act)delete act.by;return list()}
 if(a==='extend'){panel='ext';act=null;renewErr='';list();const b=D.subs.find(s=>s.id===open).board;if(sas[b]||creds()[b])prepare('extend');return}
 if(a==='doprint')return window.print();
@@ -1398,7 +1419,7 @@ if(a==='metric'){metric=k;return list()}
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
 if(a==='close'){if(goBack())return;open=0;armed='';edit=null;form();return draw()}
-if(a==='panel'){panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
+if(a==='panel'){if(k==='more'&&panel!=='more')warm(open,'extend');panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
 if(a==='payall'){const x=D.subs.find(s=>s.id===open);mform.v=String(debt(x)/1000);return list()}
 if(a==='adddebt'){const v=thou($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:uid(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
 if(a==='savenote'){const x=D.subs.find(s=>s.id===open);x.notes=$('nt').value.trim();panel='';save();return draw()}
