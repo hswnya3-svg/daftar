@@ -54,7 +54,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import javax.net.ssl.*;
 public class MainActivity extends BridgeActivity {
-  static boolean lan(String h){return h!=null&&h.matches("(10\\.\\d+|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d+\\.\\d+");}
+  static boolean lan(String h){return h!=null&&h.matches("(10\\.\\d+|192\\.168|172\\.(1[6-9]|2\\d|3[01])|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7]))\\.\\d+\\.\\d+");}
   @Override public void onCreate(Bundle b){registerPlugin(RouterOSPlugin.class);super.onCreate(b);try{
     TrustManagerFactory f=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());f.init((KeyStore)null);
     final X509ExtendedTrustManager d=(X509ExtendedTrustManager)f.getTrustManagers()[0];
