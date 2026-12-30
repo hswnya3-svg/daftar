@@ -627,11 +627,11 @@ return d}
 // The layout of the status reply is not known, so it is read loosely and copied into the report when nothing is recognised.
 const mimo={},worked={};
 const flat=(o,k='',out=[])=>{if(o&&typeof o==='object')for(const [n,v] of Object.entries(o))flat(v,k?k+'.'+n:n,out);else out.push([k,o]);return out};
-function mimoParse(j){const L=flat(j).filter(([k])=>!/target|thresh|expect|ideal|remote|peer|max|min_/i.test(k)),nums=(re,ok)=>L.filter(([k,v])=>re.test(k)&&v!==null&&v!==''&&!isNaN(v)&&ok(+v)).map(x=>+x[1]),dbm=v=>v<-10&&v>-100;
+function mimoParse(j){const L=flat(j).filter(([k])=>!/target|thresh|expect|ideal|remote|peer|max|min_/i.test(k)),nums=(re,ok)=>L.filter(([k,v])=>re.test(k.split('.').pop())&&v!==null&&v!==''&&!isNaN(v)&&ok(+v)).map(x=>+x[1]),dbm=v=>v<-10&&v>-100;
 const total=nums(/total_?rx_?power|rx_?power_?total/i,dbm),any=nums(/rx_?power|signal|rssi/i,dbm),d={};
 if(total.length||any.length)d.signal=Math.round(total[0]??Math.max(...any));
-const noise=nums(/noise/i,dbm)[0],snr=nums(/snr/i,v=>v>0&&v<90)[0],up=L.find(([k,v])=>/uptime/i.test(k)&&v);
-if(noise!==undefined)d.noise=noise+'dBm';if(snr!==undefined)d.snr=Math.round(snr)+'dB';if(up)d.uptime=/^\d+$/.test(up[1])?upt(+up[1]):String(up[1]);
+const noise=nums(/noise/i,dbm)[0],snr=nums(/snr/i,v=>v>0&&v<90)[0],up=L.find(([k,v])=>/uptime/i.test(k)&&v),eth=spd(parseInt(L.find(([k])=>/(^|\.)ethernetSpeed$/.test(k))?.[1]));
+if(noise!==undefined)d.noise=Math.round(noise)+'dBm';if(eth)d.eth=eth;if(snr!==undefined)d.snr=Math.round(snr)+'dB';if(up)d.uptime=/^\d+$/.test(up[1])?upt(+up[1]):String(up[1]);
 return d}
 const mimoNo={},mimoHide=/pass|psk|key|secret|community|token|cookie|session/i;
 const mimoBody=r=>{let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){return null}return d&&typeof d==='object'?d:null};
@@ -657,12 +657,12 @@ throw Object.assign(new Error('الميموزا ما قبلت طلب الدخو�
 // one request a second: whichever of the two files gave the signal
 const read=async S=>{let j=null,live=null;if(!S.dash)j=mimoBody(await step('status',()=>mimoStatus(base,S.ck)));
 if(!j||mimoParse(j).signal===undefined)try{live=mimoBody(await step('dashboard',()=>mimoDash(base,S.ck)))?.realtime||null}catch(e){if(S.dash)throw e}
-if(live&&mimoParse(live).signal!==undefined)S.dash=true;return{j,live,inside:!!live||!!j&&j.role!==0}};
+if(live&&Object.keys(mimoParse(live)).length)S.dash=true;return{j,live,inside:!!live||!!j&&j.role!==0}};
 let S=mimo[a.h],x=S&&await read(S);
 if(!x||!x.inside){S=await signIn();x=await read(S)}
 const d={...mimoParse(x.j||{}),...mimoParse(x.live||{})};
-if(d.signal===undefined){const got=x.live||x.j;log.push('reply: '+(got?flat(got).filter(f=>!mimoHide.test(f[0])).map(f=>f[0]+'='+String(f[1]).slice(0,30)).join(' ; ').slice(0,900):'not JSON'));
-throw Object.assign(new Error('دخلت على '+S.model+' بس ما عرفت أقرا الإشارة. دوس «فحص الميموزا» ودز الملف.'),{shown:true,model:S.model})}
+if(!Object.keys(d).length){const got=x.live||x.j;log.push('reply: '+(got?flat(got).filter(f=>!mimoHide.test(f[0])).map(f=>f[0]+'='+String(f[1]).slice(0,30)).join(' ; ').slice(0,900):'not JSON'));
+throw Object.assign(new Error('دخلت على '+S.model+' بس ما عرفت أقرا بياناته. دوس «فحص الميموزا» ودز الملف.'),{shown:true,model:S.model})}
 return{...d,model:S.model}}
 async function mimosaCheck(id){const t=D.towers.find(t=>t.id===id),a=t&&devAddr(t.ip);if(!a||!window.Capacitor?.Plugins?.CapacitorHttp)return note('الفحص يشتغل من تطبيق APK فقط.');
 note('جاري فحص الجهاز... لا تسد التطبيق');const base='http://'+a.h+'/',head=[],parts=[];let size=0;
@@ -672,8 +672,8 @@ const files=[],add=(f,from)=>{try{const u=new URL(f,from);if(u.origin===new URL(
 for(const m of html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))add(m[1],base);
 for(const m of html.matchAll(/(?:location(?:\.href)?\s*=|url=)\s*["']?([^"'>;\s]+)/gi)){const page=await get_(new URL(m[1],base).href);parts.push('--- page '+m[1]+'\n'+page.slice(0,4000));for(const s of page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))add(s[1],new URL(m[1],base).href)}
 // the page's own code for the status screen, so a reply that is not understood can be matched
-const KEYS=[['page.dashboard=',0,4000,1],['page.status=',0,2500,1],['dataDaemon=',0,2500,1],['status.dashboard',200,500,3],['"status","dashboard"',600,900,2],['rxPower',200,300,4],['login.php',300,300,1]];
-for(const u of files){const js=await get_(u);for(const [k,before,after,max] of KEYS){let i=js.indexOf(k),n=0;for(;i>=0&&n<max&&size<50000;n++,i=js.indexOf(k,i+after)){const part='--- '+u.slice(base.length-1)+' '+k+' @'+i+'\n'+js.slice(Math.max(0,i-before),i+after);parts.push(part);size+=part.length}}}
+const KEYS=[['page.dashboard=',0,30000,1],['meter_strength',900,900,4],['chan_info',700,900,4],['.throughput',600,900,5],['Chains',200,300,3]];
+for(const u of files){const js=await get_(u);for(const [k,before,after,max] of KEYS){let i=js.indexOf(k),n=0;for(;i>=0&&n<max&&size<90000;n++,i=js.indexOf(k,i+after)){const part='--- '+u.slice(base.length-1)+' '+k+' @'+i+'\n'+js.slice(Math.max(0,i-before),i+after);parts.push(part);size+=part.length}}}
 // one sign-in, the way the app does it, then the status reply. The password and anything secret are left out.
 const t_=devCreds()[id]||{},pw=t_.p||'',hide=v=>{let x=String(v??'');if(pw)for(const w of [pw,encodeURIComponent(pw)])x=x.split(w).join('***');return x.replace(/("[^"]*(?:token|session|cookie|key|psk|pass|secret|community)[^"]*"\s*:\s*)"[^"]*"/gi,'$1"***"')};
 if(!pw)parts.push('--- sign in: no password saved for this device');
@@ -683,7 +683,7 @@ if(x.ok){const r=await mimoStatus(b0,x.ck),j=mimoBody(r);parts.push('--- status.
 const q=await mimoDash(b0,x.ck),w=mimoBody(q),rows=(o,re)=>flat(o||{}).filter(f=>!mimoHide.test(f[0])&&(!re||re.test(f[0]))).map(f=>f[0]+'='+String(f[1]).slice(0,40)).join('\n');
 parts.push('--- cgi/dashboard.php: '+q.status+(w?'':' '+hide(q.data).slice(0,300))+'\n'+hide(rows(w?.realtime)).slice(0,12000)+'\n--- config\n'+hide(rows(w?.config,/freq|channel|width|mode|name|power|gain|link|ssid/i)).slice(0,3000))}}
 catch(e){parts.push('--- sign in failed: '+hide(why(e)))}
-const text=verText()+' mimosa check 4\n'+head.join('\n')+'\n\n'+parts.join('\n');
+const text=verText()+' mimosa check 5\n'+head.join('\n')+'\n\n'+parts.join('\n');
 note('خلص الفحص. شارك الملف وياي.');await give('netpro-mimosa-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
 async function probe(a,log){let answered=false;for(const sc of schemes(a,'https')){try{const r=await http('get',{url:sc+'://'+a.h+'/',responseType:'text',disableRedirects:true});answered=true;
 log.push([sc+' /:',r.status,hdr(r,'server'),hdr(r,'location'),String(r.data).match(/<title>\s*([^<]{0,60})/i)?.[1]].filter(Boolean).join(' | ').slice(0,160))}catch(e){log.push(sc+' /: '+why(e))}}return answered}
@@ -701,7 +701,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.31';let apkNo='';
+const VER='1.32';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
