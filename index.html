@@ -167,7 +167,7 @@ button,.item,.act{transition:transform .08s,opacity .08s}button:active,.item:act
 main{padding-bottom:6rem!important}
 #nav button svg{width:2.9rem;height:1.7rem;padding:.15rem .8rem;box-sizing:border-box;border-radius:99px}#nav button.on svg{background:#a5c9f52e}
 .card>b{display:block;margin-bottom:.35rem}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.stats>*{margin:0;min-width:0}.stats .big{font-size:1.35rem}
+.profit{margin:0 0 .6rem}.profit>.big{font-size:2rem;margin-bottom:.3rem}.profit .line{display:flex;justify-content:space-between;gap:.6rem;padding:.3rem 0;border-top:1px solid var(--line);font-size:.9rem}.profit .line span{color:var(--mute)}.profit>small:last-child{display:block;margin-top:.4rem}.stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.stats>*{margin:0;min-width:0}.stats .big{font-size:1.35rem}
 .bhero{min-height:8.2rem;padding:.8rem 1rem}.bhero .bh>b{font-size:1.25rem;letter-spacing:0}.bhero .bh.end_{margin-top:.6rem}.bhero .bh.end_ bdi{font-size:.95rem}.bhero .big{font-size:1.45rem}
 .dpage .hero.sub .brand{font-size:.75rem;letter-spacing:0;line-height:1.5;top:.6rem;left:.8rem;padding:.1rem .65rem;border-radius:99px;background:#ffffff2b;font-style:normal}
 </style>
@@ -202,11 +202,16 @@ let ses=get('ses',null),base=get('base',{towers:[],subs:[],log:[]}),chain=Promis
 // without the saved data, an old "base" would read as "everything was deleted"
 try{if(localStorage.getItem('data')===null)base={boards:[],towers:[],subs:[],log:[]}}catch(e){}
 // ids are unique across phones and accounts
+// the panel's price is stored once the database has the column; until then it stays on the phone
+let hasCost=false;
+function costOn(){if(hasCost)return;hasCost=true;COLS.log.push('cost');for(const r of base.log||[])r.cost??=null}
+if(get('hascost',false))costOn();
+async function findCost(){if(hasCost)return;try{await api('log?select=cost&limit=1');costOn();put('hascost',true)}catch(e){}}
 let lastId=0;const uid=()=>lastId=Math.max(lastId+1,Date.now()*1000+Math.floor(Math.random()*1000));
 const tfetch=(url,o={},ms=30000)=>fetch(url,{...o,signal:AbortSignal.timeout?.(ms)});
 const row=(t,x)=>Object.fromEntries(COLS[t].map(c=>{const v=c==='username'&&t==='subs'?x.user:x[c];return[c,v===''||v===undefined?null:v]}));
-const back=(t,r)=>{const x={...r};delete x.user_id;if(t==='subs'){x.user=x.username||'';x.phone=x.phone||'';x.exp=x.exp||'';x.deleted=!!x.deleted;x.price=Number(x.price);x.open=Number(x.open)}if(t==='boards')x.balance=Number(x.balance);if(t==='log')x.amt=Number(x.amt);return x};
-let noteT;function note(m){$('msg').textContent=m;$('msg').className=m.startsWith('جاري')?'load':/^(ما |تعذر|EarthLink ما|الساس رفض|انتهى اشتراكك)|غلط|رفضت|غير متطابقت/.test(m)?'neg':'';clearTimeout(noteT);if(m&&!m.startsWith('جاري'))noteT=setTimeout(()=>{$('msg').textContent=''},4000)}
+const back=(t,r)=>{const x={...r};delete x.user_id;if(t==='subs'){x.user=x.username||'';x.phone=x.phone||'';x.exp=x.exp||'';x.deleted=!!x.deleted;x.price=Number(x.price);x.open=Number(x.open)}if(t==='boards')x.balance=Number(x.balance);if(t==='log'){x.amt=Number(x.amt);if(x.cost!=null)x.cost=Number(x.cost)}return x};
+let noteT;function note(m){$('msg').textContent=m;$('msg').className=m.startsWith('جاري')?'load':/^(ما |تعذر|EarthLink ما|الساس رفض|انتهى اشتراكك|لا يوجد)|غلط|رفضت|غير متطابقت/.test(m)?'neg':'';clearTimeout(noteT);if(m&&!m.startsWith('جاري'))noteT=setTimeout(()=>{$('msg').textContent=''},$('msg').className==='neg'?9000:4000)}
 async function auth(type,body){const r=await tfetch(URL_+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
 if(!r.ok){const j=await r.json().catch(()=>({})),e=new Error('auth');e.status=r.status;e.code=j.error_code;throw e}session(await r.json())}
 // the session can end (password changed, long absence): ask to sign in again and keep what is on the phone
@@ -227,10 +232,11 @@ let stale=false,working=0,sasAt=0;
 const inUse=()=>working||adding||edit||(tab==='s'&&open&&(panel||act));
 async function pull(){const n={};for(const t of TB){n[t]=[];for(let o=0;;o+=1000){const p=await(await api(t+'?select=*&order=id&limit=1000&offset='+o)).json();n[t].push(...p.map(r=>back(t,r)));if(p.length<1000)break}}
 if(inUse()||dirty()){stale=true;return false}stale=false;
+if(!hasCost){const kept=new Map((D.log||[]).map(l=>[l.id,l.cost]));for(const l of n.log)if(kept.get(l.id)!=null)l.cost=kept.get(l.id)}
 const sig_=d=>JSON.stringify(TB.map(t=>(d[t]||[]).map(x=>row(t,x)).sort((a,b)=>a.id-b.id))),changed=sig_(n)!==sig_(D);
 D=n;for(const t of TB)base[t]=D[t].map(x=>row(t,x));put('base',base);put('data',D);return changed}
 function redraw(){if(tab==='m'&&['set','notify','imp','admin'].includes(page))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return list();form();draw()}
-function sync(load,quiet){chain=chain.then(async()=>{try{await push();if(load&&await pull())redraw()}
+function sync(load,quiet){chain=chain.then(async()=>{try{await findCost();await push();if(load&&await pull())redraw()}
 catch(e){if(load)stale=true;if(!ses)return;if(!quiet&&dirty())note('ما انحفظ بالسيرفر. تأكد من النت، والتغييرات باقية بالجهاز. '+String(e.message).slice(0,120))}});return chain}
 function refresh(){if(!ses)return Promise.resolve();checkPlan();return sync(true,true).then(()=>{if(!window.Capacitor||stale||Date.now()-sasAt<3e5)return;sasAt=Date.now();D.boards.forEach(b=>{if(creds()[b.id])sasSync(b.id,true)})})}
 window.addEventListener('online',refresh);
@@ -597,7 +603,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.0';let apkNo='';
+const VER='1.1';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -668,24 +674,26 @@ async function confirmAct(){if(act?.el)return elConfirm();if(!paidOk)return note
 if(a?.type==='activate'&&!(amt(sale)>0))return $('price').focus();if(!a||a.busy||!call)return;if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
 a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
 const tid=crypto.randomUUID(),price=a.type==='activate'?amt(sale):x.price;
-try{const r=await call(a.type==='activate'?'user/activate':'user/extend',a.type==='activate'
+try{try{const r=await call(a.type==='activate'?'user/activate':'user/extend',a.type==='activate'
 ?{method:'credit',pin:'',user_id:a.u.id,money_collected:paid?1:0,comments:cm||null,user_price:price,issue_invoice:0,transaction_id:tid,activation_units:1}
 :{user_id:a.u.id,profile_id:Number(ext),method:'credit',transaction_id:tid});
-if(r.status!==200&&r.status!=='success')throw Object.assign(new Error(r.message==='rsp_insufficient_balance'?'لا يوجد رصيد في اللوحة':r.message||JSON.stringify(r).slice(0,150)),{refused:true});
-if(a.type==='activate'){const p=price,i=uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()})}
+if(r.status!==200&&r.status!=='success')throw Object.assign(new Error(r.message==='rsp_insufficient_balance'?'لا يوجد رصيد في اللوحة':r.message||JSON.stringify(r).slice(0,150)),{refused:true})}
+catch(e){if(e.refused)throw e;// no clear reply: a new expiry date on the panel means it did happen
+const now=await sasUser(call,x).catch(()=>null);if(!now?.expiration||String(now.expiration)===String(a.u.expiration))throw e}
+if(a.type==='activate'){const p=price,i=uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,cost:known(a.info.unit_price),date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()})}
 let msg='تم بنجاح.';try{const u=await sasUser(call,x);x.expt=String(u.expiration||'');x.exp=x.expt.slice(0,10);msg+=' تاريخ الانتهاء الجديد: '+u.expiration}catch(e){msg+=' زامن حتى يتحدث التاريخ.'}
 act=null;panel=prn?'print':'';save();draw();note(msg)}
-catch(e){act=null;list();note(e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.')}finally{working--}scrollTo(0,0)}
+catch(e){act=null;renewErr=e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.';list();note(renewErr)}finally{working--}scrollTo(0,0)}
 // one renewal form for every panel: selling price typed by the owner, then what the panel charges
 function renewForm(cost,bal,extra,busy){const after=cost===null||bal===null?null:bal-cost,low=after!==null&&after<0,money=v=>v===null?'--':num(v)+' د.ع',row=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
 return `<label class="sale">سعر الاشتراك<span><input id="price" type="text" inputmode="numeric" dir="ltr" placeholder="0,000" autocomplete="off"><em>د.ع</em></span></label>
-<div class="box">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}</div>
+<div class="box">${row('تكلفة الاشتراك',money(cost))}${row('رصيد اللوحة الحالي',money(bal))}${row('رصيد اللوحة بعد التجديد',money(after))}${cost===null?'':row('ربحك من هذا التجديد',`<span id="gain" data-cost="${cost}">--</span>`)}</div>
 ${extra}<textarea id="cm" rows="2" placeholder="ملاحظة" aria-label="ملاحظة"></textarea>
 <div class="two tog"><label><input type="checkbox" id="paid"><span>✓ واصل</span></label><label><input type="checkbox" id="prn"><span>${ic('print')} طباعة</span></label></div>
 <button class="act on" data-a="doact" ${busy||low?'disabled':''}>${low?'الرصيد ما يكفي':'تجديد'}</button>`}
 // thousands separators while typing the price, like 35,000
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='dn')mform.n=t.value;if(!t.classList.contains('mamt'))return;mform.v=t.value;const x=D.subs.find(s=>s.id===open);if(x)$('msum').innerHTML=moneySum(x,thou(t.value))});
-document.addEventListener('input',e=>{if(e.target.id!=='price')return;const n=dig(e.target.value).replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('en'):''});
+document.addEventListener('input',e=>{if(e.target.id!=='price')return;const n=dig(e.target.value).replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('en'):'';const g=$('gain');if(g){const v=n?Number(n)-g.dataset.cost:null;g.innerHTML=v===null?'--':num(v)+' د.ع';g.className=v<0?'neg':v>0?'ok':''}});
 function renewBox(x){const b=D.boards.find(b=>b.id==x.board),ext=panel==='ext',kind=ext?'extend':'activate';
 const manual=ext?'':`<button class="act" data-a="renew" data-k="${x.id}">${armed==='renew'+x.id?'اضغط مرة ثانية للتأكيد':'تسجيل تجديد يدوي على الدين (بدون اللوحة)'}</button>`;
 if(!b||!x.user)return '<p>المشترك يحتاج لوحة ويوزر.</p>'+manual;
@@ -850,7 +858,7 @@ if(!ok){working--;n.busy=false;if(nu===n){$('ngo').disabled=false;$('ngo').textC
 const find=()=>D.subs.find(x=>x.board==bid&&String(x.user).toLowerCase()===user.toLowerCase());
 try{await elSync(bid,true)}finally{working--}
 let x=find();if(!x){x={id:uid(),name,user,phone,price:0,open:0,tower:'',notes:'',exp:'',expt:'',manager:'',plan:p.name,board:bid};D.subs.push(x)}
-x.price=sale;x.name=name;x.phone||=phone;x.tower=Number(sector)||x.tower||'';const i=uid();uid();D.log.push({id:i,type:'renew',sub:x.id,amt:sale,date:day(),note:'مشترك جديد'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:sale,date:day()});
+x.price=sale;x.name=name;x.phone||=phone;x.tower=Number(sector)||x.tower||'';const i=uid();uid();D.log.push({id:i,type:'renew',sub:x.id,amt:sale,cost:known(p.cost),date:day(),note:'مشترك جديد'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:sale,date:day()});
 save();closeNew();adding=false;edit=null;addFrom=null;tab='s';page='';open=x.id;panel='';form();draw();scrollTo(0,0);note('انشأ المشترك '+user+' بلوحة EarthLink.')}
 const EL_HOST='https://rapi.earthlink.iq',EL_API=EL_HOST+'/api/reseller/',EL_APP='https://play.google.com/store/apps/details?id=com.earthlinktele.resellers';
 let elSeen=[];
@@ -907,7 +915,7 @@ else{try{const now=elRaw((await elCall(path,null,token)).value);ok=!!before&&!!n
 if(!ok){act=null;list();note('ما وصل رد مؤكد. لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.')}}}
 if(!ok){working--;return}
 elMark(x.id);act=null;
-if(pay){const i=uid();uid();if(cfg.keep)x.price=sale;D.log.push({id:i,type:'renew',sub:x.id,amt:sale,date:day(),note:cm||'تفعيل EarthLink'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:sale,date:day()});save()}
+if(pay){const i=uid();uid();if(cfg.keep)x.price=sale;D.log.push({id:i,type:'renew',sub:x.id,amt:sale,cost:known(a.cost),date:day(),note:cm||'تفعيل EarthLink'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:sale,date:day()});save()}
 const old=x.expt;try{await elSync(bid,true)}finally{working--}
 const y=D.subs.find(s=>s.id===x.id)||x;panel=prn?'print':'';save();draw();
 note((pay?'تم التفعيل.':'تم التمديد.')+(y.expt!==old?' تاريخ الانتهاء: '+y.exp:' سوّ «تحديث» للوحة حتى يتغير التاريخ.'))}
@@ -1117,6 +1125,15 @@ const ended=x=>!!x.exp&&remain(x)[0]==='منتهي';
 const total=()=>alive().reduce((t,x)=>t+Math.max(0,debt(x)),0);
 const sum=(type,n)=>D.log.filter(l=>l.type===type&&l.date.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
 const stat=(v,l)=>`<div class="card"><div class="big">${num(v)}</div><small>${l}</small></div>`;
+const known=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v);
+// profit = what subscribers are charged − what the panel charged − expenses; a renewal with no known cost is left out
+function gains(prefix){const r=D.log.filter(l=>l.type==='renew'&&l.date.startsWith(prefix)),k=r.filter(l=>known(l.cost)!==null);
+const sales=k.reduce((t,l)=>t+l.amt,0),cost=k.reduce((t,l)=>t+Number(l.cost),0),out=D.log.filter(l=>l.type==='out'&&l.date.startsWith(prefix)).reduce((t,l)=>t+l.amt,0);
+return{sales,cost,out,gain:sales-cost,net:sales-cost-out,count:k.length,unknown:r.length-k.length}}
+function profitCard(){const m=gains(day().slice(0,7)),d=new Date(day()+'T12:00');d.setDate(0);const before=gains(day(d).slice(0,7)),row=(l,v)=>`<div class="line"><span>${l}</span><b>${num(v)}</b></div>`;
+return `<div class="card profit"><small>ربح هذا الشهر (د.ع)</small><div class="big ${m.net<0?'neg':'ok'}">${num(m.net)}</div>
+${row('أسعار التفعيلات ('+m.count+')',m.sales)}${row('تكلفة اللوحة',-m.cost)}${row('المصروفات',-m.out)}${row('ربح تفعيلات اليوم',gains(day()).gain)}${row('ربح الشهر الفات',before.net)}
+<small>يتحسب من التفعيلات الي تصير من داخل البرنامج.${m.unknown?' هذا الشهر '+m.unknown+' تجديد بدون تكلفة معروفة، وما محسوب.':''} لا تسجل تعبئة رصيد اللوحة كمصروف.</small></div>`}
 function list(){
 let h='';
 const cur=tab==='s'&&D.subs.find(x=>x.id===open);if(cur){$('list').innerHTML=detail(cur);return}
@@ -1124,13 +1141,13 @@ const cd=tab==='t'&&D.towers.find(t=>t.id===dev);if(cd){$('list').innerHTML=devV
 if(tab==='s')scanSig();
 if(tab==='s')h=listed().filter(x=>found(x,q)&&(flt==='all'?!(cfg.hide&&ended(x)):flt==='due'?isDue(x):ended(x))).sort(CMP[sortBy]||CMP.end).map(card).join('')||(alive().length?'<p>ماكو مشتركين هنا.</p>':`<div class="first"><b>أهلاً بيك بنت برو</b><p>ابدأ بوحدة من هاي، وكلشي تضيفه ينحفظ بحسابك.</p><button class="act on" data-a="first" data-k="boards">أضف لوحتك (SAS / EarthLink)</button><button class="act" data-a="first" data-k="sub">أضف مشترك</button><button class="act" data-a="first" data-k="imp">استيراد من Excel</button></div>`);
 if(tab==='t')h=D.towers.filter(t=>(t.kind||'Sector')===kind&&(!tw||t.name===tw)).map(devCard).join('')||'<p>ماكو أجهزة بهذا القسم.</p>';
-if(tab==='i')h='<h1>الإحصائيات</h1><div class="stats">'+stat(alive().length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+stat(sum('pay',10),'تسديدات اليوم')+stat(sum('pay',7),'تسديدات الشهر')+stat(sum('renew',7),'تجديدات الشهر (د.ع)')+stat(sum('out',7),'مصروفات الشهر')+stat(sum('pay',7)-sum('out',7),'صافي الشهر')+stat(alive().filter(G2.act[1]).reduce((t,x)=>t+x.price,0),'مبلغ الاشتراكات الفعالة')+'</div>';
+if(tab==='i')h='<h1>الإحصائيات</h1>'+profitCard()+'<div class="stats">'+stat(alive().length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+stat(sum('pay',10),'تسديدات اليوم')+stat(sum('pay',7),'تسديدات الشهر')+stat(sum('renew',7),'تجديدات الشهر (د.ع)')+stat(sum('out',7),'مصروفات الشهر')+stat(sum('pay',7)-sum('out',7),'الواصل ناقص المصروفات')+stat(alive().filter(G2.act[1]).reduce((t,x)=>t+x.price,0),'مبلغ الاشتراكات الفعالة')+'</div>';
 if(tab==='m'&&page==='boards'){$('list').innerHTML=boardsView();return}
 if(tab==='m'&&page==='plan'){$('list').innerHTML=myPlanView();return}
 if(tab==='m'&&page==='admin'&&PL?.admin){$('list').innerHTML=adminView();if($('idc')){$('im').oninput=()=>priceCalc('m');$('idc').oninput=()=>priceCalc('d');$('iy').oninput=()=>priceCalc('y')}if($('aq'))$('aq').oninput=e=>{auQ=e.target.value;$('users').innerHTML=userCards()};return}
 if(tab==='m'&&PG[page]){$('list').innerHTML=PG[page]();return}
 if(tab==='m'&&page==='imp'){$('list').innerHTML=impView();return}
-if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}</small><div class="row">${del(l.id)}</div></div>`).join('')||'<p>ماكو عمليات بعد. من فوك تكدر تسجل مصروف.</p>':`<div class="card">${MENU.filter(m=>m[0]!=='admin'||PL?.admin).map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><p class="ver">الإصدار <bdi dir="ltr">${verText()}</bdi></p><div class="card">${mrow('backup','','تنزيل نسخة احتياطية','#4d5768')}${mrow('restore_file','','استرجاع نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
+if(tab==='m')h=page==='log'?[...D.log].reverse().map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${l.date} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}${l.type==='renew'&&known(l.cost)!==null?' | ربحك '+num(l.amt-l.cost):''}</small><div class="row">${del(l.id)}</div></div>`).join('')||'<p>ماكو عمليات بعد. من فوك تكدر تسجل مصروف.</p>':`<div class="card">${MENU.filter(m=>m[0]!=='admin'||PL?.admin).map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><p class="ver">الإصدار <bdi dir="ltr">${verText()}</bdi></p><div class="card">${mrow('backup','','تنزيل نسخة احتياطية','#4d5768')}${mrow('restore_file','','استرجاع نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
 $('list').innerHTML=h}
 // زر الرجوع مال الهاتف: نحفظ الصفحات الي مر بيها المستخدم
 let trail=[],here=null;
