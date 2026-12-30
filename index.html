@@ -85,7 +85,7 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 .big{font-size:1.6rem;font-weight:700}
 
 .btop{display:flex;gap:.7rem;align-items:center;margin-bottom:.7rem}.btop>*{height:3rem;border-radius:2rem}.btop [data-a=bback]{background:none;border:0;font-size:1.7rem;padding:0 .3rem;margin-inline-end:auto}.btop select{width:11rem;text-align:center}.btop [data-a=badd],.btop [data-a=binadd]{width:4rem;font-size:1.7rem;line-height:1}
-.mpage .mwho{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}.mpage .mwho>b{font-size:1.2rem}.mpage .mlab{display:block;margin:1.1rem 0 .4rem;color:var(--mute)}
+.dpage.mpage{overflow-y:auto}.mpage>*{flex:none}.mpage .hrow{margin:0;padding:.7rem 1rem}.hrow .line{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.1rem 0}.hrow small{color:var(--mute);line-height:1.6}.hrow button{flex:none;padding:.3rem .9rem;font-size:.85rem;margin:0}.hrow b.hpay{color:#7fd99a}.hrow b.hdebt{color:var(--neg)}.mpage .mwho{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}.mpage .mwho>b{font-size:1.2rem}.mpage .mlab{display:block;margin:1.1rem 0 .4rem;color:var(--mute)}
 .mbox{display:flex;align-items:baseline;justify-content:center;gap:.1rem;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:.6rem 1rem;margin-bottom:.4rem}.mbox:focus-within{border-color:#a6cbf5}.mbox input.mamt{width:6ch;min-width:0;background:none;border:0;outline:0;padding:0;margin:0;text-align:right;font-size:2.4rem;font-weight:700}.mbox span{font-size:2.4rem;font-weight:700;color:var(--mute)}
 .chipq{margin-top:.6rem;display:block}.msum{margin-top:1rem}.mpage .mgo{width:100%;margin-top:1.4rem;padding:1rem;font-size:1.1rem}.ehead{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}.ehead button{background:none;border:0;font-size:1.7rem;padding:0 .3rem}.ehead h2{margin:0;font-size:1.3rem}
 .bhero{position:relative}.bpop{position:absolute;top:3.6rem;left:1rem;z-index:3;display:grid;min-width:10.5rem;background:var(--card);border-radius:8px;box-shadow:0 8px 24px #000a;padding:.3rem 0}.bpop>*{display:flex;gap:.8rem;align-items:center;background:none;border:0;border-radius:0;padding:.7rem 1rem;text-align:right;text-decoration:none}.bpop a,.bhero .bpop a{color:var(--ink)}
@@ -152,7 +152,7 @@ body{--top:var(--sat)}body.app{--top:max(var(--sat),2.5rem)}body.app.off{--top:v
 .dpage{position:fixed;left:0;right:0;top:var(--top);bottom:var(--sab);max-width:36rem;margin:auto;z-index:1;background:var(--bg);display:flex;flex-direction:column;gap:.45rem;padding:.45rem 1rem .6rem}
 .dpage .stools{flex:none;margin:0}.dpage .stools .tbtn{width:3.1rem;height:3.1rem}.dpage .stools .back{width:2rem}
 .dpage .hero.sub{flex:none;min-height:clamp(8.4rem,20.5vh,11rem);margin:0;padding:clamp(.65rem,1.8vh,1.1rem) 1.15rem;gap:.3rem;border-radius:22px}.dpage .hero.sub small{font-size:.85rem;line-height:1.35;display:block}.dpage .hero.sub .big{font-size:clamp(1.25rem,3vh,1.6rem);line-height:1.45}.dpage .hero.sub .brand{font-size:2.5rem;font-weight:800;line-height:1.1;top:clamp(.65rem,1.8vh,1.1rem);left:1.15rem}.dpage .hero.sub .brand.el{font-size:1.25rem}.dpage .hero.sub>div:first-of-type{padding-left:6.5rem}
-.dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.45rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(2rem,4.8vh,2.55rem);align-items:center;min-height:1.5rem;padding:0;line-height:1.35;font-size:clamp(.82rem,2vh,1rem)}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
+.dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.45rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(2rem,4.8vh,2.55rem);align-items:center;min-height:1.5rem;padding:0;line-height:1.35;font-size:clamp(.76rem,1.75vh,.87rem)}.dpage .info_ .line b bdi{font-size:.95em}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
 .dpage .foot{position:static;flex:none;max-width:none;margin:auto 0 0;padding:0;background:none}.dpage .foot .act{height:clamp(2.6rem,5.6vh,3rem);margin:0 0 0}.dpage .foot .act+.act{margin-top:.4rem}
 @media print{.dpage{position:static}}
 *{-webkit-tap-highlight-color:transparent}
@@ -410,6 +410,10 @@ return `<div class="dpage mpage"><div class="ehead"><button data-a="close" aria-
 <div class="card msum" id="msum">${moneySum(x,v)}</div>
 ${pay?'':`<label class="mlab" for="dn">السبب</label><input id="dn" placeholder="كيبل، راوتر، اشتراك..." value="${esc(mform.n)}">`}
 <button class="act on mgo" ${pay?`data-a="pay" data-k="${x.id}"`:'data-a="adddebt"'}>${pay?'تأكيد التسديد':'إضافة الدين'}</button></div>`}
+function histPage(x,d){const L=D.log.filter(l=>l.sub===x.id).reverse();
+return `<div class="dpage mpage"><div class="ehead"><button data-a="close" aria-label="رجوع">→</button><h2>سجل العمليات</h2></div>
+<div class="card mwho"><b>${esc(x.name)}</b><span>${d<0?'له رصيد':'الديون'}: <b>${num(Math.abs(d))} د.ع</b></span></div>
+${L.map(l=>`<div class="card hrow"><div class="line"><b class="${l.type==='pay'?'hpay':l.type==='debt'?'hdebt':''}">${{renew:'تجديد',pay:'تسديد',debt:'دين'}[l.type]}</b><b>${num(l.amt)} د.ع</b></div><div class="line"><small>${esc(l.date)}${byName(l)}${l.note?'<br>'+esc(l.note):''}</small>${isSub()?'':del(l.id).replace('data-k','data-log="1" data-k')}</div></div>`).join('')||'<p class="mute">ماكو عمليات بعد.</p>'}</div>`}
 function subCred(x){const has=creds()[x.id],field=(i,l,c)=>`<div class="fl"><i>${ic(i)}</i><fieldset><legend>${l}</legend>${c}</fieldset></div>`;
 return field('person','يوزر اللوحة',`<input name="username" aria-label="يوزر اللوحة" dir="ltr" autocapitalize="off" autocomplete="off" value="${esc(has?.u||x.username)}" required>`)
 +field('keyl','باسورد اللوحة',`<input id="bpw" name="pw" type="password" aria-label="باسورد اللوحة" dir="ltr" autocomplete="new-password" placeholder="${has?'••••••':''}"><button type="button" id="beye" aria-label="إظهار الباسورد">${ic('eyeoff')}</button>`)}
@@ -431,9 +435,9 @@ const field=(id,l,type='number')=>`<input id="${id}" type="${type==='number'?'te
 const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك',ext:'تمديد الإشتراك',pack:'تغيير الباقة',onoff:'تعطيل / تشغيل',pass:'باسورد المشترك',user:'تغيير اليوزر'};
 let h='';
 if(panel==='debt'||panel==='pay')return moneyPage(x,d);
+if(panel==='hist')return histPage(x,d);
 if(panel==='bell')h=send('تذكير بالدين',fill(cfg.debt,x))+send('تذكير بالانتهاء',fill(cfg.end,x))+(p?'':'<p>أضف رقم هاتف حتى يظهر واتساب.</p>');
 if(panel==='note')h=`<textarea id="nt" rows="4" aria-label="ملاحظة" placeholder="اكتب ملاحظة">${esc(x.notes)}</textarea><button class="act on" data-a="savenote">حفظ الملاحظة</button>`;
-if(panel==='hist')h=D.log.filter(l=>l.sub===x.id).reverse().map(l=>`<div class="line"><span>${{renew:'تجديد',pay:'تسديد',debt:'دين'}[l.type]}: ${num(l.amt)}<small>${esc(l.date)} ${esc(l.note)}${byName(l)}</small></span>${isSub()?'':del(l.id).replace('data-k','data-log="1" data-k')}</div>`).join('')||'<p>ماكو عمليات بعد.</p>';
 const mi=(a,l,i,extra='')=>`<button class="mi ${extra}" data-a="${a[0]}" data-k="${a[1]??''}">${ic(i)}<span>${l}</span></button>`;
 if(panel==='more')h=(bd&&x.user?mi(['tool','pack'],'تغيير الباقة','plan')+mi(['tool','onoff'],'تعطيل / تشغيل','power')+mi(['tool','pass'],'باسورد المشترك','keyl')+mi(['tool','user'],'تغيير اليوزر','user'):'')+mi(['panel','print'],'طباعة','print')+mi(['panel','tg'],'حالة تيليجرام','tg')+mi(['extend'],'تمديد','ext')+mi(['panel','name'],'تعديل الاسم','user')+mi(['edit',x.id],'تعديل','pen')+(x.deleted?mi(['restore'],'استرجاع المشترك','renew'):bd&&x.user||isSub()?'':mi(['del',x.id],armed==='del'+x.id?'اضغط للتأكيد':'حذف','trash','neg'));
 if(panel==='plan')h=field('pl','نوع الباقة','text')+field('pr','سعر الإشتراك')+`<button class="act on" data-a="saveplan">حفظ</button><small>هذا سعرك إنت، وينحفظ بنت برو فقط. حتى تغير الباقة باللوحة اختار «تغيير الباقة».</small>`;
@@ -676,7 +680,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.24';let apkNo='';
+const VER='1.25';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1547,7 +1551,7 @@ D.log.push({id:uid(),type:'renew',sub:id,amt:x.price,date:day(),prev:x.exp,next:
 else if(tab==='s'&&!el.dataset.log){x.deleted=true;open=0;if(edit&&edit.id===id){edit=null;form()}}
 else if(tab==='t'){D.towers=D.towers.filter(t=>t.id!==id);const C=devCreds();delete C[id];put('devcred',C)}
 else{const l=D.log.find(l=>l.id===id),s=D.subs.find(s=>s.id===l.sub);if(l.type==='renew'&&s&&s.exp===l.next)s.exp=l.prev;D.log=D.log.filter(y=>y!==l)}
-armed='';panel='';save();draw()};
+armed='';if(!el.dataset.log)panel='';save();draw()};
 $('f').onsubmit=e=>{e.preventDefault();if(tab==='s'&&panelMode())return;const o=Object.fromEntries(new FormData(e.target));
 const pw=o.pw;delete o.pw;
 if(isSub()&&tab==='m'&&page==='boards'){const id=edit?.id,u=o.username?.trim(),p=pw||creds()[id]?.p;if(!id||!u||!p)return note('اكتب يوزر وباسورد اللوحة');setCred(id,{u,p});delete sas[id];elOk.delete(id);edit=null;form();draw();setTimeout(()=>sasSync(id));return}
