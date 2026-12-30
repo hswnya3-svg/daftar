@@ -609,7 +609,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب يوزر وباسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.9';let apkNo='';
+const VER='1.11';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -680,14 +680,14 @@ async function confirmAct(){if(act?.el)return elConfirm();if(!paidOk)return note
 if(a?.type==='activate'&&!(amt(sale)>0))return $('price').focus();if(!a||a.busy||!call)return;if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
 a.busy=true;working++;list();note('جاري التنفيذ... لا تسد التطبيق');
 const tid=crypto.randomUUID(),price=a.type==='activate'?amt(sale):x.price;
-try{try{const r=await call(a.type==='activate'?'user/activate':'user/extend',a.type==='activate'
+try{const had=a.type==='activate'?null:await sasBal(call);try{const r=await call(a.type==='activate'?'user/activate':'user/extend',a.type==='activate'
 ?{method:'credit',pin:'',user_id:a.u.id,money_collected:paid?1:0,comments:cm||null,user_price:price,issue_invoice:0,transaction_id:tid,activation_units:1}
 :{user_id:a.u.id,profile_id:Number(ext),method:'credit',transaction_id:tid});
 if(r.status!==200&&r.status!=='success')throw Object.assign(new Error(r.message==='rsp_insufficient_balance'?'لا يوجد رصيد في اللوحة':r.message||JSON.stringify(r).slice(0,150)),{refused:true})}
 catch(e){if(e.refused)throw e;// no clear reply: a new expiry date on the panel means it did happen
 const now=await sasUser(call,x).catch(()=>null);if(!now?.expiration||String(now.expiration)===String(a.u.expiration))throw e}
 if(a.type==='activate'){const p=price,i=uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,cost:known(a.info.unit_price),date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()})}
-let msg='تم بنجاح.';try{const u=await sasUser(call,x);x.expt=String(u.expiration||'');x.exp=x.expt.slice(0,10);msg+=' تاريخ الانتهاء الجديد: '+u.expiration}catch(e){msg+=' زامن حتى يتحدث التاريخ.'}
+let msg='تم بنجاح.';const left=had===null?null:await sasBal(call);if(left!==null&&had>left){D.log.push({id:uid(),type:'out',amt:had-left,date:day(),note:'تكلفة تمديد: '+x.name});msg+=' انخصم من رصيدك '+num(had-left)+' د.ع.'}try{const u=await sasUser(call,x);x.expt=String(u.expiration||'');x.exp=x.expt.slice(0,10);msg+=' تاريخ الانتهاء الجديد: '+u.expiration}catch(e){msg+=' زامن حتى يتحدث التاريخ.'}
 act=null;panel=prn?'print':'';save();draw();note(msg)}
 catch(e){act=null;renewErr=e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.';list();note(renewErr)}finally{working--}scrollTo(0,0)}
 // one renewal form for every panel: selling price typed by the owner, then what the panel charges
@@ -863,7 +863,7 @@ function sasRename(old,nv){return toolRun(async(call,x,a,mark)=>{const u=a.u,fin
 const other=await find(nv);if(other&&String(other.id)!==String(u.id))throw new Error('اليوزر '+nv+' مأخوذ، اختار غيره.');
 const no=m=>Object.assign(new Error('لا يمكن تعديل اليوزر بهاي اللوحة ('+String(m||'رد غير واضح').slice(0,80)+')'),{refused:true});
 let why=null;mark();try{const r=await call('user/rename/'+u.id,{new_username:nv});if(r?.status!==200&&r?.status!=='success'){if(r?.status!==undefined)throw no(r.message);why=new Error('رد غير واضح')}}
-catch(e){if(e.refused)throw e;if(e.status>=400&&e.status<500)throw no(e.message);why=e}
+catch(e){if(e.refused)throw e;if(e.status===403)throw Object.assign(new Error('لا يمكن تعديل اليوزر: اللوحة منعت حسابك (403). الأغلب ما عندك هاي الصلاحية، اطلبها من صاحب اللوحة.'),{refused:true});if(e.status>=400&&e.status<500)throw no(e.message);why=e}
 let now=null;try{now=await find(nv)}catch(e){}
 if(now&&String(now.id)===String(u.id)){x.user=now.username;return 'تغير اليوزر إلى '+now.username+' وتأكدت منه. غيره هسه براوتر المشترك.'}
 if(why)throw why;
@@ -1014,16 +1014,20 @@ await panelFiles(b,(name,js)=>{if(!/change_type|changeProfile|password_form/.tes
 if(spec.lists.length&&spec.idField)specs[b.id]=spec;return spec}
 // reads only the panel's public web files (no login) to learn how it adds / edits a subscriber
 const PROBE=['changeProfile','change_type','user_profile_change_form','password_form','user/password','user_ids','user/rename','confirm_password','"user/"',"'user/'",'`user/','"user"',"'user'",'user/activationData','list/profile','index/profile','index/manager','parent_id','enabled:','user/overview'];
+// how this panel pays for an extension (points or balance) is read from its own code too; these pieces come first
+const EXT=['user/extend','allowedExtensions','extensionData','extend_form','extendForm','reward_points_balance','"reward_points"',"'reward_points'"];
 async function probePanel(id){const H=window.Capacitor?.Plugins?.CapacitorHttp,b=D.boards.find(b=>b.id===id);if(!H)return note('الفحص يشتغل من تطبيق APK فقط.');if(!b)return;
 note('جاري فحص اللوحة... لا تسد التطبيق');
-try{const files=[],found=[];let size=0;
+try{const files=[],found=[],ext=[];let size=0,extSize=0;
 const r=await panelFiles(b,(name,js)=>{files.push(name+' '+js.length);if(!js)return false;
-let last=-1,count={};const hits=[];for(const k of PROBE)for(let i=js.indexOf(k);i>=0&&(count[k]=(count[k]||0)+1)<=6;i=js.indexOf(k,i+k.length))hits.push(i);
-for(const i of hits.sort((a,b)=>a-b)){if(i+100<last)continue;const part=js.slice(Math.max(0,i-500),i+1500);last=i+1500;found.push('--- '+name+' @'+i+'\n'+part);size+=part.length;if(size>=250000)return true}
-note('جاري فحص اللوحة... '+files.length+' ملف')});
+const scan=(keys,most,add)=>{let last=-1,count={};const hits=[];for(const k of keys)for(let i=js.indexOf(k);i>=0&&(count[k]=(count[k]||0)+1)<=most;i=js.indexOf(k,i+k.length))hits.push(i);
+for(const i of hits.sort((a,b)=>a-b)){if(i+100<last)continue;last=i+1500;if(!add('--- '+name+' @'+i+'\n'+js.slice(Math.max(0,i-700),i+1500)))return}};
+scan(EXT,12,part=>{ext.push(part);return(extSize+=part.length)<150000});
+scan(PROBE,6,part=>size<100000&&(found.push(part),size+=part.length,true));
+if(extSize>=150000)return true;note('جاري فحص اللوحة... '+files.length+' ملف')});
 if(!r)return note('ما وصلت لصفحة اللوحة. تأكد من الرابط والنت.');
-const text=verText()+' panel check\n'+r.origin+'\n'+r.page+'\nfiles:\n'+files.join('\n')+'\n\n'+(found.join('\n')||r.html.slice(0,3000));
-note('خلص الفحص ('+found.length+' مقطع). شارك الملف وياي.');await give('netpro-sas-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
+const text=verText()+' panel check\n'+r.origin+'\n'+r.page+'\nfiles:\n'+files.join('\n')+'\n\n'+([...ext,...found].join('\n')||r.html.slice(0,3000));
+note('خلص الفحص ('+(ext.length+found.length)+' مقطع). شارك الملف وياي.');await give('netpro-sas-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
 catch(e){note('ما تم الفحص: '+String(e.message||e).slice(0,140))}}
 const paintBoards=()=>{if(tab==='m'&&page==='boards'&&!adding&&!edit&&!bm)list()};
 async function elCall(path,form,token,json){const H=window.Capacitor.Plugins.CapacitorHttp,o={url:EL_API+path,headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(form?{'Content-Type':'application/x-www-form-urlencoded'}:json?{'Content-Type':'application/json'}:{})},connectTimeout:15000,readTimeout:40000};
@@ -1209,7 +1213,7 @@ return{sales,cost,out,gain:sales-cost,net:sales-cost-out,count:k.length,unknown:
 function profitCard(){const m=gains(day().slice(0,7)),d=new Date(day()+'T12:00');d.setDate(0);const before=gains(day(d).slice(0,7)),row=(l,v)=>`<div class="line"><span>${l}</span><b>${num(v)}</b></div>`;
 return `<div class="card profit"><small>ربح هذا الشهر (د.ع)</small><div class="big ${m.net<0?'neg':'ok'}">${num(m.net)}</div>
 ${row('أسعار التفعيلات ('+m.count+')',m.sales)}${row('تكلفة اللوحة',-m.cost)}${row('المصروفات',-m.out)}${row('ربح تفعيلات اليوم',gains(day()).gain)}${row('ربح الشهر الفات',before.net)}
-<small>يتحسب من التفعيلات الي تصير من داخل البرنامج.${m.unknown?' هذا الشهر '+m.unknown+' تجديد بدون تكلفة معروفة، وما محسوب.':''} لا تسجل تعبئة رصيد اللوحة كمصروف.</small></div>`}
+<small>يتحسب من التفعيلات الي تصير من داخل البرنامج.${m.unknown?' هذا الشهر '+m.unknown+' تجديد بدون تكلفة معروفة، وما محسوب.':''} تكلفة تمديد الساس تنضاف للمصروفات لحالها. لا تسجل تعبئة رصيد اللوحة كمصروف.</small></div>`}
 function list(){
 let h='';
 const cur=tab==='s'&&D.subs.find(x=>x.id===open);if(cur){$('list').innerHTML=detail(cur);return}
