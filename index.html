@@ -269,6 +269,7 @@ let draft=null,lonly=false,addFrom=null,newPick,pickEd;const packs={};
 const formBoard=()=>D.boards.find(b=>b.id==(edit?pickEd??edit.board:draft?.board));
 const panelMode=()=>{const b=adding&&!edit&&formBoard();return !!(b&&canNew(b)&&!lonly)};
 function keepDraft(){if(!draft||!$('abd'))return;const F=$('f').elements;for(const k of ['name','board','phone','user','plan','manager','tower','price','open','exp']){const e=F.namedItem(k);if(e)draft[k]=e.value}if($('nw'))draft.pw=$('nw').value}
+const locked=(x,b)=>!!(edit&&x.user&&b&&(isEL(b)||String(b.type).startsWith('SAS')));
 function subForm(x){
 if(!edit&&!draft){for(const k in packs)delete packs[k];draft={board:newPick??(newBoard()?.id||''),open:0};newPick=undefined;lonly=false}
 if(edit)draft=null;pickEd=undefined;
@@ -277,12 +278,13 @@ const fld=(k,id,l,extra='')=>`<label>${l}<input name="${k}" id="${id}" value="${
 const money=(k,id,l,extra='')=>fld(k,id,l,'inputmode="numeric" dir="ltr" '+extra);
 let h=fld('name','nn','اسم المشترك',on?(el?'placeholder="اسمين أو أكثر بالعربي"':''):'required')
 +`<label>اللوحة<select name="board" id="abd"><option value="">بدون</option>${(D.boards||[]).map(b=>`<option value="${b.id}" ${v('board')==b.id?'selected':''}>${esc(b.name)} - ${esc(b.type)}</option>`).join('')}</select></label>`
-+fld('phone','np','رقم الهاتف','type="tel" inputmode="numeric" dir="ltr"'+(on&&el?' placeholder="07"':''))+fld('user','nuser','اليوزر','dir="ltr" autocapitalize="none" spellcheck="false"')
++fld('phone','np','رقم الهاتف','type="tel" inputmode="numeric" dir="ltr"'+(on&&el?' placeholder="07"':''))+fld('user','nuser','اليوزر','dir="ltr" autocapitalize="none" spellcheck="false"'+(locked(x,b)?' readonly':''))
 +(on?`<label>باسورد المشترك<input id="nw" value="${esc(draft.pw??'')}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"></label>`:'')
 +`<label id="plw"></label>`+`<label id="mgw"></label>`
 +`<label>السكتر<select name="tower"><option value="">بدون</option>${D.towers.map(t=>`<option value="${t.id}" ${v('tower')==t.id?'selected':''}>${esc(t.name)} - ${esc(t.sector)}</option>`).join('')}</select></label>`
 +money('price','price','سعر الاشتراك (د.ع)',on?'':'required');
 if(!on)h+=money('open','open','دين سابق')+`<label>تاريخ الانتهاء<input name="exp" type="date" value="${esc(v('exp'))}"></label>`;
+if(locked(x,b))h+=`<small class="wide" id="ulock">اليوزر مربوط باللوحة. تغييره من ⋮ ثم «تغيير اليوزر». <button type="button" id="uunlock">تصحيحه بالبرنامج فقط</button></small>`;
 h+=`<small class="wide" id="nst"></small>`;
 if(on)h+=(el?`<div class="wide" id="nsum"></div><div class="wide two tog"><label><input type="checkbox" id="npaid"><span>✓ واصل</span></label></div>`:'')
 +`<button type="button" class="on" id="ngo" disabled>إضافة المشترك للوحة</button><button type="button" class="wide" id="lonly">موجود باللوحة أصلاً؟ احفظه بالبرنامج فقط</button>`;
@@ -335,7 +337,7 @@ return `<div class="seg" role="radiogroup" aria-label="نوع اللوحة">${se
 +field('link','الرابط',`<input name="url" aria-label="الرابط" dir="ltr" autocapitalize="off" value="${esc(g===1?'':x.url)}" ${g===1?'':'required'}>`).replace('class="fl"','class="fl" id="urlf"'+(g===1?' hidden':''))
 +field('person','يوزر اللوحة',`<input name="username" aria-label="يوزر اللوحة" dir="ltr" autocapitalize="off" autocomplete="off" value="${esc(x.username||has?.u)}">`)
 +field('keyl','باسورد اللوحة',`<input id="bpw" name="pw" type="password" aria-label="باسورد اللوحة" dir="ltr" autocomplete="new-password" placeholder="${has?'••••••':''}"><button type="button" id="beye" aria-label="إظهار الباسورد">${ic('eyeoff')}</button>`)}
-$('f').addEventListener('click',e=>{if(e.target.closest('#deye')){const i=$('dpw'),show=i.type==='password';i.type=show?'text':'password';e.target.closest('#deye').innerHTML=ic(show?'eye':'eyeoff');return}if(e.target.closest('#openpick'))return openPick();if(nu?.busy)return;if(e.target.closest('#lonly')){keepDraft();lonly=!lonly;return form()}if(e.target.closest('#nretry')){delete packs[formBoard().id];return panelParts()}if(e.target.closest('#ngo'))return isEL(formBoard())?createUser():createSasUser();const b=e.target.closest('#beye');if(!b)return;const i=$('bpw'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eye':'eyeoff')});
+$('f').addEventListener('click',e=>{if(e.target.closest('#uunlock')){const i=$('nuser');i.readOnly=false;i.focus();$('ulock').innerHTML='<span class="neg">هذا يغير بنت برو فقط، واللوحة تبقى مثل ما هي. اكتب نفس اليوزر الموجود باللوحة.</span>';return}if(e.target.closest('#deye')){const i=$('dpw'),show=i.type==='password';i.type=show?'text':'password';e.target.closest('#deye').innerHTML=ic(show?'eye':'eyeoff');return}if(e.target.closest('#openpick'))return openPick();if(nu?.busy)return;if(e.target.closest('#lonly')){keepDraft();lonly=!lonly;return form()}if(e.target.closest('#nretry')){delete packs[formBoard().id];return panelParts()}if(e.target.closest('#ngo'))return isEL(formBoard())?createUser():createSasUser();const b=e.target.closest('#beye');if(!b)return;const i=$('bpw'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eye':'eyeoff')});
 $('f').addEventListener('change',e=>{if(e.target.id==='abd'){if(edit){pickEd=e.target.value;return panelParts()}keepDraft();lonly=false;return form()}if(e.target.id==='na')return newSum();if(e.target.name!=='type'||!$('urlf'))return;const el=e.target.value==='إيرثلنك';$('urlf').hidden=$('openpick').hidden=el;$('urlf').querySelector('input').required=!el});
 function del(k){return `<button data-a="del" data-k="${k}">${armed==='del'+k?'تأكيد الحذف':'حذف'}</button>`}
 const alive=()=>D.subs.filter(x=>!x.deleted);
@@ -389,14 +391,14 @@ const ltr=v=>v?`<bdi dir="ltr">${esc(v)}</bdi>`:'';
 const tb=(k,l)=>`<button class="tbtn ${panel===k?'on':''}" data-a="panel" data-k="${k}" aria-label="${l}">${ic(k)}</button>`;
 const send=(l,m)=>(p?`<a class="act" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(m)}">${l} (واتساب)</a>`:'')+`<a class="act" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text=${encodeURIComponent(m)}">${l} (تيليجرام)</a>`;
 const field=(id,l,type='number')=>`<input id="${id}" type="${type==='number'?'text':type}" ${type==='number'?'inputmode="numeric"':''} placeholder="${l}" aria-label="${l}">`;
-const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك',ext:'تمديد الإشتراك',pack:'تغيير الباقة',onoff:'تعطيل / تشغيل',pass:'باسورد المشترك'};
+const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك',ext:'تمديد الإشتراك',pack:'تغيير الباقة',onoff:'تعطيل / تشغيل',pass:'باسورد المشترك',user:'تغيير اليوزر'};
 let h='';
 if(panel==='debt'||panel==='pay')return moneyPage(x,d);
 if(panel==='bell')h=send('تذكير بالدين',fill(cfg.debt,x))+send('تذكير بالانتهاء',fill(cfg.end,x))+(p?'':'<p>أضف رقم هاتف حتى يظهر واتساب.</p>');
 if(panel==='note')h=`<textarea id="nt" rows="4" aria-label="ملاحظة" placeholder="اكتب ملاحظة">${esc(x.notes)}</textarea><button class="act on" data-a="savenote">حفظ الملاحظة</button>`;
 if(panel==='hist')h=D.log.filter(l=>l.sub===x.id).reverse().map(l=>`<div class="line"><span>${{renew:'تجديد',pay:'تسديد',debt:'دين'}[l.type]}: ${num(l.amt)}<small>${l.date} ${esc(l.note)}</small></span>${del(l.id).replace('data-k','data-log="1" data-k')}</div>`).join('')||'<p>ماكو عمليات بعد.</p>';
 const mi=(a,l,i,extra='')=>`<button class="mi ${extra}" data-a="${a[0]}" data-k="${a[1]??''}">${ic(i)}<span>${l}</span></button>`;
-if(panel==='more')h=(bd&&x.user?mi(['tool','pack'],'تغيير الباقة','plan')+mi(['tool','onoff'],'تعطيل / تشغيل','power')+mi(['tool','pass'],'باسورد المشترك','keyl'):'')+mi(['panel','plan'],'سعر الإشتراك','debt')+mi(['panel','print'],'طباعة','print')+mi(['panel','tg'],'حالة تيليجرام','tg')+mi(['extend'],'تمديد','ext')+mi(['panel','name'],'تعديل الاسم','user')+mi(['edit',x.id],'تعديل','pen')+(x.deleted?mi(['restore'],'استرجاع المشترك','renew'):mi(['del',x.id],armed==='del'+x.id?'اضغط للتأكيد':'حذف','trash','neg'));
+if(panel==='more')h=(bd&&x.user?mi(['tool','pack'],'تغيير الباقة','plan')+mi(['tool','onoff'],'تعطيل / تشغيل','power')+mi(['tool','pass'],'باسورد المشترك','keyl')+mi(['tool','user'],'تغيير اليوزر','user'):'')+mi(['panel','plan'],'سعر الإشتراك','debt')+mi(['panel','print'],'طباعة','print')+mi(['panel','tg'],'حالة تيليجرام','tg')+mi(['extend'],'تمديد','ext')+mi(['panel','name'],'تعديل الاسم','user')+mi(['edit',x.id],'تعديل','pen')+(x.deleted?mi(['restore'],'استرجاع المشترك','renew'):mi(['del',x.id],armed==='del'+x.id?'اضغط للتأكيد':'حذف','trash','neg'));
 if(panel==='plan')h=field('pl','نوع الباقة','text')+field('pr','سعر الإشتراك')+`<button class="act on" data-a="saveplan">حفظ</button><small>هذا سعرك إنت، وينحفظ بنت برو فقط. حتى تغير الباقة باللوحة اختار «تغيير الباقة».</small>`;
 if(panel==='name')h=field('nm','اسم المشترك','text')+`<button class="act on" data-a="savename">حفظ الاسم</button>`;
 const bill=`${cfg.head}\nالمشترك: ${x.name}\nالتاريخ: ${day()}\nسعر الاشتراك: ${Number(x.price||0).toLocaleString('en')} د.ع\n${d<0?'رصيدك عندنا: ':'المتبقي بالذمة: '}${Math.abs(d).toLocaleString('en')} د.ع\nينتهي الاشتراك: ${x.exp||'--'}`;
@@ -606,7 +608,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.6';let apkNo='';
+const VER='1.8';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -709,7 +711,7 @@ if(ext)return `<div class="line"><span>الانتهاء الحالي</span><bdi 
 const n=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v);
 return renewForm(n(a.info.unit_price),n(a.info.manager_balance),'',a.busy)}
 // subscriber tools on the panel: package, disable/enable, password. Every change is sent once and then read back.
-let tool=null;const TOOLS=['pack','onoff','pass'];
+let tool=null;const TOOLS=['pack','onoff','pass','user'];
 const boolLike=v=>[true,'true','True',1].includes(v)?true:[false,'false','False',0].includes(v)?false:null;
 async function elAccounts(token){const v=(await elCall('accounts/all',null,token)).value,L=Array.isArray(v)?v:v?.itemsList||[];
 return L.map(a=>({id:a.accountIndex??a.AccountIndex??a.id,name:a.accountName??a.AccountName??a.name})).filter(a=>a.id!=null&&a.name)}
@@ -741,7 +743,7 @@ const accOf=(d,u)=>d.accountIndex??d.AccountIndex??d.userObject?.accountIndex??u
 const activeOf=(d,u)=>boolLike(d.userActiveManage??d.UserActiveManage)??!/suspend|disab|deactiv/i.test(d.accountStatus||u.accountStatus||'');
 async function elToolRead(x,kind){const token=await elLogin(x.board),u=await elUser(token,x.user),d=await elDetail(token,u);
 if(kind==='onoff')return{u,active:activeOf(d,u),status:d.accountStatus||u.accountStatus||''};
-if(kind==='pass')return{u};
+if(kind==='pass'||kind==='user')return{u};
 const list_=await elCosts(token,await elAccounts(token));if(!list_.length)throw new Error('اللوحة ما رجعت أي باقة.');
 const id=accOf(d,u),name=u.accountName||d.accountName||'';
 return{u,list:list_,cur:list_.findIndex(p=>id!=null?String(p.id)===String(id):p.name===name),bal:await elBal(token)}}
@@ -753,6 +755,7 @@ const sasBal=async call=>{try{const r=await call('auth'),v=Number((r.client||r).
 const sasOn=u=>!(u.enabled===0||u.enabled==='0'||u.enabled===false);
 async function sasToolRead(x,kind){const call=await ensure(x.board),u=await sasUser(call,x),b=D.boards.find(b=>b.id==x.board);
 if(kind==='onoff')return{u,active:sasOn(u)};
+if(kind==='user')return{u};
 if(kind==='pass'){let pw='';try{pw=String((await call('user/overview/'+u.id))?.data?.password??'')}catch(e){}return{u,pw,idField:(await sasSpec(b)).idField}}
 const list_=await sasPacks(call);if(!list_.length)throw new Error('اللوحة ما رجعت أي باقة.');
 const spec=await sasSpec(b);let expired=left(x)<0;try{const d=(await call('user/'+u.id))?.data;if(d?.status&&'expiration'in d.status)expired=d.status.expiration===false}catch(e){}
@@ -773,6 +776,7 @@ const money=v=>v===null||v===undefined?'--':num(v)+' د.ع';
 if(kind==='pack'){const can=t.el||a.types.length,rows=a.list.map((p,i)=>`<button class="opt ${i===a.cur?'cur':''} ${i===t.pick?'on':''}" data-a="pickpack" data-k="${i}" ${i===a.cur||!can?'disabled':''}><span>${esc(p.name)}${i===a.cur?' <small>الحالية</small>':''}</span>${t.el?`<b>${money(p.cost)}</b>`:''}</button>`).join('');
 const when=t.el?'':a.types.length?`<label class="when">وقت التغيير<select id="ctype">${a.types.map(v=>`<option value="${esc(v)}">${esc(typeName(v))}</option>`).join('')}</select></label>`:'<p class="neg">ما كدرت أقرا خيارات التغيير من لوحتك، فما أرسل شي. سوّ «فحص اللوحة» ودز الملف.</p>';
 return `<div class="line cost"><span>رصيد اللوحة</span><b>${money(a.bal)}</b></div><div class="opts">${rows}</div>${when}`+(can?`<button class="act on" id="dopack" data-a="dopack" ${t.pick<0?'disabled':''}>${t.pick<0?'اختر باقة':'تغيير إلى '+esc(a.list[t.pick].name)}</button>`:'')}
+if(kind==='user')return `<div class="line cost"><span>اليوزر الحالي باللوحة</span><b dir="ltr">${esc(t.el?a.u.userID:a.u.username)}</b></div><input id="rn" type="text" dir="ltr" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="اليوزر الجديد" aria-label="اليوزر الجديد"><button class="act on" data-a="dorename">تغيير اليوزر باللوحة</button><p class="neg">بعد التغيير لازم تغير اليوزر براوتر المشترك، وإلا ينقطع عنده النت.</p>${t.el?'<small>تغيير اليوزر بإيرثلنك تجريبي: جربه أول على مشترك تجريبي. البرنامج يقرا من اللوحة بعدها، وإذا ما تغير يبقي القديم.</small>':'<small>جربه أول مرة على مشترك تجريبي.</small>'}`;
 if(kind==='pass'&&!t.el)return `<div class="line cost"><span>الباسورد الحالي</span></div><p id="curpw" dir="ltr">${esc(a.pw||'ما رجعت اللوحة باسورد')}</p>`+(a.idField?`<input id="newpw" type="text" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد"><button class="act on" data-a="dopass">تغيير الباسورد</button>`:'<p class="neg">ما كدرت أقرا طريقة تغيير الباسورد من لوحتك. سوّ «فحص اللوحة» ودز الملف.</p>');
 if(kind==='onoff')return `<div class="box"><div class="line cost"><span>حالة المشترك باللوحة</span><b class="${a.active?'ok':'neg'}">${a.active?'فعال':'معطل'}</b></div></div><button class="act ${a.active?'red':'on'}" data-a="doonoff">${a.active?'تعطيل المشترك':'تشغيل المشترك'}</button>`;
 return `<input id="newpw" type="text" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد">
@@ -832,6 +836,37 @@ return now===pw?'تغير الباسورد وتأكدت منه.':'اللوحة �
 async function showPass(){const t=tool,x=D.subs.find(s=>s.id===t?.sub);if(!x||!t.data)return;const acc=document.querySelector('[name=pwk]:checked')?.value==='account';
 $('curpw').textContent='...';try{const token=await elLogin(x.board),u=t.data.u,r=await elCall(acc?'user/showaccountpassword':'user/showpassword',null,token,{userindex:u.userIndex,userid:u.userID});
 if($('curpw'))$('curpw').textContent=typeof r.value==='string'&&r.value?r.value:'ما رجعت اللوحة باسورد'}catch(e){if($('curpw'))$('curpw').textContent='';note('ما تمت القراءة: '+String(e.message||e).slice(0,120))}}
+// change the username on the panel itself, then read it back. The app keeps the old name unless the panel shows the new one.
+function renamePayload(d,idx,old,nv){const o=cleanObj(d),same=v=>typeof v==='string'&&v.trim().toLowerCase()===old.toLowerCase();let hit=0;
+o.userIndex=idx;const all=[o,...['userObject','UserObject','onlineSession','OnlineSession'].map(k=>o[k]).filter(v=>v&&typeof v==='object')];
+for(const x of all){if(x!==o)x.userIndex=idx;for(const k of Object.keys(x))if(/^user_?(id|name)$/i.test(k)&&same(x[k])){x[k]=nv;hit++}}
+return hit?o:null}
+const panelName=d=>String(d.userID??d.UserID??d.userObject?.userId??d.userObject?.userID??'').trim();
+function renameUser(){const t=tool;if(!t?.data)return;let nv=$('rn').value.trim();const old=String((t.el?t.data.u.userID:t.data.u.username)||'').trim(),suffix=old.match(/@[^@\s]+$/)?.[0]||'';
+if(nv&&!nv.includes('@'))nv+=suffix;
+if(!/^[A-Za-z0-9._-]+(@[A-Za-z0-9._-]+)?$/.test(nv))return note('اليوزر غلط. حروف إنكليزية وأرقام بدون فراغات.');
+if(suffix&&nv.slice(nv.indexOf('@')).toLowerCase()!==suffix.toLowerCase())return note('ما يصير تغير الي بعد @، لازم يبقى '+suffix);
+if(nv.toLowerCase()===old.toLowerCase())return note('اليوزر الجديد نفس القديم.');
+if(D.subs.some(y=>y.id!==t.sub&&String(y.user||'').toLowerCase()===nv.toLowerCase()))return note('اليوزر مستعمل عند مشترك ثاني بالبرنامج.');
+if(!t.el)return sasRename(old,nv);
+return toolRun(async(token,x,a,mark)=>{const u=a.u,d=await elDetail(token,u);
+if((await elCall('user/checkuseravailable',{UserID:nv},token)).value!==true)throw new Error('اليوزر '+nv+' مأخوذ، اختار غيره.');
+const body=renamePayload(d,u.userIndex,old,nv);if(!body)throw new Error('لا يمكن تعديل اليوزر: اللوحة ما رجعت حقل اليوزر.');
+let why=null;mark();try{accepted(await elCall('user/'+u.userIndex,null,token,body))}catch(e){if(e.refused)throw e;why=e}
+let now='';try{now=panelName(await elDetail(token,u))}catch(e){}
+if(now.toLowerCase()===nv.toLowerCase()){x.user=now;return 'تغير اليوزر إلى '+now+' وتأكدت منه. غيره هسه براوتر المشترك.'}
+if(why)throw why;
+return now.toLowerCase()===old.toLowerCase()?'EarthLink ما قبلت تغيير اليوزر، فلا يمكن تعديله. بقى القديم: '+old:'ما كدرت أتأكد من اليوزر باللوحة، فالبرنامج بقى على القديم. شوف اللوحة.'})}
+// SAS: the same request the panel's own "rename" button sends
+function sasRename(old,nv){return toolRun(async(call,x,a,mark)=>{const u=a.u,find=async name=>{try{return await sasUser(call,{user:name})}catch(e){if(e.message.startsWith('ما لك'))return null;throw e}};
+const other=await find(nv);if(other&&String(other.id)!==String(u.id))throw new Error('اليوزر '+nv+' مأخوذ، اختار غيره.');
+const no=m=>Object.assign(new Error('لا يمكن تعديل اليوزر بهاي اللوحة ('+String(m||'رد غير واضح').slice(0,80)+')'),{refused:true});
+let why=null;mark();try{const r=await call('user/rename/'+u.id,{new_username:nv});if(r?.status!==200&&r?.status!=='success'){if(r?.status!==undefined)throw no(r.message);why=new Error('رد غير واضح')}}
+catch(e){if(e.refused)throw e;if(e.status>=400&&e.status<500)throw no(e.message);why=e}
+let now=null;try{now=await find(nv)}catch(e){}
+if(now&&String(now.id)===String(u.id)){x.user=now.username;return 'تغير اليوزر إلى '+now.username+' وتأكدت منه. غيره هسه براوتر المشترك.'}
+if(why)throw why;
+return 'ما كدرت أتأكد من اليوزر باللوحة، فالبرنامج بقى على القديم. شوف اللوحة.'})}
 // a brand new paid subscriber on EarthLink
 let nu=null;
 const canNew=b=>creds()[b.id]?.p&&(isEL(b)||String(b.type).startsWith('SAS'));
@@ -1298,6 +1333,7 @@ if(a==='prep')return prepare(k);
 if(a==='doact')return confirmAct();
 if(a==='tool')return openTool(k);
 if(a==='pickpack'){tool.pick=Number(k);document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.dataset.k===k));const g=$('dopack');g.disabled=false;g.textContent='تغيير إلى '+tool.data.list[tool.pick].name;return}
+if(a==='dorename')return renameUser();
 if(a==='dopack')return changePack();if(a==='doonoff')return toggleUser();if(a==='dopass')return changePass();if(a==='showpw')return showPass();
 if(a==='newel'){bm=0;list();return openNew(Number(k))}
 if(a==='noact'){act=null;return list()}
