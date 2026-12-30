@@ -630,8 +630,11 @@ const flat=(o,k='',out=[])=>{if(o&&typeof o==='object')for(const [n,v] of Object
 function mimoParse(j){const L=flat(j).filter(([k])=>!/target|thresh|expect|ideal|remote|peer|max|min_/i.test(k)),nums=(re,ok)=>L.filter(([k,v])=>re.test(k.split('.').pop())&&v!==null&&v!==''&&!isNaN(v)&&ok(+v)).map(x=>+x[1]),dbm=v=>v<-10&&v>-100;
 const total=nums(/total_?rx_?power|rx_?power_?total/i,dbm),any=nums(/rx_?power|signal|rssi/i,dbm),d={};
 if(total.length||any.length)d.signal=Math.round(total[0]??Math.max(...any));
-else{const phy=L.find(([k])=>/(^|\.)get_phy$/.test(k));if(phy){const q=Object.fromEntries(String(phy[1]).split('&').map(x=>x.split('='))),ch=[0,1,2,3].map(i=>parseFloat(q['rssi_'+i])).filter(dbm);
-if(ch.length)d.signal=Math.round(10*Math.log10(ch.reduce((a,v)=>a+10**(v/10),0)))}}
+else{const phy=L.find(([k])=>/(^|\.)get_phy$/.test(k));if(phy){const q=Object.fromEntries(String(phy[1]).split('&').map(x=>x.split('='))),avg=parseFloat(q.rssi_average),ch=[0,1,2,3].map(i=>parseFloat(q['rssi_'+i])).filter(dbm);
+if(dbm(avg))d.signal=Math.round(avg);else if(ch.length)d.signal=Math.round(10*Math.log10(ch.reduce((a,v)=>a+10**(v/10),0)))}}
+// samples of "time:tx,rx;" in bytes a second, the radio's own throughput chart; the last one is the newest
+const tp=String(L.find(([k])=>/(^|\.)throughput$/.test(k))?.[1]??'').split(';').filter(Boolean).pop()?.match(/^\d+:([\d.]+),([\d.]+)$/);
+if(tp){const bits=v=>(v*8/1e6).toFixed(2)+' Mbps';d.tx=bits(+tp[1]);d.rx=bits(+tp[2])}
 const noise=nums(/noise/i,dbm)[0],snr=nums(/snr/i,v=>v>0&&v<90)[0],up=L.find(([k,v])=>/uptime/i.test(k)&&v),eth=spd(parseInt(L.find(([k])=>/(^|\.)ethernetSpeed$/.test(k))?.[1]));
 if(noise!==undefined)d.noise=Math.round(noise)+'dBm';if(eth)d.eth=eth;if(snr!==undefined)d.snr=Math.round(snr)+'dB';if(up)d.uptime=/^\d+$/.test(up[1])?upt(+up[1]):String(up[1]);
 return d}
@@ -703,7 +706,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.34';let apkNo='';
+const VER='1.35';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
