@@ -152,7 +152,7 @@ body{--top:var(--sat)}body.app{--top:max(var(--sat),2.5rem)}body.app.off{--top:v
 .dpage{position:fixed;left:0;right:0;top:var(--top);bottom:var(--sab);max-width:36rem;margin:auto;z-index:1;background:var(--bg);display:flex;flex-direction:column;gap:.45rem;padding:.45rem 1rem .6rem}
 .dpage .stools{flex:none;margin:0}.dpage .stools .tbtn{width:3.1rem;height:3.1rem}.dpage .stools .back{width:2rem}
 .dpage .hero.sub{flex:none;min-height:clamp(8.4rem,20.5vh,11rem);margin:0;padding:clamp(.65rem,1.8vh,1.1rem) 1.15rem;gap:.3rem;border-radius:22px}.dpage .hero.sub small{font-size:.85rem;line-height:1.35;display:block}.dpage .hero.sub .big{font-size:clamp(1.25rem,3vh,1.6rem);line-height:1.45}.dpage .hero.sub .brand{font-size:2.5rem;font-weight:800;line-height:1.1;top:clamp(.65rem,1.8vh,1.1rem);left:1.15rem}.dpage .hero.sub .brand.el{font-size:1.25rem}.dpage .hero.sub>div:first-of-type{padding-left:6.5rem}
-.dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.45rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(2rem,4.8vh,2.55rem);align-items:center;min-height:1.5rem;padding:0;line-height:1.35;font-size:clamp(.76rem,1.75vh,.87rem)}.dpage .info_ .line b bdi{font-size:.95em}.dpage .info_ a.cpe{color:var(--main);text-decoration:underline;unicode-bidi:isolate;padding:.35rem 0}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
+.dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.55rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(1.8rem,4.2vh,2.15rem);align-items:center;min-height:1.45rem;padding:0;line-height:1.35;font-size:clamp(.76rem,1.75vh,.87rem)}.dpage .info_ .line b bdi{font-size:.95em}.dpage .info_ a.cpe{color:var(--main);text-decoration:none;unicode-bidi:isolate;padding:.35rem 0}.tglink{white-space:pre-wrap;word-break:break-all;font-size:.8rem;text-align:left}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
 .dpage .foot{position:static;flex:none;max-width:none;margin:auto 0 0;padding:0;background:none}.dpage .foot .act{height:clamp(2.6rem,5.6vh,3rem);margin:0 0 0}.dpage .foot .act+.act{margin-top:.4rem}
 @media print{.dpage{position:static}}
 *{-webkit-tap-highlight-color:transparent}
@@ -424,7 +424,18 @@ function billImage(x){const W=384,pad=14,size=Math.round(Number(cfg.font)*1.6)||
 for(const raw of billText(x).split('\n')){let line='';for(const w of raw.split(' ')){const t=line?line+' '+w:w;if(line&&g.measureText(t).width>W-pad*2){lines.push(line);line=w}else line=t}lines.push(line)}
 c.width=W;c.height=Math.ceil(pad*2+lines.length*size*1.5);g.fillStyle='#fff';g.fillRect(0,0,W,c.height);g.fillStyle='#000';g.font=font;g.direction='rtl';g.textAlign='right';lines.forEach((l,i)=>g.fillText(l,W-pad,pad+size+i*size*1.5));
 return give('netpro-receipt-'+x.id+'.png',c.toDataURL('image/png').split(',')[1],'image/png')}
+// telegram: the server's bot writes to subscribers who opened their own link
+let tg=null,tgAt=0,tgL=null;
+const tgJoined=id=>!!tg?.joined?.includes(id);
+async function tgState(){tg||=get('tg',null);if(!ses||Date.now()-tgAt<15000)return;tgAt=Date.now();try{const r=await rpc('tg_state'),n={ready:!!r?.ready,bot:r?.bot||'',joined:r?.joined||[]};if(JSON.stringify(n)!==JSON.stringify(tg)){tg=n;put('tg',n);if(tab==='s'&&open&&!panel)list()}}catch(e){}}
+async function tgOpen(id){if(tgL?.id!==id)tgL={id};const t=tgL;t.err='';try{if(dirty())await sync();const r=await rpc('tg_link',{p_sub:id});Object.assign(t,r);tg={ready:!!r.ready,bot:r.bot||'',joined:(tg?.joined||[]).filter(i=>i!==id).concat(r.joined?[id]:[])};put('tg',tg)}catch(e){t.err=/tg_link|PGRST202|Could not find/.test(e.message)?'off':/not_allowed/.test(e.message)?'اشتراكك منتهي.':'ما كدرت أوصل للسيرفر. تأكد من النت وأعد المحاولة.'}if(tgL===t&&open===id&&panel==='tg')list()}
+async function tgSend(id,text){if(!text)return $('tgm')?.focus();try{await rpc('tg_send',{p_sub:id,p_text:text});if($('tgm'))$('tgm').value='';note('انرسلت للمشترك بالبوت')}catch(e){note(/not_joined/.test(e.message)?'ما انرسلت: المشترك مو منضم للبوت.':'ما انرسلت. تأكد من النت وأعد المحاولة.')}}
+const tgBox=(x,p,send)=>{const t=tgL?.id===x.id?tgL:null,off='<p>بوت تيليجرام بعده مو مفعل.</p>'+send('إرسال رسالة',`مرحبا ${x.name}`);if(!t)return'<p>…</p>';if(t.err)return t.err==='off'?off:`<p class="neg">${t.err}</p>`;if(!t.code)return'<p>…</p>';if(!t.ready)return off;
+if(t.joined)return`<p class="ok">● منضم</p><p>توصله إشعارات التسديد والديون والتجديد تلقائياً.</p><textarea id="tgm" rows="3" aria-label="رسالة للمشترك" placeholder="اكتب رسالة للمشترك"></textarea><button class="act on" data-a="tgsend">إرسال بالبوت</button>`+(isSub()?'':`<button class="act" data-a="tgunlink">${armed==='tgu'?'اضغط للتأكيد':'فك الربط'}</button>`);
+const link=`https://t.me/${t.bot}?start=${t.code}`,m=`مرحبا ${x.name}، حتى توصلك إشعارات اشتراكك على تيليجرام افتح الرابط ودوس Start:\n${link}`;
+return`<p>دز هذا الرابط للمشترك. يفتحه ويدوس Start وينربط تلقائياً.</p><pre class="tglink" dir="ltr">${esc(link)}</pre>`+(p?`<a class="act on" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(m)}">إرسال الرابط (واتساب)</a>`:'')+`<button class="act" data-a="tgcopy" data-k="${esc(link)}">نسخ الرابط</button>`};
 function detail(x){
+tgState();
 const d=debt(x),t=D.towers.find(t=>t.id==x.tower),bd=D.boards.find(b=>b.id==x.board),o=online(x),[ra,rb]=remain(x),gone=ra==='منتهي';
 const p=phone(x);
 const r=(l,v,a='')=>`<div class="line"${a}><span>${l}</span><b>${v||'--'}</b></div>`,cp=(v,w)=>v?` data-copy="${esc(v)}" data-what="${w}"`:'',ip=ips[x.board]?.get(String(x.user).toLowerCase());
@@ -436,7 +447,7 @@ const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حال
 let h='';
 if(panel==='debt'||panel==='pay')return moneyPage(x,d);
 if(panel==='hist')return histPage(x,d);
-if(panel==='bell')h=send('تذكير بالدين',fill(cfg.debt,x))+send('تذكير بالانتهاء',fill(cfg.end,x))+(p?'':'<p>أضف رقم هاتف حتى يظهر واتساب.</p>');
+if(panel==='bell')h=(tgJoined(x.id)?'<button class="act on" data-a="tgremind" data-k="debt">تذكير بالدين (بالبوت)</button><button class="act on" data-a="tgremind" data-k="end">تذكير بالانتهاء (بالبوت)</button>':'')+send('تذكير بالدين',fill(cfg.debt,x))+send('تذكير بالانتهاء',fill(cfg.end,x))+(p?'':'<p>أضف رقم هاتف حتى يظهر واتساب.</p>');
 if(panel==='note')h=`<textarea id="nt" rows="4" aria-label="ملاحظة" placeholder="اكتب ملاحظة">${esc(x.notes)}</textarea><button class="act on" data-a="savenote">حفظ الملاحظة</button>`;
 const mi=(a,l,i,extra='')=>`<button class="mi ${extra}" data-a="${a[0]}" data-k="${a[1]??''}">${ic(i)}<span>${l}</span></button>`;
 if(panel==='more')h=(bd&&x.user?mi(['tool','pack'],'تغيير الباقة','plan')+mi(['tool','onoff'],'تعطيل / تشغيل','power')+mi(['tool','pass'],'باسورد المشترك','keyl')+mi(['tool','user'],'تغيير اليوزر','user'):'')+mi(['panel','print'],'طباعة','print')+mi(['panel','tg'],'حالة تيليجرام','tg')+mi(['extend'],'تمديد','ext')+mi(['panel','name'],'تعديل الاسم','user')+mi(['edit',x.id],'تعديل','pen')+(x.deleted?mi(['restore'],'استرجاع المشترك','renew'):bd&&x.user||isSub()?'':mi(['del',x.id],armed==='del'+x.id?'اضغط للتأكيد':'حذف','trash','neg'));
@@ -444,14 +455,14 @@ if(panel==='plan')h=field('pl','نوع الباقة','text')+field('pr','سعر 
 if(panel==='name')h=field('nm','اسم المشترك','text')+`<button class="act on" data-a="savename">حفظ الاسم</button>`;
 const bill=billText(x);
 if(panel==='print')h=`<pre style="font-size:${Number(cfg.font)}px">${esc(bill)}</pre>`+(window.Capacitor?'<button class="act on" data-a="billimg">طباعة (صورة الوصل للطابعة)</button>':'<button class="act on" data-a="doprint">طباعة</button>')+send('إرسال الوصل',bill);
-if(panel==='tg')h='<p>المشترك غير منضم: ماكو بوت تيليجرام مربوط بعد.</p>'+send('إرسال رسالة',`مرحبا ${x.name}`);
+if(panel==='tg')h=tgBox(x,p,send);
 if(panel==='renew'||panel==='ext')h=renewBox(x);
 if(TOOLS.includes(panel))h=toolBox(x);
 const sheet_=panel?`<div class="shade" data-a="panel" data-k="${panel}"></div><div class="${['pay','renew','ext',...TOOLS].includes(panel)?'sheet'+(panel===shownPanel?'':' fresh'):'drop'}" role="dialog" aria-label="${TITLE[panel]}"><h3>${TITLE[panel]}</h3>${h}</div>`:'';
 shownPanel=panel;
 return `<div class="dpage"><div class="tools stools"><button class="tbtn back" data-a="close" aria-label="رجوع">${ic('back')}</button><span></span>${tb('debt','إضافة دين')}${tb('bell','تنبيه')}${tb('note','ملاحظة')}${tb('hist','السجل')}${tb('more','المزيد')}</div>
 <div class="hero sub ${gone?'gone':''}"><b class="brand ${bd&&isEL(bd)?'el':''}" dir="ltr">${!bd?'':isEL(bd)?'EarthLink':esc(String(bd.type||'').replace(/\s*\d+$/,''))}</b><div><small>الاسم</small><div class="big">${esc(x.name)}</div></div><div><small>${d<0?'رصيد له':'الديون'}</small><div class="big">${num(Math.abs(d))} د.ع</div></div></div>
-<div class="card info_">${r('الحالة',isOff(x)?'<span class="neg">● معطل</span>':o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الباقة',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام','<span class="dash">غير منضم</span>')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user),cp(x.user,'اليوزر'))}${r('رقم الهاتف الاول',ltr(tel(x.phone)),cp(tel(x.phone),'الرقم'))}${ip?r('IP',cpe(ip)?`<a class="cpe" href="${esc(cpe(ip))}" target="_blank" rel="noopener" dir="ltr">${esc(ip)}</a>`:ltr(ip)):''}${r('تاريخ انتهاء الإشتراك',x.exp&&`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
+<div class="card info_">${r('الحالة',isOff(x)?'<span class="neg">● معطل</span>':o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الباقة',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام',tgJoined(x.id)?'<span class="ok">● منضم</span>':'<span class="dash">غير منضم</span>',' data-a="panel" data-k="tg"')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user),cp(x.user,'اليوزر'))}${r('رقم الهاتف الاول',ltr(tel(x.phone)),cp(tel(x.phone),'الرقم'))}${ip?r('IP',cpe(ip)?`<a class="cpe" href="${esc(cpe(ip))}" target="_blank" rel="noopener" dir="ltr">${esc(ip)}</a>`:ltr(ip)):''}${r('تاريخ انتهاء الإشتراك',x.exp&&`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
 <div class="foot"><button class="act" data-a="panel" data-k="pay">${ic('card')} تسديد مبلغ</button><button class="act on" data-a="panel" data-k="renew">${ic('renew')} تجديد الإشتراك</button></div></div>${sheet_}`}
 let dev=0,dtab='dev',metric='Throughput',menu=false;
 const M=['Throughput','Signal','CPU','CCQ','Noise'];
@@ -681,7 +692,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.26';let apkNo='';
+const VER='1.27';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1550,7 +1561,11 @@ if(a==='mcheck')return mimosaCheck(Number(k)).catch(e=>note('ما تم الفح�
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
 if(a==='close'){if(goBack())return;open=0;armed='';edit=null;form();return draw()}
-if(a==='panel'){if(k==='more'&&panel!=='more'){warm(open,'extend');warm(open,'pack')}panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
+if(a==='tgsend')return tgSend(open,$('tgm').value.trim());
+if(a==='tgremind'){const x=D.subs.find(s=>s.id===open);panel='';list();return tgSend(open,fill(cfg[k],x))}
+if(a==='tgcopy')return clip(k).then(ok=>note(ok?'انتسخ الرابط':'ما انتسخ الرابط'));
+if(a==='tgunlink'){if(armed!=='tgu'){armed='tgu';return list()}armed='';const id=open;return rpc('tg_unlink',{p_sub:id}).then(()=>{note('انفك الربط');tgL=null;tgAt=0;list();return tgOpen(id)}).catch(()=>note('ما انفك الربط. تأكد من النت.'))}
+if(a==='panel'){if(k==='more'&&panel!=='more'){warm(open,'extend');warm(open,'pack')}panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='tg')tgOpen(open);if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
 if(a==='payall'){const x=D.subs.find(s=>s.id===open);mform.v=String(debt(x)/1000);return list()}
 if(a==='adddebt'){const v=thou($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:uid(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
 if(a==='savenote'){const x=D.subs.find(s=>s.id===open);x.notes=$('nt').value.trim();did('عدل ملاحظة '+x.name);panel='';save();return draw()}
@@ -1584,8 +1599,8 @@ if(edit){Object.assign(edit,o);edit=null}else{o.id||=uid();adding=false;if(tab==
 save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,uid:j.user?.id||ses?.uid,email:j.user?.email||ses?.email,name:j.user?.user_metadata?.name||ses?.name};put('ses',ses)}
 // what stays on the phone: a normal sign-out keeps settings and unconfirmed payments, another account gets none of it
-const PRIVATE=['pk','ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
-function wipe(all){[...PRIVATE,...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k))}
+const PRIVATE=['tg','pk','ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
+function wipe(all){tg=tgL=null;tgAt=0;[...PRIVATE,...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k))}
 const LEGAL='<b>سياسة الخصوصية</b><p>نحفظ حسابك وبيانات مشتركيك في قاعدة بيانات سحابية، وكل حساب يشوف بياناته فقط. كلمات سر اللوحات والأجهزة تنحفظ بجهازك فقط. ما نبيع بياناتك. تكدر تحذف حسابك وكل بياناتك من الإعدادات بأي وقت، وتبقى بالنسخ الاحتياطية المشفرة لحد 30 يوم، ونحتفظ ببصمة للإيميل حتى ما تتكرر الفترة التجريبية.</p><b>شروط الخدمة</b><p>أنت مسؤول عن صحة بياناتك، وعن عمليات التفعيل من رصيد لوحتك، وعن موافقة مشتركيك على مراسلتهم.</p>';
 let view='in',sentKind='signup',recovery='';
 const back_=()=>'?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,''));
