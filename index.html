@@ -172,6 +172,7 @@ main{padding-bottom:6rem!important}
 .bhero{min-height:8.2rem;padding:.8rem 1rem}.bhero .bh>b{font-size:1.25rem;letter-spacing:0}.bhero .bh.end_{margin-top:.6rem}.bhero .bh.end_ bdi{font-size:.95rem}.bhero .big{font-size:1.45rem}
 .dpage .hero.sub .brand{font-size:.75rem;letter-spacing:0;line-height:1.5;top:.6rem;left:.8rem;padding:.1rem .65rem;border-radius:99px;background:#ffffff2b;font-style:normal}
 .line span.ok{color:#7fd99a}.line span.neg{color:var(--neg)}
+.dhead{display:flex;justify-content:flex-end;margin-bottom:.8rem}.dhead select{width:auto;min-width:6.5rem;max-width:60%;margin:0;padding:.4rem .8rem;font-size:.9rem}.row.trow{background:var(--card);border-radius:99px;padding:.25rem;margin-bottom:.9rem}
 </style>
 </head>
 <body>
@@ -606,9 +607,9 @@ try{info[t.id]={...await F[n](),at:Date.now()};worked[a.h]=n;up[t.ip]=true;fails
 if(auto&&!auth&&info[t.id]&&!info[t.id].err&&(fails[t.id]=(fails[t.id]||0)+1)<3)return;
 const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
-info[t.id]={auth:!!auth,log,err:auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
+info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب يوزر وباسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.8';let apkNo='';
+const VER='1.9';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -639,7 +640,7 @@ const boardSum=b=>{const L=boardSubs(b);return `<div class="bsum"><span>${L.leng
 function boardCard(b,inside){const p=pinfo[b.id]||{};const user=creds()[b.id]?.u||b.username||'',tag=b.name&&b.name!==user&&b.name!=='إيرثلنك'?b.name:isEL(b)?'EarthLink':b.type;
 return `<div class="bhero" ${inside?'':`role="button" data-a="binto" data-k="${b.id}"`}><div class="bh"><b>${b.type==='إيرثلنك'?'EarthLink':'SAS'}</b><button data-a="bmenu" data-k="${b.id}" aria-label="خيارات اللوحة">${ic('more')}</button></div>
 <div class="bh end_"><div>${tag==='EarthLink'?'':`<span class="dash">${esc(tag)}</span><br>`}<bdi dir="ltr">${esc(user)}</bdi></div><div style="text-align:left"><div class="big">${(p.balance??(+b.balance||null))===null?'--':num(Number(p.balance??b.balance)||0)+' د.ع'}</div>${isEL(b)?'<small>الرصيد</small>':`<small>النقاط</small><div>${esc(p.points??'--')}</div>`}</div></div>
-${syncing.has(b.id)?'<small>جاري التحديث…</small>':''}${creds()[b.id]||b.type==='إيرثلنك'?'':'<small>اضغط ⋮ ثم تعديل وأضف اليوزر والباسورد.</small>'}
+${creds()[b.id]||b.type==='إيرثلنك'?'':'<small>اضغط ⋮ ثم تعديل وأضف اليوزر والباسورد.</small>'}
 ${bm===b.id?`<div class="bpop"><button data-a="bedit" data-k="${b.id}">${ic('pen')}تعديل</button><button data-a="bsync" data-k="${b.id}">${ic('sync')}تحديث</button>${isEL(b)||String(b.type).startsWith('SAS')?`<button data-a="newel" data-k="${b.id}">${ic('plus')}مشترك جديد</button>`:''}<a href="${esc(panelLink(b))}" target="_blank" rel="noopener">${ic('openw')}${isEL(b)?'تطبيق الوكيل':'فتح اللوحة'}</a>${PL?.admin?`<button data-a="bprobe" data-k="${b.id}">${ic('openw')}فحص اللوحة</button>`:''}<button class="neg" data-a="bdel" data-k="${b.id}">${ic('trash')}حذف</button></div>`:''}${inside?'':boardSum(b)}</div>`}
 // inside one board: its own numbers, and its own subscribers filtered by the tapped tile
 function boardInside(b){const every=b.id==='all',subs=every?alive():boardSubs(b),k=G2[tl]?tl:'all',known=every?fresh_():!!live[b.id];
@@ -1132,7 +1133,7 @@ if(!onTabHome())return;
 // swipe between the bottom tabs (right-to-left order, like the bar itself)
 if(!s.side&&Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*2){const keys=Object.keys(T),n=keys.indexOf(tab)+(dx>0?1:-1);if(keys[n])document.querySelector(`#nav [data-t="${keys[n]}"]`)?.click();return}
 // pull down to refresh the subscribers
-if(tab==='s'&&s.pageTop<=0&&dy>130&&Math.abs(dx)<60){note('جاري التحديث…');Promise.allSettled([refresh(),...D.boards.filter(b=>creds()[b.id]).map(b=>sasSync(b.id,true))]).then(()=>note('تم التحديث.'))}},{passive:true});
+if(tab==='s'&&s.pageTop<=0&&dy>130&&Math.abs(dx)<60){if(!navigator.onLine)return note('ما اكو نت، ما تحدث.');refresh();D.boards.filter(b=>creds()[b.id]).forEach(b=>sasSync(b.id,true))}},{passive:true});
 // the keyboard's enter key moves to the next field
 const fields=el=>{const box=el.closest('#f,.sheet,.drop,#login');return box?[...box.querySelectorAll('input,select,textarea')].filter(i=>!['hidden','checkbox','radio','file'].includes(i.type)&&i.offsetParent!==null&&!i.disabled):[]};
 document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches('input,textarea'))return;const L=fields(el);if(!L.length)return;el.enterKeyHint=el===L[L.length-1]?'done':'next';
@@ -1256,10 +1257,10 @@ if(editing){$('nav').hidden=true;$('top').innerHTML=`<div class="ehead"><button 
 $('nav').innerHTML=Object.keys(T).map(k=>`<button data-t="${k}" class="${k===tab?'on':''}">${ic({s:'subs',t:'dev',i:'stat',m:'dots'}[k])}<span>${T[k]}</span></button>`).join('');
 let h='';
 const inside=tab==='s'&&D.subs.some(x=>x.id===open);const ind=tab==='t'&&D.towers.some(t=>t.id===dev);$('nav').hidden=inside||ind;
-if(tab==='s'&&!inside)h=`${planBar()}<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]||elOk.has(b.id)?'up':'down'}" data-a="solo" data-k="${b.id}" title="${esc(b.name)}"><b>${b.type==='إيرثلنك'?'EL':'SAS'}</b></button>`).join('')}</div>
+if(tab==='s'&&!inside)h=`${planBar()}<div class="bar"><div class="boards">${D.boards.map(b=>`<button class="bi ${sas[b.id]||elOk.has(b.id)?'up':'down'}" data-a="goboards" data-k="${b.id}" title="${esc(b.name)}"><b>${b.type==='إيرثلنك'?'EL':'SAS'}</b></button>`).join('')}</div>
 <div class="pill"><button data-a="sheet" aria-label="الترتيب">${ic('filter')}</button><button data-a="goboards" aria-label="اللوحات">${ic('folder')}</button><button data-a="add" aria-label="إضافة مشترك">${ic('plus')}</button></div></div>
 ${searchBox('q','بحث',q)}${sheet?sheetView():''}`;
-if(tab==='t'&&!ind)h=`<div class="row trow"><select id="tw" aria-label="البرج"><option value="">الكل</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select>${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div>`;
+if(tab==='t'&&!ind)h=`<div class="dhead"><select id="tw" aria-label="البرج"><option value="">الكل</option>${[...new Set(D.towers.map(t=>t.name))].map(n=>`<option ${n===tw?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div class="row trow">${K.map(k=>chip('kind',k,k,k===kind)).join('')}${chip('add','',adding?'إغلاق':'+ إضافة').replace('class="','class="fab ')}</div>`;
 const inb=tab==='m'&&page==='boards'&&(bf==='all'?{id:'all'}:D.boards.find(b=>b.id==bf));
 if(tab==='m')h=page==='boards'?`<div class="btop"><button data-a="bback" aria-label="رجوع">→</button><b class="btitle">${inb?inb.id==='all'?'كل المشتركين':'لوحة '+(isEL(inb)?'EarthLink':'SAS'):'اللوحات'}</b><button data-a="${inb?'binadd':'badd'}" aria-label="${inb?'إضافة مشترك':'إضافة لوحة'}">+</button></div>${inb?searchBox('bq','بحث بهاي اللوحة',bq):''}`:page?`<div class="row">${chip('page','log','› رجوع',false)}</div>`:'<h1>المزيد</h1>';
 $('top').innerHTML=h;
@@ -1459,6 +1460,7 @@ if(hp.get('access_token')&&hp.get('type')==='recovery'){recovery=hp.get('access_
 else{mode('in');$('banner').innerHTML=`<div class="card">${hp.get('access_token')?'<b class="ok">✓ تم تأكيد حسابك</b><p>ارجع لتطبيق نت برو وسجل دخول بالإيميل وكلمة المرور.</p>':'<b class="neg">الرابط منتهي أو مستخدم من قبل</b><p>جرب تسجيل الدخول. إذا نسيت كلمة المرور اضغط «نسيت كلمة المرور».</p>'}</div>`}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(alarms,2000);setInterval(alarms,20000);document.addEventListener('visibilitychange',()=>{alarms()});
+setInterval(()=>{if(!document.hidden&&!adding&&!edit&&!open&&!page&&!sheet&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName))refresh()},3e5);
 </script>
 </body>
 </html>
