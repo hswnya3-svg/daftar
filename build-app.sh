@@ -19,18 +19,25 @@ fi
 # 2. build
 sudo apt-get update && sudo apt-get install -y imagemagick
 npm init -y
-npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7
+npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 @capacitor/app@7 @capacitor/local-notifications@7
 mkdir www && echo "<p>Net Pro</p>" > www/index.html
 cat > capacitor.config.json <<'CFG'
 {"appId":"com.netpro.manager","appName":"نت برو","webDir":"www",
  "server":{"url":"https://hswnya3-svg.github.io/daftar/","cleartext":true},
- "plugins":{"CapacitorHttp":{"enabled":false},"CapacitorCookies":{"enabled":true}}}
+ "plugins":{"CapacitorHttp":{"enabled":false},"CapacitorCookies":{"enabled":true},"LocalNotifications":{"smallIcon":"ic_stat_netpro","iconColor":"#0E9F8A"}}}
 CFG
 npx cap add android
 sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
 curl -fsSL https://hswnya3-svg.github.io/daftar/icon-512.png -o icon.png
 R=android/app/src/main/res
 rm -rf $R/mipmap-anydpi-v26
+# white status-bar icon for the expiry notifications
+mkdir -p $R/drawable
+cat > $R/drawable/ic_stat_netpro.xml <<'XML'
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFFFF" android:pathData="M11,10.5L6,22L8.2,22L12,13.6L15.8,22L18,22L13,10.5Z M12,7m-2,0a2,2 0,1 0,4 0a2,2 0,1 0,-4 0 M7.1,2.6C4.4,5.2 4.4,9.8 7.1,12.4L8.5,11C6.600000000000001,9.1 6.600000000000001,5.9 8.5,4Z M16.9,2.6C19.6,5.2 19.6,9.8 16.9,12.4L15.5,11C17.4,9.1 17.4,5.9 15.5,4Z"/>
+</vector>
+XML
 for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   for n in ic_launcher ic_launcher_round; do convert icon.png -resize ${p#*:}x${p#*:} $R/mipmap-${p%:*}/$n.png; done
 done
