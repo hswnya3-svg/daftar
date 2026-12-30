@@ -23,12 +23,15 @@ npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/f
 mkdir www && echo "<p>Net Pro</p>" > www/index.html
 cat > capacitor.config.json <<'CFG'
 {"appId":"com.netpro.manager","appName":"نت برو","webDir":"www",
- "server":{"url":"https://hswnya3-svg.github.io/daftar/","cleartext":true},
+ "server":{"url":"https://netpro-iq.pages.dev/","cleartext":true},
  "plugins":{"CapacitorHttp":{"enabled":false},"CapacitorCookies":{"enabled":true},"LocalNotifications":{"smallIcon":"ic_stat_netpro","iconColor":"#0E9F8A"}}}
 CFG
 npx cap add android
 sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
-curl -fsSL https://hswnya3-svg.github.io/daftar/icon-512.png -o icon.png
+# the saved panel passwords stay on this phone only: no copy in the phone's cloud backup
+sed -i 's/android:allowBackup="true"/android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
+grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+cp repo/icon-512.png icon.png
 R=android/app/src/main/res
 rm -rf $R/mipmap-anydpi-v26
 # white status-bar icon for the expiry notifications
