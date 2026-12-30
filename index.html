@@ -153,7 +153,7 @@ b,strong,.big,h1,h2,h3,.on,nav button.on,.days,.item .money,.price,.link{font-we
 body{--top:var(--sat)}body.app{--top:max(var(--sat),2.5rem)}body.app.off{--top:var(--sat)}
 .dpage{position:fixed;left:0;right:0;top:var(--top);bottom:var(--sab);max-width:36rem;margin:auto;z-index:1;background:var(--bg);display:flex;flex-direction:column;gap:.45rem;padding:.45rem 1rem .6rem}
 .dpage .stools{flex:none;margin:0}.dpage .stools .tbtn{width:3.1rem;height:3.1rem}.dpage .stools .back{width:2rem}
-.dpage .hero.sub{flex:none;min-height:clamp(8.4rem,20.5vh,11rem);margin:0;padding:clamp(.65rem,1.8vh,1.1rem) 1.15rem;gap:.3rem;border-radius:22px}.dpage .hero.sub small{font-size:.85rem;line-height:1.35;display:block}.dpage .hero.sub .big{font-size:clamp(1.25rem,3vh,1.6rem);line-height:1.45}.dpage .hero.sub .brand{font-size:2.5rem;font-weight:800;line-height:1.1;top:clamp(.65rem,1.8vh,1.1rem);left:1.15rem}.dpage .hero.sub .brand.el{font-size:1.25rem}.dpage .hero.sub>div:first-of-type{padding-left:6.5rem}
+.dpage .hero.sub{flex:none;min-height:clamp(8.4rem,20.5vh,11rem);margin:0;padding:clamp(.65rem,1.8vh,1.1rem) 1.15rem;gap:.3rem;border-radius:22px}.dpage .hero.sub small{font-size:.85rem;line-height:1.35;display:block}.dpage .hero.sub .big{font-size:clamp(1.25rem,3vh,1.6rem);line-height:1.45}.dpage .hero.sub .brand{font-size:1.3rem;font-weight:700;line-height:1.1;top:clamp(.65rem,1.8vh,1.1rem);left:1.15rem}.dpage .hero.sub .brand.el{font-size:1.1rem}.dpage .hero.sub>div:first-of-type{padding-left:6.5rem}
 .dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.55rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(1.8rem,4.2vh,2.15rem);align-items:center;min-height:1.45rem;padding:0;line-height:1.35;font-size:clamp(.76rem,1.75vh,.87rem)}.dpage .info_ .line b bdi{font-size:.95em}.dpage .info_ a.cpe{color:var(--main);text-decoration:none;unicode-bidi:isolate;padding:.35rem 0}.dpage .info_ [data-copy] bdi{-webkit-user-select:none;user-select:none}.legal h4{margin:.8rem 0 .2rem;font-size:1rem}.legal b{display:block;margin:.6rem 0 0}.legal p,.legal ul{margin:.2rem 0;font-weight:400}.legal ul{padding-inline-start:1.1rem}.legal{text-align:start}.tglink{white-space:pre-wrap;word-break:break-all;font-size:.8rem;text-align:left}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
 .dpage .foot{position:static;flex:none;max-width:none;margin:auto 0 0;padding:0;background:none}.dpage .foot .act{height:clamp(2.6rem,5.6vh,3rem);margin:0 0 0}.dpage .foot .act+.act{margin-top:.4rem}
 @media print{.dpage{position:static}}
@@ -703,7 +703,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.33';let apkNo='';
+const VER='1.34';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -783,10 +783,11 @@ return{id:p.id,name:p.name,cost:price===null?null:Math.round(price+price*(numOr(
 return{list:list_,pts:numOr(info.reward_points_balance),bal:await sasBal(call)}}
 document.addEventListener('change',e=>{if(e.target.id!=='ext'||!act?.list)return;act.pick=e.target.value;list()});
 // what a sheet needs from the panel (reading only). It is read ahead when a subscriber is opened and kept for a minute.
+const actCost=i=>known(i.unit_price)??known(i.n_required_amount)??known(i.required_amount);
 const preRead={},forget=()=>{for(const k in preRead)delete preRead[k]};
 async function readNow(x,type){if(TOOLS.includes(type))return isEL(D.boards.find(b=>b.id==x.board))?elToolRead(x,type):sasToolRead(x,type);
 if(isEL(D.boards.find(b=>b.id==x.board))){const token=await elLogin(x.board),u=await elUser(token,x.user),info=type==='activate'?await elQuote(token,u):{exp:u.manualExpirationDate||'',tests:await elTests(token)};return{el:true,type,sub:x.id,u,...info}}
-const call=await ensure(x.board),u=await sasUser(call,x);if(type==='activate'){const j=await call('user/activationData/'+u.id);return{type,sub:x.id,u,info:j.data||j}}
+const call=await ensure(x.board),u=await sasUser(call,x);if(type==='activate'){const j=await call('user/activationData/'+u.id),info=j.data||j;return{type,sub:x.id,u,info,bal:known(info.manager_balance)??await sasBal(call)}}
 return{type,sub:x.id,u,info:{},...await sasExtOptions(call,u)}}
 function readPanel(x,type){const k=x.id+':'+type+':'+x.board+':'+x.user,c=preRead[k];if(c&&Date.now()-c.at<6e4)return c.p;
 const had=!!sas[x.board],p=readNow(x,type).catch(e=>{if(had&&e.status===401&&!sas[x.board])return readNow(x,type);throw e});preRead[k]={at:Date.now(),p};p.catch(()=>{if(preRead[k]?.p===p)delete preRead[k]});return p}
@@ -809,7 +810,7 @@ try{const had=a.type==='activate'?null:await sasBal(call);try{const r=await call
 if(r.status!==200&&r.status!=='success')throw Object.assign(new Error(r.message==='rsp_insufficient_balance'?'لا يوجد رصيد في اللوحة':r.message||JSON.stringify(r).slice(0,150)),{refused:true})}
 catch(e){if(e.refused)throw e;// no clear reply: a new expiry date on the panel means it did happen
 const now=await sasUser(call,x).catch(()=>null);if(!now?.expiration||String(now.expiration)===String(a.u.expiration))throw e}
-if(a.type==='activate'){const p=price,i=uid();uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,cost:known(a.info.unit_price),date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()})}
+if(a.type==='activate'){const p=price,i=uid();uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,cost:actCost(a.info),date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()})}
 let msg=by==='reward_points'?'تم التمديد من النقاط ('+plain(opt.need)+').':'تم بنجاح.';const left=had===null?null:await sasBal(call);if(left!==null&&had>left){D.log.push({id:uid(),type:'out',amt:had-left,date:day(),note:'تكلفة تمديد: '+x.name});msg+=' انخصم من رصيدك '+plain(had-left)+' د.ع.'}try{const u=await sasUser(call,x);x.expt=String(u.expiration||'');x.exp=x.expt.slice(0,10);msg+=' تاريخ الانتهاء الجديد: '+u.expiration}catch(e){msg+=' زامن حتى يتحدث التاريخ.'}
 if(a.type!=='activate')did('تمديد '+x.name);act=null;panel=prn?'print':'';save();draw();note(msg)}
 catch(e){act=null;if(e.refused&&by==='reward_points')noPts[x.board]=true;renewErr=e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.';list();note(renewErr)}finally{working--}scrollTo(0,0)}
@@ -833,8 +834,7 @@ if(!a){if(renewErr)return `<p class="neg">${esc(renewErr)}</p><button class="act
 return !ext?renewForm(null,null,'',false,true):isEL(b)?elExt(null):sasExt(x,null)}
 if(isEL(b))return elBox(x,a,kind);
 if(ext)return sasExt(x,a);
-const n=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v);
-return renewForm(n(a.info.unit_price),n(a.info.manager_balance),'',a.busy)}
+return renewForm(actCost(a.info),a.bal??null,'',a.busy)}
 const xtiles=(L,c='')=>`<div class="xtiles ${c}">${L.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
 // the SAS extension sheet; before the panel answers it is the same sheet with dashes
 function sasExt(x,a){const L=a?extSort(a.list,a.pts,x.board):[],cur=L.find(p=>String(p.id)===a.pick)||L[0],plan=cur?extPlan(cur,a.by,a.pts,x.board):null,free=!!cur&&extFree(cur),n=v=>v===null||v===undefined?'--':num(v),
