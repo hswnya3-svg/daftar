@@ -45,7 +45,7 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px s
 .bar{display:flex;gap:.5rem;align-items:center;margin-bottom:.6rem}.boards{display:flex;gap:.4rem;flex:1;overflow-x:auto}
 .bi{flex:0 0 3.4rem;height:3.4rem;padding:0;line-height:1.1;overflow:hidden;border:0}.bi small{color:inherit;font-size:.6rem}.bi.up{background:#a6cbf5;color:#10233a}.bi.down{background:#b23b3b;color:#fff}
 .pill{display:flex;border:1px solid var(--line);border-radius:99px;padding:.2rem}.pill button{border:0;background:none;font-size:1.2rem;padding:.3rem .7rem}
-.item{display:flex;gap:.8rem;margin-bottom:1rem;cursor:pointer}.info{flex:1;min-width:0;overflow-wrap:anywhere}.info small{text-align:right}.trow{display:flex;flex-wrap:nowrap;gap:.3rem;align-items:center}.trow select{flex:0 1 auto;width:auto;max-width:36%;min-width:4.6rem;margin:0;padding:.55rem .6rem}.trow button:not(.fab){flex:1 1 0;margin:0;padding:.55rem .1rem;min-width:0}.lan{color:var(--mute);text-align:center;align-self:center;font-size:.85rem;display:grid;min-width:4.2rem}.lan b{font-size:1.25rem;line-height:1.2}.lan b.ok{color:#7fd99a}.info .money{font-weight:700}.info .mid small{display:inline;margin:0}.ok{color:#7fd99a}.mute{color:var(--mute)}.days small{color:#fff}
+.item{display:flex;gap:.8rem;margin-bottom:1rem;cursor:pointer}.info{flex:1;min-width:0;overflow-wrap:anywhere}.info small{text-align:right}.trow{display:flex;flex-wrap:nowrap;gap:.3rem;align-items:center}.trow select{flex:0 1 auto;width:auto;max-width:36%;min-width:4.6rem;margin:0;padding:.55rem .6rem}.trow button:not(.fab){flex:1 1 0;margin:0;padding:.55rem .1rem;min-width:0}.lan{color:var(--mute);text-align:center;align-self:center;font-size:.85rem;display:grid;min-width:4.2rem}.lan b{font-size:1.25rem;line-height:1.2}.lan b.ok{color:#7fd99a}.info .money{font-weight:700}.info .mid small{display:inline;margin:0}.ok{color:#7fd99a}.mute{color:var(--mute)}small.why{display:block;overflow-wrap:anywhere;text-align:left;margin:.3rem 0}.days small{color:#fff}
 .shade{position:fixed;inset:0;background:#0009;z-index:3}.sheet{position:fixed;left:0;right:0;bottom:0;max-height:80%;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:1rem 1rem calc(1rem + var(--sab));z-index:4}
 .sw{display:flex;width:100%;justify-content:space-between;align-items:center;margin-bottom:.4rem}.sw i{width:2.6rem;height:1.4rem;border-radius:99px;background:#44464e;box-shadow:inset 1.2rem 0 #8d9097}.sw[aria-pressed=true] i{background:#a6cbf5;box-shadow:inset -1.2rem 0 #16324f}
 .tbtn{width:3rem;height:3rem;padding:0;display:grid;place-content:center;border:0;border-radius:16px}.tools{align-items:center}
@@ -171,6 +171,7 @@ main{padding-bottom:6rem!important}
 .profit{margin:0 0 .6rem}.profit>.big{font-size:2rem;margin-bottom:.3rem}.profit .line{display:flex;justify-content:space-between;gap:.6rem;padding:.3rem 0;border-top:1px solid var(--line);font-size:.9rem}.profit .line span{color:var(--mute)}.profit>small:last-child{display:block;margin-top:.4rem}.stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.stats>*{margin:0;min-width:0}.stats .big{font-size:1.35rem}
 .bhero{min-height:8.2rem;padding:.8rem 1rem}.bhero .bh>b{font-size:1.25rem;letter-spacing:0}.bhero .bh.end_{margin-top:.6rem}.bhero .bh.end_ bdi{font-size:.95rem}.bhero .big{font-size:1.45rem}
 .dpage .hero.sub .brand{font-size:.75rem;letter-spacing:0;line-height:1.5;top:.6rem;left:.8rem;padding:.1rem .65rem;border-radius:99px;background:#ffffff2b;font-style:normal}
+.line span.ok{color:#7fd99a}.line span.neg{color:var(--neg)}
 </style>
 </head>
 <body>
@@ -294,21 +295,22 @@ if(on){const L=P?.list;$('plw').innerHTML='نوع الباقة'+`<select id="na"
 const me=String(creds()[b.id]?.u||'').toLowerCase(),M=isEL(b)?P?.aff:P?.managers;
 $('mgw').hidden=isEL(b)&&!(M?.length>1);$('mgw').innerHTML=(isEL(b)?'الوكيل':'المدير')+`<select id="nf" ${M?'':'disabled'}>${(M||[]).map(m=>`<option value="${m.id}" ${String(m.username||'').toLowerCase()===me?'selected':''}>${esc(m.username||m.name||m.id)}</option>`).join('')||'<option value="">...</option>'}</select>`;
 if(P?.sfx&&$('nuser'))$('nuser').placeholder='ينضاف '+P.sfx;
-nu=L?P:null;$('ngo').disabled=!L;newSum()}
+nu=L?P:null;$('ngo').disabled=!L||noAff(P);newSum()}
 else{const names=(P?.list||[]).map(p=>p.name);if(cur&&!names.includes(cur))names.unshift(cur);
 $('plw').innerHTML=P?.list?'نوع الباقة'+`<select name="plan" dir="auto"><option value="">بدون</option>${names.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select>`:input('plan','نوع الباقة',cur);
 $('mgw').innerHTML=input('manager','المدير',mgr)}
-$('nst').innerHTML=!b?'':!canNew(b)?'أضف يوزر وباسورد اللوحة (اللوحات ثم ⋮ ثم تعديل) حتى تطلع الباقات وينضاف المشترك باللوحة.':P?.err?`<span class="neg">ما انقرت الباقات: ${esc(P.err)}</span> <button type="button" id="nretry">إعادة المحاولة</button>`:edit&&P?.list?'هنا يتغير بنت برو فقط. حتى تغير الباقة باللوحة: ⋮ ثم «تغيير الباقة».':on?(isEL(b)?'':'الإضافة ما تفعّل الاشتراك. بعدها اضغط «تجديد الإشتراك».'):'';
+$('nst').innerHTML=!b?'':!canNew(b)?'أضف يوزر وباسورد اللوحة (اللوحات ثم ⋮ ثم تعديل) حتى تطلع الباقات وينضاف المشترك باللوحة.':P?.err?`<span class="neg">ما انقرت الباقات: ${esc(P.err)}</span> <button type="button" id="nretry">إعادة المحاولة</button>`:edit&&P?.list?'هنا يتغير بنت برو فقط. حتى تغير الباقة باللوحة: ⋮ ثم «تغيير الباقة».':on&&noAff(P)?`<span class="neg">الباقات انقرت، بس اللوحة ما رجعت رقم الوكيل فالإضافة متوقفة. صور هذا ودزه:</span> <small dir="ltr" class="why">${esc(P.affWhy)}</small> <button type="button" id="nretry">إعادة المحاولة</button>`:on?(isEL(b)?'':'الإضافة ما تفعّل الاشتراك. بعدها اضغط «تجديد الإشتراك».'):'';
 if(wait)loadPacks(b.id)}
+const noAff=P=>!!P?.affWhy&&!P.aff.length;
 function newSum(){const n=nu;if(!$('nsum')||!n||!isEL(formBoard()))return;const p=n.list[$('na').value===''?-1:+$('na').value],c=p?.cost??null,low=c!==null&&n.bal!==null&&n.bal<c,money=v=>v===null?'--':num(v)+' د.ع',row_=(l,v)=>`<div class="line cost"><span>${l}</span><b>${v}</b></div>`;
-$('nsum').innerHTML=row_('تكلفة الباقة',money(c))+row_('رصيد اللوحة',money(n.bal))+row_('الرصيد بعد الإضافة',money(c===null||n.bal===null?null:n.bal-c));$('ngo').disabled=low;$('ngo').textContent=low?'الرصيد ما يكفي':'إضافة المشترك للوحة'}
+$('nsum').innerHTML=row_('تكلفة الباقة',money(c))+row_('رصيد اللوحة',money(n.bal))+row_('الرصيد بعد الإضافة',money(c===null||n.bal===null?null:n.bal-c));$('ngo').disabled=low||noAff(n);$('ngo').textContent=low?'الرصيد ما يكفي':'إضافة المشترك للوحة'}
 async function loadPacks(bid){if(packs[bid])return;const b=D.boards.find(b=>b.id==bid);if(!b)return;
 const slot=packs[bid]={busy:true},done=r=>{if(packs[bid]!==slot)return;packs[bid]=r;if((adding||edit)&&formBoard()?.id==bid){keepDraft();panelParts()}};
 if(!window.Capacitor?.Plugins?.CapacitorHttp)return setTimeout(()=>done({err:'قراءة الباقات تشتغل من تطبيق APK فقط.'}));
 try{const n={bid:b.id,busy:false};
 if(isEL(b)){const token=await elLogin(b.id);n.list=await elCosts(token,await elAccounts(token));
-const v=(await elCall('affiliates',null,token)).value,A=Array.isArray(v)?v:v?.itemsList||[];n.aff=A.map(a=>({id:a.affiliateIndex??a.AffiliateIndex??a.id,name:a.affiliateName??a.AffiliateName??a.name})).filter(a=>a.id!=null);
-if(!n.aff.length)throw new Error('اللوحة ما رجعت رقم الوكيل.');n.bal=await elBal(token);n.sfx=commonSuffix(b.id)}
+const f=await elAffiliates(token);n.aff=f.list;n.affWhy=f.why;
+n.bal=await elBal(token);n.sfx=commonSuffix(b.id)}
 else{const arr=j=>Array.isArray(j)?j:j?.data||[],call=n.call=await ensure(b.id);try{n.list=arr(await call('list/profile/5'))}catch(e){if(e.status===401)throw e;n.list=[]}
 if(!n.list.length)n.list=await sasPacks(call);n.managers=arr(await call('index/manager'));if(!n.managers.length)throw new Error('اللوحة ما رجعت المدراء.')}
 if(!n.list.length)throw new Error('اللوحة ما رجعت أي باقة.');done(n)}
@@ -604,7 +606,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.4';let apkNo='';
+const VER='1.6';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -714,6 +716,25 @@ return L.map(a=>({id:a.accountIndex??a.AccountIndex??a.id,name:a.accountName??a.
 async function elCost(token,id){try{return elNum((await elCall('affiliate/deposit/accountCost',{AccountID:id},token)).value)}
 catch(e){const m=e.message.match(/Account cost is\s*([\d,]+)/i);return m?elNum(m[1]):null}}
 async function elCosts(token,L){for(let i=0;i<L.length;i+=4)await Promise.all(L.slice(i,i+4).map(async p=>{p.cost=await elCost(token,p.id)}));return L}
+// the reseller number a new subscriber is created under. Only read it from the panel, never guess it.
+const AFF_ID=/^affiliate_?(index|id)$/i,AFF_NAME=/^affiliate_?name$/i;
+const field=(o,rx)=>{const k=o&&typeof o==='object'?Object.keys(o).find(k=>rx.test(k)&&o[k]!==null&&o[k]!==''):undefined;return k===undefined?undefined:o[k]};
+async function elAffiliates(token){const shape=[],num_=v=>Number.isInteger(Number(v))&&Number(v)>0;
+try{const r=await elCall('affiliates',null,token),v=r.value??r.data??r,inList=Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v).find(Array.isArray):null;
+const L=inList||[v],idOf=a=>field(a,AFF_ID)??(inList?field(a,/^(index|id|value)$/i):undefined);
+const out=L.map(a=>({id:idOf(a),name:field(a,AFF_NAME)??(inList?field(a,/^(name|text|title)$/i):undefined)})).filter(a=>num_(a.id));
+if(out.length)return{list:out};
+shape.push('affiliates: '+(L[0]&&typeof L[0]==='object'?(inList?'['+L.length+'] ':'')+Object.keys(L[0]).join(','):typeof v+(Array.isArray(v)?' []':'')))}
+catch(e){shape.push('affiliates: '+String(e.message).slice(0,60))}
+// the panel's own subscribers carry it too
+try{const v=(await elCall('user/all',{StartIndex:0,RowCount:50,OrderDescending:'false'},token)).value,users=v?.itemsList||[],seen=new Map();
+const take=o=>{for(const x of [o,o?.userObject]){const id=field(x,AFF_ID);if(num_(id)){const k=String(id),a=seen.get(k)||{id,name:field(x,AFF_NAME),n:0};a.name||=field(x,AFF_NAME);a.n++;seen.set(k,a)}}};
+users.forEach(take);let d=null;
+if(!seen.size)for(const u of users.slice(0,3)){d=await elDetail(token,u);take(d)}
+if(seen.size)return{list:[...seen.values()].sort((a,b)=>b.n-a.n)};
+const keys=Object.keys({...users[0],...d,...d?.userObject});shape.push('user('+users.length+'): '+(keys.filter(k=>/affil|agent|reseller|owner|parent|manager/i.test(k)).join(',')||'ماكو حقل وكيل')+' | '+keys.join(','))}
+catch(e){shape.push('user: '+String(e.message).slice(0,60))}
+return{list:[],why:shape.join(' ; ').slice(0,900)}}
 const elBal=async token=>{try{return elNum((await elCall('affiliate/deposit/balance',null,token)).value)}catch(e){return null}};
 const elDetail=async(token,u)=>(await elCall('user/'+u.userIndex,null,token)).value||{};
 const accOf=(d,u)=>d.accountIndex??d.AccountIndex??d.userObject?.accountIndex??u.accountIndex;
@@ -837,8 +858,8 @@ let x=D.subs.find(x=>x.board==bid&&String(x.user).toLowerCase()===user.toLowerCa
 if(!x){x={id:uid(),name,user,phone,price:0,open:0,tower:'',notes:'',exp:'',expt:'',manager:parent.username,plan:pack.name,board:bid};D.subs.push(x)}
 x.price=sale;x.tower=Number(sector)||x.tower||'';save();closeNew();adding=false;edit=null;addFrom=null;tab='s';page='';open=x.id;panel='';form();draw();scrollTo(0,0);note('انضاف المشترك '+user+' بالساس. فعّله من «تجديد الإشتراك».')}
 const custId=v=>{if(typeof v==='number'||typeof v==='string')return Number(v)||0;if(!v)return 0;const L=Array.isArray(v)?v:v.itemsList||v.items||v.customers;const o=L?L[0]:v;return Number(o?.customerId??o?.CustomerId??o?.id??o?.ID)||0};
-async function createUser(){const n=nu;if(!n||n.busy)return;const val=i=>$(i).value.trim();
-const name=val('nn').replace(/\s+/g,' '),phone=dig(val('np')).replace(/\D/g,''),p=n.list[$('na').value===''?-1:+$('na').value],pw=val('nw'),sale=amt($('price').value),aff=$('nf')?.value||n.aff[0].id;
+async function createUser(){const n=nu;if(!n||n.busy||noAff(n))return;const val=i=>$(i).value.trim();
+const name=val('nn').replace(/\s+/g,' '),phone=dig(val('np')).replace(/\D/g,''),p=n.list[$('na').value===''?-1:+$('na').value],pw=val('nw'),sale=amt($('price').value),aff=$('nf')?.value||n.aff[0]?.id;
 let user=val('nuser');if(user&&!user.includes('@'))user+=n.sfx;
 if(!/^[\u0621-\u064A]{2,20}( [\u0621-\u064A]{2,20})+$/.test(name))return note('الاسم لازم اسمين على الأقل بالعربي.');
 if(!/^07\d{9}$/.test(phone))return note('رقم الهاتف غلط، لازم 11 رقم ويبدي 07.');
@@ -855,7 +876,7 @@ const r=await elCall('user/newuserdeposit',{MobileNumber:phone,AccountIndex:p.id
 catch(e){const why=String(e.message||e).slice(0,140);
 if(!sent)msg='ما انشأ شي: '+why;else if(e.refused)msg='EarthLink رفضت العملية: '+why;
 else{try{ok=!await free()}catch(_){}if(!ok)msg='ما وصل رد مؤكد ('+why+'). لا تعيد قبل ما تتأكد من رصيدك ومن اللوحة.'}}
-if(!ok){working--;n.busy=false;if(nu===n){$('ngo').disabled=false;$('ngo').textContent='إضافة المشترك للوحة'}return note(msg)}
+if(!ok){working--;n.busy=false;if(nu===n){$('ngo').disabled=false;$('ngo').textContent='إضافة المشترك للوحة';$('nst').innerHTML=`<span class="neg">${esc(msg)}</span>`}return note(msg)}
 const find=()=>D.subs.find(x=>x.board==bid&&String(x.user).toLowerCase()===user.toLowerCase());
 try{await elSync(bid,true)}finally{working--}
 let x=find();if(!x){x={id:uid(),name,user,phone,price:0,open:0,tower:'',notes:'',exp:'',expt:'',manager:'',plan:p.name,board:bid};D.subs.push(x)}
