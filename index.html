@@ -595,14 +595,26 @@ return L.map(c=>{const x=staSub(c,t),[cls,word]=quality(c.signal),a=devAddr(c.ip
 return `<div class="sta"><div class="line"><b>${x?`<button class="link" data-a="goto" data-k="${x.id}">${esc(x.name)}</button>`:esc(c.name||c.mac)}</b><b class="${cls}" dir="ltr">${c.signal<0?c.signal+' dBm':'--'}</b></div>
 <div class="line"><span class="${cls}">● ${word}</span><span dir="ltr">${esc([c.ccq!=null?'CCQ '+c.ccq+'%':'',c.tx||c.rx?'↑'+(c.tx||'--')+' ↓'+(c.rx||'--'):''].filter(Boolean).join(' · '))}</span></div>
 <small class="line"><span dir="ltr">${a?`<a href="http://${esc(a.h)}" target="_blank" rel="noopener">${esc(c.ip)}</a> · `:''}${esc(c.mac)}</span><span dir="ltr">${esc(c.up||'')}</span></small></div>`}).join('')}
-async function cpeRead(ip){const R=window.Capacitor.Plugins.RouterOS,c=get('nano',{});
+async function cpeRead(ip,log){const R=window.Capacitor.Plugins.RouterOS,c=get('nano',{});
 if(R){const ask=async(path,params={})=>(await R.command({host:ip,user:c.u||'admin',password:c.p,path,params})).rows||[];
 try{const port=(await ask('/interface/ethernet/print')).find(p=>p.running==='true');webS[ip]='http';let lan='',signal;
 if(port)try{lan=(await ask('/interface/ethernet/monitor',{numbers:port.name,once:''}))[0]?.rate||''}catch(e){}
 for(const path of ['/interface/wireless/registration-table/print','/interface/wifi/registration-table/print'])try{const r=(await ask(path))[0];if(r){signal=parseInt(r['signal-strength']??r.signal);break}}catch(e){}
-return[signal<0?signal:undefined,port?lan||'متصل':'مفصول']}catch(e){if(e.code!=='CONNECT')throw e}}
-const d=await airRead(ip);return[d.signal,d.eth]}
-let sigBusy=false;
+log?.push('mikrotik: ok');return[signal<0?signal:undefined,port?lan||'متصل':'مفصول']}catch(e){log?.push('mikrotik: '+(e.code||'')+' '+why(e));if(e.code!=='CONNECT')throw e}}
+const d=await airRead(ip,log);return[d.signal,d.eth]}
+let sigBusy=false,nchk={busy:false,say:'',log:''};
+// the background reading is silent, so this says on screen why a nano gave no signal
+async function nanoCheck(){if(nchk.busy)return;const c=get('nano',{}),subs=alive(),L=subs.map(x=>ips[x.board]?.get(String(x.user).toLowerCase())).filter(Boolean),log=[verText(),'show='+cfg.sig+' user='+(c.u||'ubnt')+' password='+(c.p?c.p.length+' chars':'none'),'subscribers='+subs.length+' online-with-ip='+L.length];
+const done=say=>{nchk={busy:false,say,log:log.join('\n')};list()};
+if(!window.Capacitor?.Plugins?.CapacitorHttp)return done('الفحص يشتغل من تطبيق APK فقط.');
+if(!c.p)return done('ماكو باسورد نانو محفوظ. اكتبه بخانة Password.');
+if(String(cfg.sig)!=='true')return done('«عرض إشارة النانو بالرئيسية» مطفي. خليه «نعم».');
+if(!L.length)return done('ماكو ولا مشترك عنده IP. سوي مزامنة للوحة، والمشترك لازم يكون متصل.');
+nchk={busy:true,say:'جاري الفحص... لا تسد هاي الصفحة',log:''};list();let got=0,auth=0,open_=0,n=0;
+for(const ip of L.slice(0,3)){n++;log.push('--- '+ip);const part=[];
+try{const r=await cpeRead(ip,part);open_++;if(r[0]<0)got++;log.push(...part,'signal='+(r[0]??'none')+' lan='+(r[1]??'none'))}
+catch(e){if(e.auth||e.code==='AUTH')auth++;else if(part.some(l=>/: \d{3}$/.test(l)))open_++;log.push(...part,'error: '+why(e))}}
+done(got?'قرأت الإشارة من '+got+' من '+n+'. ارجع للرئيسية وانتظر دقيقة.':auth?'النانو رفض اليوزر أو الباسورد.':open_?'وصلت للجهاز بس ما طلعت منه إشارة. صوّر هاي الصفحة ودزها.':'التلفون ما يوصل للنانو. كن على شبكة البرج وطفي بيانات الهاتف. إذا بقى، صوّر هاي الصفحة.')}
 async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!get('nano',{}).p)return;sigBusy=true;
 const L=alive().map(x=>[x.id,ips[x.board]?.get(String(x.user).toLowerCase())]).filter(a=>a[1]);
 try{for(let i=0;i<L.length;i+=6){await Promise.all(L.slice(i,i+6).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip)}catch(e){}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
@@ -706,7 +718,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.35';let apkNo='';
+const VER='1.36';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1258,7 +1270,7 @@ pdf:()=>`<div class="card"><label>اللوحة<select id="pb"><option value="">�
 set:()=>`${alarmCard()}<div class="card">${pick2('keep','تذكر سعر التجديد',[[true,'نعم'],[false,'لا']])}${pick2('due','مستحقين التسديد بعد',[[3,'3 أيام'],[7,'7 أيام'],[15,'15 يوم'],[30,'30 يوم']])}${pick2('hide','إخفاء المنتهية من الرئيسية',[[false,'عرض الجميع'],[true,'إخفاء']])}${pick2('start','شاشة البداية',[['s','المشتركين'],['t','الأجهزة'],['i','الإحصائيات'],['m','المزيد']])}${pick2('every','تحديث المتصلين',[[0,'يدوي'],[1,'كل دقيقة'],[5,'كل 5 دقائق']])}</div>
 <div class="card">${field2('pin',cfg.pin?'قفل التجديد مفعّل (رمز جديد أو فارغ للإلغاء)':'رمز قفل قبل التجديد (اختياري)','password')}</div>
 <div class="card"><b>دخول أجهزة MikroTik</b><small>هذا الافتراضي للأجهزة الي ما إلها يوزر خاص بيها.</small><label>User<input data-mt="u" dir="ltr" value="${esc(get('mt',{}).u??'admin')}"></label><label>Password<input data-mt="p" dir="ltr" type="password" value="${esc(get('mt',{}).p)}"></label><small>RouterOS 6 أو 7، وخدمة api مفعّلة (IP ثم Services). تنحفظ بالتلفون فقط.</small></div>
-<div class="card"><b>أجهزة Ubiquiti (نانو / سكتر)</b>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<label>User<input data-nano="u" dir="ltr" value="${esc(get('nano',{}).u??'ubnt')}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(get('nano',{}).p)}"></label><button data-a="eye">👁 إظهار / إخفاء</button><small>تنحفظ بالتلفون فقط. قراءة الإشارة تشتغل بعد ربط الأجهزة.</small></div>
+<div class="card"><b>أجهزة Ubiquiti (نانو / سكتر)</b>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<label>User<input data-nano="u" dir="ltr" value="${esc(get('nano',{}).u??'ubnt')}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(get('nano',{}).p)}"></label><button data-a="eye">👁 إظهار / إخفاء</button><small>تنحفظ بالتلفون فقط.</small><button class="act on" data-a="nchk" ${nchk.busy?'disabled':''}>فحص إشارة النانو</button>${nchk.say?`<p>${esc(nchk.say)}</p>`:''}${nchk.log?`<pre class="diag" dir="ltr">${esc(nchk.log)}</pre>`:''}</div>
 <div class="card">${field2('head','عنوان الوصل')}${pick2('font','حجم خط الوصل',[10,12,14,16,18,20].map(n=>[n,n]))}</div>
 ${isSub()?`<div class="card"><b>حساب فرعي</b><small>${esc(myName())}</small><small>الرمز يغيره صاحب الحساب.</small></div>`:`<div class="card"><b>حسابي</b><small><bdi dir="ltr">${esc(PL?.email||ses?.email||'')}</bdi></small><button class="act" data-a="chpass">تغيير كلمة المرور</button>${PL?.admin?'':'<button class="act red" data-a="delacc">حذف حسابي وكل بياناتي</button>'}</div>`}
 <div class="card"><details><summary>الشروط وسياسة الخصوصية</summary>${LEGAL}</details></div>`};
@@ -1574,6 +1586,7 @@ if(a==='dclose'){dev=0;edit=null;form();return draw()}
 if(a==='dmenu'){menu=!menu;return list()}
 if(a==='dtab'){dtab=k;return list()}
 if(a==='metric'){metric=k;return list()}
+if(a==='nchk')return nanoCheck();
 if(a==='mcheck')return mimosaCheck(Number(k)).catch(e=>note('ما تم الفحص: '+String(e.message||e).slice(0,140)));
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
