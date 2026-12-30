@@ -178,6 +178,7 @@ main{padding-bottom:6rem!important}
 .xtiles{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.xtiles>div{background:var(--bg);border-radius:18px;padding:.8rem;text-align:center}.xtiles span{display:block;color:var(--mute);font-size:.8rem;margin-bottom:.25rem}.xtiles b{font-size:1.5rem}.xtiles.small b{font-size:1.1rem}
 .xlab{color:var(--mute);margin-bottom:-.4rem}.xseg{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;background:var(--bg);border-radius:99px;padding:.3rem}.xseg button{margin:0;padding:.6rem;border:0;background:none;color:var(--mute);border-radius:99px}.xseg button.on{background:var(--main);color:var(--on)}.xseg button:disabled{opacity:.35}.sheet .xt .sw{margin:0;padding:.75rem 1rem}.sheet .xt .act{padding:.9rem;font-size:1.05rem;margin-top:.3rem}
 .au-who{margin-bottom:.6rem}.au-who[hidden]{display:none}.sa input{width:100%;margin-top:.5rem}.sa h3{margin:.9rem 0 .3rem}.sa .act{margin-top:.5rem}body.sub .btop>span{width:2.6rem}
+.opt.skel{height:3rem;opacity:.25;background:var(--line)}
 </style>
 </head>
 <body>
@@ -480,7 +481,7 @@ if(k==='Switch'){const P=d.ports||[];body=`<div class="ports">${P.map(p=>`<i sty
 const a=u?`<a class="ip" href="${esc(u)}" target="_blank" rel="noopener" dir="ltr">${esc(t.ip)}</a>`:`<bdi dir="ltr">${esc(t.ip)}</bdi>`,model=d.model||models()[t.id];
 return `<div class="dc ${up[t.ip]===false?'off':''}"><div class="dtop"><div class="row"><button data-a="dcm" data-k="${t.id}" aria-label="خيارات الجهاز">${ic('more')}</button>${rbBtn(t)}${+cfg.poll?'':'<button data-a="refresh">تحديث</button>'}</div><div style="text-align:left;flex:1;min-width:0"><button class="link" data-a="dopen" data-k="${t.id}">${esc(t.sector)}</button><small>${dstat(t)} ${a}</small>${model?`<small dir="ltr">${esc(model)}</small>`:''}</div></div>
 ${dm===t.id?`<div class="dcmenu"><button data-a="dedit" data-k="${t.id}">${ic('pen')} تعديل</button>${del(t.id).replace('>حذف<',`>${ic('trash')} حذف<`)}</div>`:''}
-<div class="dhead" dir="ltr"><div class="nums">${head.map(([l,v])=>l==='Clients'?`<button class="cl" data-a="dclients" data-k="${t.id}"><b>${esc(v??'--')}</b><small>Clients ›</small></button>`:`<div><b>${esc(v??'--')}</b><small>${l}</small></div>`).join('')}</div>${devPic(t)}</div></div>${diag(d)}${d.auth?`<button class="act" data-a="dedit" data-k="${t.id}">${ic('pen')} اكتب يوزر وباسورد الجهاز</button>`:''}${body}`}
+<div class="dhead" dir="ltr"><div class="nums">${head.map(([l,v])=>l==='Clients'?`<button class="cl" data-a="dclients" data-k="${t.id}"><b>${esc(v??'--')}</b><small>Clients ›</small></button>`:`<div><b>${esc(v??'--')}</b><small>${l}</small></div>`).join('')}</div>${devPic(t)}</div></div>${diag(d,t.id)}${d.auth?`<button class="act" data-a="dedit" data-k="${t.id}">${ic('pen')} اكتب يوزر وباسورد الجهاز</button>`:''}${body}`}
 const rbBtn=t=>(t.brand||'MikroTik')==='MikroTik'?`<button class="rb" data-a="reboot" data-k="${t.id}">↻ ${armed==='rb'+t.id?'تأكيد؟':'إعادة تشغيل'}</button>`:'';
 function devView(t){const u=web(t.ip);
 let h=`<div class="tools"><button data-a="dclose">→ رجوع</button><span></span><button data-a="dmenu" aria-label="القائمة">⋮</button></div>`;
@@ -490,7 +491,7 @@ if(dtab==='dev')h+=`<div class="card"><div class="row mets">${M.map(m=>chip('met
 ${chart(t.id)}</div>
 <div class="grid">${box('Clients',info[t.id]?.clients??'--')}${box('RX Throughput',esc(info[t.id]?.rx??'--'))}${box('TX Throughput',esc(info[t.id]?.tx??'--'))}</div>`;
 else{const L=alive().filter(x=>x.tower==t.id);h+=stations(t)+(L.length?`<h3 class="lh">مربوطين بيه بالبرنامج (${L.length})</h3>`+L.map(x=>`<div class="card"><b>${esc(x.name)}</b><small dir="ltr">${esc(x.user)}</small></div>`).join(''):'')}
-h+=diag(info[t.id]||{});
+h+=diag(info[t.id]||{},t.id);
 return h+`<div class="row">${chip('dtab','cli','المتصلين '+(info[t.id]?.stations?.length??'--'),dtab==='cli')}${chip('dtab','dev','Device',dtab==='dev')}</div>`}
 let bf='',bfrom='',tl='',bm=0;const pinfo={},syncing=new Set();
 const live={},ips={},offs={};
@@ -598,10 +599,16 @@ if(noise!==undefined)d.noise=noise+'dBm';if(snr!==undefined)d.snr=Math.round(snr
 return d}
 async function mimosaRead(ip,log,cred){const a=devAddr(ip),c=own(cred)||{},p=c.p||'';
 if(!p)throw Object.assign(new Error('ماكو كلمة سر للجهاز. اضغط ⋮ على الجهاز ثم تعديل واكتب اليوزر والباسورد.'),{auth:true,missing:true});
-const call=async(n,m,q,o)=>{try{const r=await http(m,{url:'http://'+a.h+'/index.php?q='+q+'&mimosa_ajax=1',...o});log.push('mimosa '+n+': '+r.status);return r}catch(e){log.push('mimosa '+n+': '+why(e));throw e}};
+const base='http://'+a.h+'/',call=async(n,m,q,o)=>{try{const r=await http(m,{url:base+'index.php?q='+q+'&mimosa_ajax=1',...o});log.push('mimosa '+n+': '+r.status);return r}catch(e){log.push('mimosa '+n+': '+why(e));throw e}};
 const body=r=>{let d=r.data;if(typeof d==='string')try{d=JSON.parse(d)}catch(e){return null}return d&&typeof d==='object'?d:null};
-const signIn=async()=>{for(const u of new Set([c.u||'configure','configure'])){const r=await call('login','post','index.login',{headers:{'Content-Type':'application/x-www-form-urlencoded'},data:'username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p)});
-if(r.status===401||r.status===403)continue;const j=r.status===200&&body(r);if(!j)throw new Error('مو جهاز ميموزا');if(j.productName||j.version)return mimo[a.h]={ck:cookie(r),model:String(j.productName||'Mimosa')}}
+// like its own web page: open the page first (some firmware wants that cookie), then sign in
+const jar=(...c)=>Object.entries(Object.fromEntries(c.join('; ').split('; ').filter(Boolean).map(p=>[p.split('=')[0],p]))).map(x=>x[1]).join('; ');
+const signIn=async()=>{let pre='',bad='';try{pre=cookie(await http('get',{url:base,responseType:'text'}))}catch(e){}
+for(const u of new Set([c.u||'configure','configure'])){const r=await call('login','post','index.login',{headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest',Referer:base,...(pre?{Cookie:pre}:{})},data:'username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p)});
+if(r.status===401||r.status===403)continue;const j=r.status===200&&body(r);if(j){if(j.productName||j.version)return mimo[a.h]={ck:jar(pre,cookie(r)),model:String(j.productName||'Mimosa')};continue}
+if(r.status===404||r.status===200)throw new Error('مو جهاز ميموزا');
+bad=String(typeof r.data==='string'?r.data:JSON.stringify(r.data)).split(p).join('***').replace(/\s+/g,' ').slice(0,200)||'(رد فارغ)';log.push('mimosa reply: '+bad)}
+if(bad)throw Object.assign(new Error('الميموزا ما قبلت طلب الدخول. دوس «فحص الميموزا» ودز الملف.'),{shown:true,model:'Mimosa'});
 throw Object.assign(new Error('يوزر أو باسورد الميموزا غلط. صححها من ⋮ ثم تعديل.'),{auth:true})};
 const status=async S=>body(await call('status','get','status.dashboard',{headers:S.ck?{Cookie:S.ck}:{}}));
 let S=mimo[a.h],j=S&&await status(S);
@@ -611,6 +618,19 @@ if(d.signal===undefined){const hide=/pass|psk|key|secret|community|token|cookie|
 log.push('reply: '+(j?flat(j).filter(x=>!hide.test(x[0])).map(x=>x[0]+'='+String(x[1]).slice(0,30)).join(' ; ').slice(0,900):'not JSON'));
 throw Object.assign(new Error('دخلت على '+S.model+' بس ما عرفت أقرا الإشارة. صوّر هذا التقرير كله ودزه.'),{shown:true,model:S.model})}
 return{...d,model:S.model}}
+async function mimosaCheck(id){const t=D.towers.find(t=>t.id===id),a=t&&devAddr(t.ip);if(!a||!window.Capacitor?.Plugins?.CapacitorHttp)return note('الفحص يشتغل من تطبيق APK فقط.');
+note('جاري فحص الجهاز... لا تسد التطبيق');const base='http://'+a.h+'/',head=[],parts=[];let size=0;
+const get_=async u=>{const name=u.slice(base.length-1);try{const r=await http('get',{url:u,responseType:'text',connectTimeout:10000,readTimeout:30000}),d=typeof r.data==='string'?r.data:JSON.stringify(r.data);head.push(name+' | '+r.status+' | '+hdr(r,'content-type')+' | '+String(d).length);return String(d)}catch(e){head.push(name+' | '+why(e));return''}};
+const html=await get_(base);if(!html)return note('ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج.');
+const files=[],add=(f,from)=>{try{const u=new URL(f,from);if(u.origin===new URL(base).origin&&!files.includes(u.href)&&files.length<60&&!/(jquery|bootstrap|highcharts|angular|d3|moment|lodash)[\w.-]*\.js/i.test(u.href))files.push(u.href)}catch(e){}};
+for(const m of html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))add(m[1],base);
+for(const m of html.matchAll(/(?:location(?:\.href)?\s*=|url=)\s*["']?([^"'>;\s]+)/gi)){const page=await get_(new URL(m[1],base).href);parts.push('--- page '+m[1]+'\n'+page.slice(0,4000));for(const s of page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi))add(s[1],new URL(m[1],base).href)}
+for(const u of files){const js=await get_(u);let last=-1;const hits=[];
+for(const k of ['index.login','mimosa_ajax','login','Login','password','status.dashboard','q=']){let i=js.indexOf(k),n=0;for(;i>=0&&n<4;n++,i=js.indexOf(k,i+k.length))hits.push(i)}
+for(const i of hits.sort((a,b)=>a-b)){if(i<last||size>90000)continue;last=i+600;const part='--- '+u.slice(base.length-1)+' @'+i+'\n'+js.slice(Math.max(0,i-200),i+600);parts.push(part);size+=part.length}}
+for(const q of ['status.dashboard','index.login'])parts.push('--- GET '+q+' without sign in\n'+(await get_(base+'index.php?q='+q+'&mimosa_ajax=1')).slice(0,600));
+const text=verText()+' mimosa check\n'+head.join('\n')+'\n\n--- first page\n'+html.slice(0,5000)+'\n\n'+parts.join('\n');
+note('خلص الفحص. شارك الملف وياي.');await give('netpro-mimosa-check.txt',btoa(unescape(encodeURIComponent(text))),'text/plain')}
 async function probe(a,log){let answered=false;for(const sc of schemes(a,'https')){try{const r=await http('get',{url:sc+'://'+a.h+'/',responseType:'text',disableRedirects:true});answered=true;
 log.push([sc+' /:',r.status,hdr(r,'server'),hdr(r,'location'),String(r.data).match(/<title>\s*([^<]{0,60})/i)?.[1]].filter(Boolean).join(' | ').slice(0,160))}catch(e){log.push(sc+' /: '+why(e))}}return answered}
 const fails={};
@@ -627,11 +647,11 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب يوزر وباسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.16';let apkNo='';
+const VER='1.17';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
-const diag=d=>d.err?`<p class="neg">${esc(d.err)}</p>${d.log?.length?`<pre class="diag" dir="ltr">${esc([verText(),...d.log].join('\n'))}</pre>`:''}`:'';
+const diag=(d,id)=>d.err?`<p class="neg">${esc(d.err)}</p>${d.log?.some(l=>l.startsWith('mimosa'))?`<button class="act on" data-a="mcheck" data-k="${id}">فحص الميموزا (ملف)</button>`:''}${d.log?.length?`<pre class="diag" dir="ltr">${esc([verText(),...d.log].join('\n'))}</pre>`:''}`:'';
 const busy=new Set(),nextAt={};let paint=0,pressing=0,dm=0;
 document.addEventListener('touchstart',()=>pressing=Date.now(),{passive:true});
 for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,()=>setTimeout(()=>pressing=0,350),{passive:true});
@@ -708,13 +728,14 @@ return{list:list_,pts:numOr(info.reward_points_balance),bal:await sasBal(call)}}
 document.addEventListener('change',e=>{if(e.target.id!=='ext'||!act?.list)return;act.pick=e.target.value;list()});
 // what a sheet needs from the panel (reading only). It is read ahead when a subscriber is opened and kept for a minute.
 const preRead={},forget=()=>{for(const k in preRead)delete preRead[k]};
-async function readNow(x,type){if(isEL(D.boards.find(b=>b.id==x.board))){const token=await elLogin(x.board),u=await elUser(token,x.user),info=type==='activate'?await elQuote(token,u):{exp:u.manualExpirationDate||'',tests:await elTests(token)};return{el:true,type,sub:x.id,u,...info}}
+async function readNow(x,type){if(TOOLS.includes(type))return isEL(D.boards.find(b=>b.id==x.board))?elToolRead(x,type):sasToolRead(x,type);
+if(isEL(D.boards.find(b=>b.id==x.board))){const token=await elLogin(x.board),u=await elUser(token,x.user),info=type==='activate'?await elQuote(token,u):{exp:u.manualExpirationDate||'',tests:await elTests(token)};return{el:true,type,sub:x.id,u,...info}}
 const call=await ensure(x.board),u=await sasUser(call,x);if(type==='activate'){const j=await call('user/activationData/'+u.id);return{type,sub:x.id,u,info:j.data||j}}
 return{type,sub:x.id,u,info:{},...await sasExtOptions(call,u)}}
 function readPanel(x,type){const k=x.id+':'+type+':'+x.board+':'+x.user,c=preRead[k];if(c&&Date.now()-c.at<6e4)return c.p;
 const p=readNow(x,type);preRead[k]={at:Date.now(),p};p.catch(()=>{if(preRead[k]?.p===p)delete preRead[k]});return p}
 function warm(id,type){const x=D.subs.find(s=>s.id===id),b=x&&D.boards.find(b=>b.id==x.board);
-if(!b||x.deleted||!x.user||!window.Capacitor?.Plugins?.CapacitorHttp||badCred.has(Number(b.id))||!(sas[b.id]||creds()[b.id])||(isEL(b)&&elPend()[x.id]))return;readPanel(x,type).catch(()=>{})}
+if(!b||x.deleted||!x.user||!window.Capacitor?.Plugins?.CapacitorHttp||badCred.has(Number(b.id))||!(sas[b.id]||creds()[b.id])||(isEL(b)&&elPend()[x.id]))return;readPanel(x,type).then(d=>{if(type==='pack')keepPacks(x.board,d.list)}).catch(()=>{})}
 // the answer goes into the open renewal sheet without rebuilding it, so what is being typed stays
 function showRead(){const s=document.querySelector('.sheet'),x=D.subs.find(s=>s.id===open),box=s?.querySelector('#rbox');if(!box||!x||act?.type!=='activate')return list();
 const t=document.createElement('div');t.innerHTML=renewBox(x);const nb=t.querySelector('#rbox'),go=t.querySelector('#rgo');if(!nb||!go)return list();box.replaceWith(nb);s.querySelector('#rgo').replaceWith(go);$('price').dispatchEvent(new Event('input',{bubbles:true}))}
@@ -818,30 +839,38 @@ if(kind==='pass'){let pw='';try{pw=String((await call('user/overview/'+u.id))?.d
 const list_=await sasPacks(call);if(!list_.length)throw new Error('اللوحة ما رجعت أي باقة.');
 const spec=await sasSpec(b);let expired=left(x)<0;try{const d=(await call('user/'+u.id))?.data;if(d?.status&&'expiration'in d.status)expired=d.status.expiration===false}catch(e){}
 return{u,list:list_,cur:list_.findIndex(p=>String(p.id)===String(u.profile_id)),bal:await sasBal(call),types:changeTypes(spec,expired)}}
+// the package list of each board is remembered, so the sheet shows it at once; the panel's answer then replaces it
+const keepPacks=(bid,L)=>put('pk',{...get('pk',{}),[bid]:{at:Date.now(),list:L.map(p=>({id:p.id,name:p.name,cost:p.cost}))}});
+async function cachePacks(bid,ctx){try{if(Date.now()-(get('pk',{})[bid]?.at||0)<864e5)return;const L=isEL(D.boards.find(b=>b.id==bid))?await elAccounts(ctx):await sasPacks(ctx);if(L.length)keepPacks(bid,L)}catch(e){}}
+function fillTool(){const v={};for(const i of ['rn','newpw','ctype'])if($(i))v[i]=$(i).value;const f=document.activeElement?.id,acc=document.querySelector('[name=pwk][value=account]')?.checked;list();
+for(const i in v)if($(i)&&v[i]!=='')$(i).value=v[i];if(acc&&document.querySelector('[name=pwk][value=account]'))document.querySelector('[name=pwk][value=account]').checked=true;if(f&&f in v)$(f)?.focus()}
 async function openTool(kind){const x=D.subs.find(s=>s.id===open),b=D.boards.find(b=>b.id==x.board);panel=kind;armed='';
-const t=tool={sub:x.id,kind,el:isEL(b),err:'',data:null,pick:-1,busy:false};list();
+const t=tool={sub:x.id,kind,el:isEL(b),err:'',data:null,pick:-1,busy:false};
 if(!window.Capacitor?.Plugins?.CapacitorHttp)t.err='هاي تشتغل من تطبيق APK فقط.';
 else if(!b||!x.user)t.err='المشترك يحتاج لوحة ويوزر.';
 else if(!creds()[x.board]&&!sas[x.board])t.err='nocreds';
-else try{t.data=await(t.el?elToolRead(x,kind):sasToolRead(x,kind))}catch(e){t.err='ما تمت القراءة: '+String(e.message||e).slice(0,160)}
-if(tool===t&&panel===kind)list()}
+else{const L=kind==='pack'?get('pk',{})[b.id]?.list||[]:null;t.data={pending:true,...(L?{list:L,cur:L.findIndex(p=>p.name===x.plan),bal:null,types:[]}:{})}}
+list();if(t.err)return;
+try{const d={...await readPanel(x,kind)};if(kind==='pack')keepPacks(b.id,d.list);if(tool!==t||panel!==kind)return;
+if(t.pick>=0){const id=t.data.list[t.pick]?.id;t.pick=d.list.findIndex(p=>p.id===id);if(t.pick===d.cur)t.pick=-1}t.data=d;fillTool()}
+catch(e){if(tool!==t)return;t.data=null;t.err='ما تمت القراءة: '+String(e.message||e).slice(0,160);if(panel===kind)list()}}
 function toolBox(x){const t=tool,kind=panel;if(!t||t.sub!==x.id||t.kind!==kind)return '';
 if(t.err==='nocreds')return '<p>باسورد هاي اللوحة ما محفوظ بالتلفون. ضيفه مرة وحدة من تعديل اللوحة.</p><button class="act on" data-a="gocreds">تعديل اللوحة</button>';
 if(t.err)return `<p class="neg">${esc(t.err)}</p><button class="act" data-a="tool" data-k="${kind}">إعادة المحاولة</button>`;
-const a=t.data;if(!a)return '<p>جاري القراءة من اللوحة...</p>';
+const a=t.data;if(!a)return '';const off=a.pending?'disabled':'';
 if(t.busy)return '<p>جاري التنفيذ... لا تسد التطبيق.</p>';
 const money=v=>v===null||v===undefined?'--':num(v)+' د.ع';
-if(kind==='pack'){const can=t.el||a.types.length,rows=a.list.map((p,i)=>`<button class="opt ${i===a.cur?'cur':''} ${i===t.pick?'on':''}" data-a="pickpack" data-k="${i}" ${i===a.cur||!can?'disabled':''}><span>${esc(p.name)}${i===a.cur?' <small>الحالية</small>':''}</span>${t.el?`<b>${money(p.cost)}</b>`:''}</button>`).join('');
-const when=t.el?'':a.types.length?`<label class="when">وقت التغيير<select id="ctype">${a.types.map(v=>`<option value="${esc(v)}">${esc(typeName(v))}</option>`).join('')}</select></label>`:'<p class="neg">ما كدرت أقرا خيارات التغيير من لوحتك، فما أرسل شي. سوّ «فحص اللوحة» ودز الملف.</p>';
-return `<div class="line cost"><span>رصيد اللوحة</span><b>${money(a.bal)}</b></div><div class="opts">${rows}</div>${when}`+(can?`<button class="act on" id="dopack" data-a="dopack" ${t.pick<0?'disabled':''}>${t.pick<0?'اختر باقة':'تغيير إلى '+esc(a.list[t.pick].name)}</button>`:'')}
-if(kind==='user')return `<div class="line cost"><span>اليوزر الحالي باللوحة</span><b dir="ltr">${esc(t.el?a.u.userID:a.u.username)}</b></div><input id="rn" type="text" dir="ltr" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="اليوزر الجديد" aria-label="اليوزر الجديد"><button class="act on" data-a="dorename">تغيير اليوزر باللوحة</button><p class="neg">بعد التغيير لازم تغير اليوزر براوتر المشترك، وإلا ينقطع عنده النت.</p>${t.el?'<small>تغيير اليوزر بإيرثلنك تجريبي: جربه أول على مشترك تجريبي. البرنامج يقرا من اللوحة بعدها، وإذا ما تغير يبقي القديم.</small>':'<small>جربه أول مرة على مشترك تجريبي.</small>'}`;
-if(kind==='pass'&&!t.el)return `<div class="line cost"><span>الباسورد الحالي</span></div><p id="curpw" dir="ltr">${esc(a.pw||'ما رجعت اللوحة باسورد')}</p>`+(a.idField?`<input id="newpw" type="text" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد"><button class="act on" data-a="dopass">تغيير الباسورد</button>`:'<p class="neg">ما كدرت أقرا طريقة تغيير الباسورد من لوحتك. سوّ «فحص اللوحة» ودز الملف.</p>');
-if(kind==='onoff')return `<div class="box"><div class="line cost"><span>حالة المشترك باللوحة</span><b class="${a.active?'ok':'neg'}">${a.active?'فعال':'معطل'}</b></div></div><button class="act ${a.active?'red':'on'}" data-a="doonoff">${a.active?'تعطيل المشترك':'تشغيل المشترك'}</button>`;
+if(kind==='pack'){const can=a.pending||t.el||a.types.length,rows=a.pending&&!a.list.length?'<button class="opt skel" disabled></button>'.repeat(3):a.list.map((p,i)=>`<button class="opt ${i===a.cur?'cur':''} ${i===t.pick?'on':''}" data-a="pickpack" data-k="${i}" ${i===a.cur||!can?'disabled':''}><span>${esc(p.name)}${i===a.cur?' <small>الحالية</small>':''}</span>${t.el?`<b>${money(p.cost)}</b>`:''}</button>`).join('');
+const when=t.el||a.pending?'':a.types.length?`<label class="when">وقت التغيير<select id="ctype">${a.types.map(v=>`<option value="${esc(v)}">${esc(typeName(v))}</option>`).join('')}</select></label>`:'<p class="neg">ما كدرت أقرا خيارات التغيير من لوحتك، فما أرسل شي. سوّ «فحص اللوحة» ودز الملف.</p>';
+return `<div class="line cost"><span>رصيد اللوحة</span><b>${money(a.bal)}</b></div><div class="opts">${rows}</div>${when}`+(can?`<button class="act on" id="dopack" data-a="dopack" ${t.pick<0||a.pending?'disabled':''}>${t.pick<0?'اختر باقة':'تغيير إلى '+esc(a.list[t.pick].name)}</button>`:'')}
+if(kind==='user')return `<div class="line cost"><span>اليوزر الحالي باللوحة</span><b dir="ltr">${esc(a.pending?x.user:t.el?a.u.userID:a.u.username)}</b></div><input id="rn" type="text" dir="ltr" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="اليوزر الجديد" aria-label="اليوزر الجديد"><button class="act on" data-a="dorename" ${off}>تغيير اليوزر باللوحة</button><p class="neg">بعد التغيير لازم تغير اليوزر براوتر المشترك، وإلا ينقطع عنده النت.</p>${t.el?'<small>تغيير اليوزر بإيرثلنك تجريبي: جربه أول على مشترك تجريبي. البرنامج يقرا من اللوحة بعدها، وإذا ما تغير يبقي القديم.</small>':'<small>جربه أول مرة على مشترك تجريبي.</small>'}`;
+if(kind==='pass'&&!t.el)return `<div class="line cost"><span>الباسورد الحالي</span></div><p id="curpw" dir="ltr">${esc(a.pending?'--':a.pw||'ما رجعت اللوحة باسورد')}</p>`+(a.idField||a.pending?`<input id="newpw" type="text" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد"><button class="act on" data-a="dopass" ${off}>تغيير الباسورد</button>`:'<p class="neg">ما كدرت أقرا طريقة تغيير الباسورد من لوحتك. سوّ «فحص اللوحة» ودز الملف.</p>');
+if(kind==='onoff')return `<div class="box"><div class="line cost"><span>حالة المشترك باللوحة</span><b class="${a.pending?'':a.active?'ok':'neg'}">${a.pending?'--':a.active?'فعال':'معطل'}</b></div></div><button class="act ${a.pending?'':a.active?'red':'on'}" data-a="doonoff" ${off}>${a.pending?'تعطيل / تشغيل':a.active?'تعطيل المشترك':'تشغيل المشترك'}</button>`;
 return `<input id="newpw" type="text" dir="ltr" autocapitalize="off" autocomplete="off" placeholder="الباسورد الجديد" aria-label="الباسورد الجديد">
 <div class="two tog"><label><input type="radio" name="pwk" value="" checked><span>باسورد الاتصال</span></label><label><input type="radio" name="pwk" value="account"><span>باسورد الحساب</span></label></div>
-<button class="act on" data-a="dopass">تغيير الباسورد</button><button class="act" data-a="showpw">عرض الحالي</button><p id="curpw" dir="ltr"></p>`}
+<button class="act on" data-a="dopass" ${off}>تغيير الباسورد</button><button class="act" data-a="showpw" ${off}>عرض الحالي</button><p id="curpw" dir="ltr"></p>`}
 // shared guard for the three changes
-async function toolRun(fn){const t=tool,x=D.subs.find(s=>s.id===t?.sub);if(!x||t.busy||!t.data)return;
+async function toolRun(fn){const t=tool,x=D.subs.find(s=>s.id===t?.sub);if(!x||t.busy||!t.data||t.data.pending)return;
 if(!paidOk)return note('انتهى اشتراكك في نت برو.');if(cfg.pin&&prompt('رمز القفل')!==cfg.pin)return note('الرمز غلط');
 t.busy=true;working++;forget();list();note('جاري التنفيذ... لا تسد التطبيق');let msg='',sent=false;
 try{const ctx=t.el?await elLogin(x.board):await ensure(x.board);msg=await fn(ctx,x,t.data,()=>{sent=true})}
@@ -866,7 +895,7 @@ function sasChangePass(pw){return toolRun(async(call,x,a,mark)=>{mark();
 sasAccepted(await call('user/password',{[a.idField]:a.u.id,new_password:pw,confirm_password:pw}));
 let now='';try{now=String((await call('user/overview/'+a.u.id))?.data?.password??'')}catch(e){}
 return now===pw?'تغير الباسورد وتأكدت منه.':'اللوحة قبلت تغيير الباسورد.'})}
-function changePack(){const t=tool,p=t?.data?.list?.[t.pick];if(!p)return;if(!t.el){const v=$('ctype')?.value,type=t.data.types.find(x=>String(x)===v);return type===undefined?undefined:sasChangePack(p,type)}
+function changePack(){const t=tool,p=t?.data?.list?.[t.pick];if(!p||t.data.pending)return;if(!t.el){const v=$('ctype')?.value,type=t.data.types.find(x=>String(x)===v);return type===undefined?undefined:sasChangePack(p,type)}
 return toolRun(async(token,x,a,mark)=>{const u=a.u,before=await elBal(token);let why=null;mark();
 try{accepted(await elCall('user/chnageaccounttype',null,token,{userindex:u.userIndex,userIndex:u.userIndex,userid:u.userID,UserID:u.userID,accountIndex:p.id,AccountIndex:p.id,accountId:p.id,AccountID:p.id}))}catch(e){if(e.refused)throw e;why=e}
 let done=false;try{const d=await elDetail(token,u),n=await elUser(token,x.user);done=String(accOf(d,n))===String(p.id)||(n.accountName||d.accountName)===p.name}catch(e){}
@@ -879,19 +908,19 @@ const cleanObj=v=>Array.isArray(v)?v.filter(i=>i!==null&&i!=='').map(cleanObj):v
 function togglePayload(d,idx,on){const o=cleanObj(d),set=(keys,v)=>{const have=keys.filter(k=>k in o);(have.length?have:[keys[0]]).forEach(k=>o[k]=v)};
 o.userIndex=idx;for(const k of ['userObject','UserObject','onlineSession','OnlineSession'])if(o[k]&&typeof o[k]==='object')o[k].userIndex=idx;
 set(['userActive','UserActive'],true);set(['userActiveManage','UserActiveManage'],on);set(['isBlocked','IsBlocked'],false);return o}
-function toggleUser(){if(!tool?.data)return;const on=!tool.data.active;if(!tool.el)return sasToggle(on);
+function toggleUser(){if(!tool?.data||tool.data.pending)return;const on=!tool.data.active;if(!tool.el)return sasToggle(on);
 return toolRun(async(token,x,a,mark)=>{const u=a.u,d=await elDetail(token,u);if(!d.userID&&!d.UserID&&!d.userObject)throw new Error('اللوحة ما رجعت بيانات المشترك كاملة.');
 let why=null;mark();try{accepted(await elCall('user/'+u.userIndex,null,token,togglePayload(d,u.userIndex,on)))}catch(e){if(e.refused)throw e;why=e}
 let now=null;try{now=activeOf(await elDetail(token,u),u)}catch(e){}
 if(now===on){const k=String(x.user).trim().toLowerCase();(offs[x.board]||=new Set())[on?'delete':'add'](k);return on?'تشغل المشترك.':'تعطل المشترك.'}if(why)throw why;return 'ما تغيرت الحالة باللوحة، رغم إنها قبلت الطلب. تأكد من تطبيق الوكيل.'})}
-function changePass(){const t=tool,pw=$('newpw')?.value.trim(),acc=document.querySelector('[name=pwk]:checked')?.value==='account';if(!t?.data)return;
+function changePass(){const t=tool,pw=$('newpw')?.value.trim(),acc=document.querySelector('[name=pwk]:checked')?.value==='account';if(!t?.data||t.data.pending)return;
 if(!pw||/\s/.test(pw))return note('اكتب باسورد جديد بدون فراغات.');
 if(!t.el)return t.data.idField?sasChangePass(pw):undefined;
 return toolRun(async(token,x,a,mark)=>{const u=a.u,who={userindex:u.userIndex,userid:u.userID};mark();
 accepted(await elCall(acc?'user/changeaccountpassword':'user/changepassword',null,token,{...who,NewPassword:pw}));
 let now='';try{now=(await elCall(acc?'user/showaccountpassword':'user/showpassword',null,token,who)).value}catch(e){}
 return now===pw?'تغير الباسورد وتأكدت منه.':'اللوحة قبلت تغيير الباسورد.'})}
-async function showPass(){const t=tool,x=D.subs.find(s=>s.id===t?.sub);if(!x||!t.data)return;const acc=document.querySelector('[name=pwk]:checked')?.value==='account';
+async function showPass(){const t=tool,x=D.subs.find(s=>s.id===t?.sub);if(!x||!t.data||t.data.pending)return;const acc=document.querySelector('[name=pwk]:checked')?.value==='account';
 $('curpw').textContent='...';try{const token=await elLogin(x.board),u=t.data.u,r=await elCall(acc?'user/showaccountpassword':'user/showpassword',null,token,{userindex:u.userIndex,userid:u.userID});
 if($('curpw'))$('curpw').textContent=typeof r.value==='string'&&r.value?r.value:'ما رجعت اللوحة باسورد'}catch(e){if($('curpw'))$('curpw').textContent='';note('ما تمت القراءة: '+String(e.message||e).slice(0,120))}}
 // change the username on the panel itself, then read it back. The app keeps the old name unless the panel shows the new one.
@@ -900,7 +929,7 @@ o.userIndex=idx;const all=[o,...['userObject','UserObject','onlineSession','Onli
 for(const x of all){if(x!==o)x.userIndex=idx;for(const k of Object.keys(x))if(/^user_?(id|name)$/i.test(k)&&same(x[k])){x[k]=nv;hit++}}
 return hit?o:null}
 const panelName=d=>String(d.userID??d.UserID??d.userObject?.userId??d.userObject?.userID??'').trim();
-function renameUser(){const t=tool;if(!t?.data)return;let nv=$('rn').value.trim();const old=String((t.el?t.data.u.userID:t.data.u.username)||'').trim(),suffix=old.match(/@[^@\s]+$/)?.[0]||'';
+function renameUser(){const t=tool;if(!t?.data||t.data.pending)return;let nv=$('rn').value.trim();const old=String((t.el?t.data.u.userID:t.data.u.username)||'').trim(),suffix=old.match(/@[^@\s]+$/)?.[0]||'';
 if(nv&&!nv.includes('@'))nv+=suffix;
 if(!/^[A-Za-z0-9._-]+(@[A-Za-z0-9._-]+)?$/.test(nv))return note('اليوزر غلط. حروف إنكليزية وأرقام بدون فراغات.');
 if(suffix&&nv.slice(nv.indexOf('@')).toLowerCase()!==suffix.toLowerCase())return note('ما يصير تغير الي بعد @، لازم يبقى '+suffix);
@@ -1109,7 +1138,7 @@ try{const v=Number((await elCall('affiliate/deposit/balance',null,token)).value)
 const users=[],seen=new Set();
 for(let i=0;i<200;i++){const v=(await elCall('user/all',{StartIndex:users.length,RowCount:200,OrderDescending:'false'},token)).value,L=v?.itemsList;if(!Array.isArray(L))throw new Error('رد غير متوقع: '+JSON.stringify(v??null).slice(0,100));
 const before=users.length;for(const u of L){const k=u.userIndex||u.userID;if(!seen.has(k)){seen.add(k);users.push(u)}}if(users.length===before||users.length>=(v.totalCount||0))break}
-elSeen=users;const exp=elExpiry(users),have=subsOf(id);let add=0,upd=0,sample='';const on_=new Set(),ip=new Map();
+cachePacks(id,token);elSeen=users;const exp=elExpiry(users),have=subsOf(id);let add=0,upd=0,sample='';const on_=new Set(),ip=new Map();
 for(const u of users){const name=String(u.userID||'').trim();if(!name)continue;const key=name.toLowerCase(),left_=Number(u.activeDaysLeft);let e=exp(u);if(left_>0&&(!e||e.slice(0,10)<day())){const t=new Date();t.setDate(t.getDate()+left_);e=day(t)+' 23:59:00'}const info={board:id,plan:u.accountName||'',...(e?{expt:e,exp:e.slice(0,10)}:{})};
 if(!sample&&e&&u.manualExpirationDate)sample=u.manualExpirationDate+' ← '+e.slice(0,10);
 const x=have.get(key)||have.get(key.split('@')[0]);if(x){Object.assign(x,info);x.user=name;x.phone||=u.mobileNumber||'';upd++}else{D.subs.push({id:uid(),name:u.displayName||name,user:name,phone:u.mobileNumber||'',price:0,open:0,tower:'',notes:'',exp:'',expt:'',manager:'',...info});add++}
@@ -1120,7 +1149,7 @@ catch(e){if(!quiet)note('ما تمت مزامنة EarthLink: '+String(e.message|
 async function sasSync(id,quiet){if(quiet&&badCred.has(Number(id)))return;if(isEL(D.boards.find(b=>b.id===id)))return elSync(id,quiet);const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)return note('المزامنة تشتغل من تطبيق APK فقط.');
 const b=D.boards.find(b=>b.id===id),c=creds()[id],user=c?.u,password=c?.p;if(!user||!password)return note('أضف يوزر ورمز الساس من تعديل اللوحة.');
 if(syncing.has(id))return;syncing.add(id);paintBoards();
-try{const call=await sasConnect(b,user,password,quiet);
+try{const call=await sasConnect(b,user,password,quiet);cachePacks(id,call);
 try{const r=await call('auth'),cl=r.client||r;pinfo[id]={balance:cl.balance,points:cl.reward_points??cl.points}}catch(e){}
 const all=async route=>{const out=[];for(let page=1;page<=60;page++){const j=await call(route,{page,count:200,sortBy:'username',direction:'asc',search:''});if(!Array.isArray(j.data))throw new Error('رد غير متوقع');out.push(...j.data);if(page>=(j.last_page||1))break}return out};
 const users=await all('index/user');
@@ -1420,7 +1449,7 @@ if(a==='gocreds'){bf='';tl='';const b=D.boards.find(b=>b.id==D.subs.find(s=>s.id
 if(a==='prep'){forget();return prepare(k)}
 if(a==='doact')return confirmAct();
 if(a==='tool')return openTool(k);
-if(a==='pickpack'){tool.pick=Number(k);document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.dataset.k===k));const g=$('dopack');g.disabled=false;g.textContent='تغيير إلى '+tool.data.list[tool.pick].name;return}
+if(a==='pickpack'){tool.pick=Number(k);document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o.dataset.k===k));const g=$('dopack');g.disabled=!!tool.data.pending;g.textContent='تغيير إلى '+tool.data.list[tool.pick].name;return}
 if(a==='dorename')return renameUser();
 if(a==='dopack')return changePack();if(a==='doonoff')return toggleUser();if(a==='dopass')return changePass();if(a==='showpw')return showPass();
 if(a==='newel'){bm=0;list();return openNew(Number(k))}
@@ -1455,10 +1484,11 @@ if(a==='dclose'){dev=0;edit=null;form();return draw()}
 if(a==='dmenu'){menu=!menu;return list()}
 if(a==='dtab'){dtab=k;return list()}
 if(a==='metric'){metric=k;return list()}
+if(a==='mcheck')return mimosaCheck(Number(k)).catch(e=>note('ما تم الفحص: '+String(e.message||e).slice(0,140)));
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
 if(a==='close'){if(goBack())return;open=0;armed='';edit=null;form();return draw()}
-if(a==='panel'){if(k==='more'&&panel!=='more')warm(open,'extend');panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
+if(a==='panel'){if(k==='more'&&panel!=='more'){warm(open,'extend');warm(open,'pack')}panel=panel===k?'':k;armed='';mform.v=mform.n='';list();if(panel==='debt'||panel==='pay'){scrollTo(0,0);$(panel==='pay'?'p'+open:'da')?.focus()}if(panel==='renew'){const x=D.subs.find(s=>s.id===open);act=null;renewErr='';if((sas[x.board]||creds()[x.board])&&x.user)return prepare('activate')}if(panel)$('list').querySelector('.card input,.card textarea,.card .act')?.scrollIntoView({block:'center'});return}
 if(a==='payall'){const x=D.subs.find(s=>s.id===open);mform.v=String(debt(x)/1000);return list()}
 if(a==='adddebt'){const v=thou($('da').value);if(!(v>0))return $('da').focus();D.log.push({id:uid(),type:'debt',sub:open,amt:v,note:$('dn').value.trim(),date:day()});panel='';save();return draw()}
 if(a==='savenote'){const x=D.subs.find(s=>s.id===open);x.notes=$('nt').value.trim();did('عدل ملاحظة '+x.name);panel='';save();return draw()}
@@ -1488,7 +1518,7 @@ if(edit){Object.assign(edit,o);edit=null}else{o.id||=uid();adding=false;if(tab==
 save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,uid:j.user?.id||ses?.uid,email:j.user?.email||ses?.email,name:j.user?.user_metadata?.name||ses?.name};put('ses',ses)}
 // what stays on the phone: a normal sign-out keeps settings and unconfirmed payments, another account gets none of it
-const PRIVATE=['ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
+const PRIVATE=['pk','ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
 function wipe(all){[...PRIVATE,...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k))}
 const LEGAL='<b>سياسة الخصوصية</b><p>نحفظ حسابك وبيانات مشتركيك في قاعدة بيانات سحابية، وكل حساب يشوف بياناته فقط. كلمات سر اللوحات والأجهزة تنحفظ بجهازك فقط. ما نبيع بياناتك. تكدر تحذف حسابك وكل بياناتك من الإعدادات بأي وقت، وتبقى بالنسخ الاحتياطية المشفرة لحد 30 يوم، ونحتفظ ببصمة للإيميل حتى ما تتكرر الفترة التجريبية.</p><b>شروط الخدمة</b><p>أنت مسؤول عن صحة بياناتك، وعن عمليات التفعيل من رصيد لوحتك، وعن موافقة مشتركيك على مراسلتهم.</p>';
 let view='in',sentKind='signup',recovery='';
