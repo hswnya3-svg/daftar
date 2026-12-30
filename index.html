@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://hywudvfkluyuegvqezvh.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -152,7 +154,7 @@ body{--top:var(--sat)}body.app{--top:max(var(--sat),2.5rem)}body.app.off{--top:v
 .dpage{position:fixed;left:0;right:0;top:var(--top);bottom:var(--sab);max-width:36rem;margin:auto;z-index:1;background:var(--bg);display:flex;flex-direction:column;gap:.45rem;padding:.45rem 1rem .6rem}
 .dpage .stools{flex:none;margin:0}.dpage .stools .tbtn{width:3.1rem;height:3.1rem}.dpage .stools .back{width:2rem}
 .dpage .hero.sub{flex:none;min-height:clamp(8.4rem,20.5vh,11rem);margin:0;padding:clamp(.65rem,1.8vh,1.1rem) 1.15rem;gap:.3rem;border-radius:22px}.dpage .hero.sub small{font-size:.85rem;line-height:1.35;display:block}.dpage .hero.sub .big{font-size:clamp(1.25rem,3vh,1.6rem);line-height:1.45}.dpage .hero.sub .brand{font-size:2.5rem;font-weight:800;line-height:1.1;top:clamp(.65rem,1.8vh,1.1rem);left:1.15rem}.dpage .hero.sub .brand.el{font-size:1.25rem}.dpage .hero.sub>div:first-of-type{padding-left:6.5rem}
-.dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.55rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(1.8rem,4.2vh,2.15rem);align-items:center;min-height:1.45rem;padding:0;line-height:1.35;font-size:clamp(.76rem,1.75vh,.87rem)}.dpage .info_ .line b bdi{font-size:.95em}.dpage .info_ a.cpe{color:var(--main);text-decoration:none;unicode-bidi:isolate;padding:.35rem 0}.dpage .info_ [data-copy] bdi{-webkit-user-select:none;user-select:none}.tglink{white-space:pre-wrap;word-break:break-all;font-size:.8rem;text-align:left}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
+.dpage .info_{flex:0 1 auto;min-height:0;overflow:auto;margin:0;padding:.55rem 1.25rem;border-radius:22px;display:flex;flex-direction:column}.dpage .info_ .line{flex:0 1 clamp(1.8rem,4.2vh,2.15rem);align-items:center;min-height:1.45rem;padding:0;line-height:1.35;font-size:clamp(.76rem,1.75vh,.87rem)}.dpage .info_ .line b bdi{font-size:.95em}.dpage .info_ a.cpe{color:var(--main);text-decoration:none;unicode-bidi:isolate;padding:.35rem 0}.dpage .info_ [data-copy] bdi{-webkit-user-select:none;user-select:none}.legal h4{margin:.8rem 0 .2rem;font-size:1rem}.legal b{display:block;margin:.6rem 0 0}.legal p,.legal ul{margin:.2rem 0;font-weight:400}.legal ul{padding-inline-start:1.1rem}.legal{text-align:start}.tglink{white-space:pre-wrap;word-break:break-all;font-size:.8rem;text-align:left}.dpage .info_ .dash{display:inline-block;margin:0;padding:0 .7rem;line-height:1.35}
 .dpage .foot{position:static;flex:none;max-width:none;margin:auto 0 0;padding:0;background:none}.dpage .foot .act{height:clamp(2.6rem,5.6vh,3rem);margin:0 0 0}.dpage .foot .act+.act{margin-top:.4rem}
 @media print{.dpage{position:static}}
 *{-webkit-tap-highlight-color:transparent}
@@ -194,9 +196,8 @@ main{padding-bottom:6rem!important}
 </div>
 </main>
 <nav id="nav"></nav>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="crypto-js.min.js"></script>
 <script>
 const T={s:'المشتركين',t:'الأجهزة',i:'الإحصائيات',m:'المزيد'},K=['Sector','Link','Switch','Ping'];
 let flt='all',open=0,adding=false,kind='Sector',tw='',page='';
@@ -692,7 +693,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.28';let apkNo='';
+const VER='1.29';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1391,7 +1392,7 @@ const sales=k.reduce((t,l)=>t+l.amt,0),cost=k.reduce((t,l)=>t+Number(l.cost),0),
 return{sales,cost,out,gain:sales-cost,net:sales-cost-out,count:k.length,unknown:r.length-k.length}}
 function profitCard(){const m=gains(day().slice(0,7)),d=new Date(day()+'T12:00');d.setDate(0);const before=gains(day(d).slice(0,7)),row=(l,v)=>`<div class="line"><span>${l}</span><b>${num(v)}</b></div>`;
 return `<div class="card profit"><small>ربح هذا الشهر (د.ع)</small><div class="big ${m.net<0?'neg':'ok'}">${num(m.net)}</div>
-${row('أسعار التفعيلات ('+m.count+')',m.sales)}${row('تكلفة اللوحة',-m.cost)}${row('المصروفات',-m.out)}${row('ربح تفعيلات اليوم',gains(day()).gain)}${row('ربح الشهر الفات',before.net)}
+${row('أسعار التفعيلات ('+m.count+')',m.sales)}${row('تكلفة اللوحة',-m.cost||0)}${row('المصروفات',-m.out||0)}${row('ربح تفعيلات اليوم',gains(day()).gain)}${row('ربح الشهر الفات',before.net)}
 <small>يتحسب من التفعيلات الي تصير من داخل البرنامج.${m.unknown?' هذا الشهر '+m.unknown+' تجديد بدون تكلفة معروفة، وما محسوب.':''} تكلفة التمديد وتغيير الباقة تنضاف للمصروفات لحالها. لا تسجل تعبئة رصيد اللوحة كمصروف.</small></div>`}
 function list(){
 let h='';
@@ -1491,11 +1492,14 @@ h+=`<div class="card"><label>استيراد إلى لوحة<select data-map="_bo
 h+=`<div class="card">${F.map(([k,l])=>`<label>${l}<select data-map="${k}"><option value="">بدون</option>${imp.cols.map(c=>`<option ${pick[k]===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`).join('')}</div>`;
 if(x)h+=`<div class="card"><b>معاينة أول سطر</b>${F.map(([k,l])=>`<div class="line"><span>${l}</span><bdi dir="auto">${esc(x[k])||'--'}</bdi></div>`).join('')}</div>`;
 return h+`<p>أسطر الملف: ${imp.rows.length} | راح ينضاف: ${f.length}</p><button class="act on" data-a="doimp">استيراد ${f.length} مشترك</button>`}
-async function readFile(file){if(!window.XLSX)return note('أداة Excel ما تحمّلت. تأكد من النت، وسد البرنامج وافتحه.');try{const csv=/\.csv$/i.test(file.name);
-const wb=XLSX.read(csv?await file.text():await file.arrayBuffer(),{type:csv?'string':'array',raw:csv,cellDates:true});
-const sh=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sh,{defval:''});
+// the chosen file is parsed apart from the app, so a booby-trapped one cannot touch the page
+const readBook=(d,csv)=>new Promise((ok,no)=>{const src='importScripts('+JSON.stringify(new URL('xlsx.full.min.js',location.href).href)+');onmessage=e=>{try{const wb=XLSX.read(e.data.d,{type:e.data.csv?"string":"array",raw:e.data.csv,cellDates:true});postMessage({rows:XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""})})}catch(x){postMessage({err:String(x)})}}';
+const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=new Worker(u),end=()=>{clearTimeout(t);w.terminate();URL.revokeObjectURL(u)},t=setTimeout(()=>{end();no('slow')},60000);
+w.onmessage=e=>{end();e.data.err?no(e.data.err):ok(e.data.rows)};w.onerror=e=>{e.preventDefault();end();no('load')};w.postMessage({d,csv})});
+async function readFile(file){try{const csv=/\.csv$/i.test(file.name);
+const rows=await readBook(csv?await file.text():await file.arrayBuffer(),csv);
 if(!rows.length)throw 0;imp={rows,cols:Object.keys(rows[0])};pick={};done='';for(const[k]of F)pick[k]=imp.cols.find(c=>G[k].test(c))||'';list()}
-catch(e){note('ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
+catch(e){note(e==='load'?'أداة Excel ما تحمّلت. تأكد من النت، وسد البرنامج وافتحه.':'ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
 $('list').onchange=e=>{const t=e.target;if(t.dataset.mt){put('mt',{...get('mt',{u:'admin'}),[t.dataset.mt]:t.value});return note('انحفظ')}if(t.dataset.nano){put('nano',{...get('nano',{u:'ubnt'}),[t.dataset.nano]:t.value});return note('انحفظ')}if(t.dataset.set){const k=t.dataset.set;let v=t.value;
 if(k==='pin'&&cfg.pin&&prompt('اكتب الرمز الحالي')!==cfg.pin){t.value='';return note('الرمز غلط')}
 if(v==='true'||v==='false')v=v==='true';cfg[k]=v;put('cfg',cfg);if(k==='pin'){note(v?'انحفظ الرمز':'انلغى القفل');list()}if(k==='alarm'||k==='lead')setAlarms();return}if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
@@ -1601,7 +1605,7 @@ function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.n
 // what stays on the phone: a normal sign-out keeps settings and unconfirmed payments, another account gets none of it
 const PRIVATE=['tg','pk','ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
 function wipe(all){tg=tgL=null;tgAt=0;[...PRIVATE,...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k))}
-const LEGAL='<b>سياسة الخصوصية</b><p>نحفظ حسابك وبيانات مشتركيك في قاعدة بيانات سحابية، وكل حساب يشوف بياناته فقط. كلمات سر اللوحات والأجهزة تنحفظ بجهازك فقط. إذا انضم مشترك لبوت تيليجرام نحفظ رقم محادثته حتى نرسل له الإشعارات، والرسائل تمر عبر تيليجرام. ما نبيع بياناتك. تكدر تحذف حسابك وكل بياناتك من الإعدادات بأي وقت، وتبقى بالنسخ الاحتياطية المشفرة لحد 30 يوم، ونحتفظ ببصمة للإيميل حتى ما تتكرر الفترة التجريبية.</p><b>شروط الخدمة</b><p>أنت مسؤول عن صحة بياناتك، وعن عمليات التفعيل من رصيد لوحتك، وعن موافقة مشتركيك على مراسلتهم.</p>';
+const LEGAL='<div class="legal"><h4>سياسة الخصوصية</h4><b>ما هو «نت برو»</b><p>تطبيق لأصحاب شبكات الإنترنت لإدارة المشتركين والديون والتفعيلات وأجهزة الأبراج.</p><b>البيانات التي نحفظها على الخادم</b><ul><li>بيانات حسابك: الاسم والإيميل. كلمة المرور تُحفظ مشفّرة ولا يمكننا قراءتها.</li><li>بيانات مشتركيك التي تضيفها أو تستوردها: الاسم، الهاتف، اسم المستخدم، الباقة، تاريخ الانتهاء، الديون والملاحظات.</li><li>سجل العمليات: التسديد والدين والتجديد والمصروفات، ومن نفّذها ومتى.</li><li>اللوحات (الاسم والرابط واسم المستخدم والرصيد) والأجهزة (الاسم وعنوان IP)، والحسابات الفرعية.</li><li>رقم محادثة تيليجرام للمشترك الذي ينضم إلى البوت بنفسه.</li></ul><b>ما لا يصل إلى خادمنا</b><p>كلمات مرور لوحات SAS وEarthLink وأجهزة النانو والميموزا والمايكروتك تبقى على هاتفك فقط، وتُمسح عند تسجيل الخروج. وكلمة مرور المشترك التي تكتبها عند إضافته لا تُحفظ.</p><b>لماذا نستخدم البيانات</b><p>لتشغيل التطبيق، وإرسال إشعارات المشتركين، وإدارة اشتراكك. لا نبيع بياناتك ولا نستخدمها للإعلانات.</p><b>من يستطيع الوصول إليها</b><p>كل حساب يرى بياناته فقط، والحساب الفرعي يرى بيانات صاحب الحساب الذي أنشأه. وصاحب التطبيق يرى قائمة الحسابات (الاسم والإيميل وتاريخ التسجيل والاشتراك وعدد المشتركين)، ويمكنه تقنياً الوصول إلى قاعدة البيانات بصفته مديرها، ولا يطّلع على محتواها إلا للدعم أو الصيانة أو إذا ألزمه القانون.</p><b>جهات تمر بها البيانات</b><ul><li>Supabase: قاعدة البيانات وتسجيل الدخول.</li><li>Cloudflare وGitHub: استضافة التطبيق وملف التثبيت والنسخ الاحتياطية المشفّرة.</li><li>Google: إرسال رسائل تأكيد الإيميل واسترجاع كلمة المرور.</li><li>Telegram: إشعارات المشتركين المنضمين.</li><li>واتساب: فقط عندما ترسل رسالة بنفسك.</li><li>لوحة SAS أو EarthLink التي تربطها: يتصل بها هاتفك مباشرة.</li></ul><b>الحماية</b><p>الاتصال بخوادمنا مشفّر (HTTPS)، وتُؤخذ نسخة احتياطية مشفّرة يومياً. بعض اللوحات والأجهزة تعمل باتصال http غير مشفّر، وهذا خارج تحكمنا.</p><b>الحفظ والحذف</b><p>تستطيع حذف حسابك وبياناته من «المزيد ← الإعدادات». تبقى نسخة في الملفات الاحتياطية المشفّرة مدة 30 يوماً ثم تُحذف. ونحتفظ ببصمة مشفّرة لإيميلك حتى لا تتكرر الفترة التجريبية.</p><b>مشتركوك</b><p>أنت المسؤول عن بيانات مشتركيك وعن أخذ موافقتهم على حفظها ومراسلتهم. ويستطيع المشترك إيقاف إشعارات تيليجرام بإرسال /stop إلى البوت.</p><b>العمر</b><p>الخدمة موجهة لمن عمره 18 سنة فأكثر.</p><b>التغييرات والتواصل</b><p>قد نحدّث هذه السياسة ونغيّر تاريخها. للتواصل: من داخل التطبيق «المزيد ← بلّغ عن مشكلة».</p><h4>شروط الاستخدام</h4><b>القبول</b><p>بإنشائك حساباً أو استخدامك التطبيق فأنت توافق على هذه الشروط وعلى سياسة الخصوصية.</p><b>حسابك</b><p>أدخل بيانات صحيحة، واحفظ كلمة المرور ولا تشاركها. أنت مسؤول عما يحدث في حسابك وفي الحسابات الفرعية التي تنشئها.</p><b>الاشتراك والدفع</b><p>فترة تجريبية مجانية 14 يوماً، مرة واحدة لكل إيميل. بعدها اشتراك شهري أو سنوي بالأسعار وطرق الدفع الظاهرة في صفحة «اشتراكي». عند انتهاء الاشتراك تبقى ترى بياناتك، ويتوقف الحفظ والتفعيل حتى تجدد. استرجاع المبالغ المدفوعة يكون بالاتفاق مع صاحب التطبيق.</p><b>اللوحات والتفعيل</b><p>لا تربط إلا لوحة تملكها أو لديك إذن باستخدامها. التفعيل والتمديد وتغيير الباقة تصرف من رصيدك الحقيقي. إذا لم يصلك رد مؤكد فتأكد من الرصيد قبل إعادة المحاولة.</p><b>ممنوع</b><ul><li>محاولة الوصول إلى حسابات أو بيانات غيرك، أو تعطيل الخدمة.</li><li>إرسال رسائل مزعجة، أو إلى من لم يوافق.</li><li>أي استخدام يخالف القانون العراقي.</li></ul><b>توفر الخدمة وحدود المسؤولية</b><p>نبذل جهدنا لتبقى الخدمة تعمل وبياناتك محفوظة، لكنها تُقدَّم كما هي وقد تتوقف أو تحدث أخطاء، وتعتمد على خدمات ولوحات لا نملكها. احتفظ بنسخة من بياناتك المهمة، ولا نتحمل الخسائر غير المباشرة إلى الحد الذي يسمح به القانون.</p><b>إيقاف الحساب</b><p>يجوز إيقاف الحساب الذي يخالف هذه الشروط. وتستطيع أنت ترك الخدمة وحذف حسابك متى شئت.</p><b>التغييرات والقانون</b><p>قد نحدّث الشروط ونغيّر تاريخها، واستمرارك بالاستخدام يعني موافقتك. يطبَّق القانون العراقي.</p><small>آخر تحديث: 30 كانون الأول 2026</small></div>';
 let view='in',sentKind='signup',recovery='';
 const back_=()=>'?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,''));
 const post=(path,body,extra={})=>tfetch(URL_+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),...extra});
