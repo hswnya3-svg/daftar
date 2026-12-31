@@ -664,19 +664,27 @@ try{await airStatus(g.ip,null,g.cred);const r=await airGet(g.ip,'/survey.json.cg
 catch(e){me.say='ما گدرت أجيب السكاتر: '+why(e)}
 me.busy=false;secDraw(x.id)}
 const secSafe=(n,v)=>!/key|psk|pass|pwd|secret|token|sess|user/i.test(n)&&/essid|ssid|iface|mode|secur|auth|apmac|ap_mac|chan|freq|scan|clksel|country|test|action|lock|wds/i.test(n)?String(v).slice(0,40):'*';
+const secCfg=L=>L.filter(l=>/^(wireless\.1\.(ssid|ap|security\.type|hide_ssid|wds\.status|scan_list\.[\w.]+)|wpasupplicant\.(status|device\.1\.[\w.]+|profile\.1\.network\.1\.(ssid|bssid|key_mgmt|proto))|radio\.1\.(freq|mode|chanbw|ieee_mode|countrycode)|netmode)=/.test(l)&&!/psk|pass|secret|\.key=/i.test(l.split('=')[0])).map(l=>noMac(l).slice(0,400));
+const secCalls=(where,t)=>[...new Set([...t.matchAll(/.{0,50}(apply\.cgi|testmode|cfgupload|fwflash).{0,60}/g)].map(m=>m[0].replace(/\s+/g,' ').trim()))].filter(v=>!/token|key|passw|psk|secret/i.test(v)).slice(0,6).map(v=>where+' > '+v);
 const noMac=v=>String(v).replace(/([0-9a-f]{2}:){5}[0-9a-f]{2}/gi,'-');
 // what the nano's own wireless page sends, so that changing the sector is built from the real thing and not guessed
 async function secReport(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy)return;const g=secStart(x);if(!g)return;
 const me=sec={id:x.id,L:sec.id===x.id?sec.L:undefined,pick:sec.pick,busy:true,say:'دا أجمع التقرير...'};secDraw(x.id);const log=[verText()+' sector report'];
 try{const j=await airStatus(g.ip,null,g.cred);log.push('fw='+j.host?.fwversion+' model='+j.host?.devmodel+' scheme='+webS[devAddr(g.ip).h]+' mode='+j.wireless?.mode+' security='+j.wireless?.security)
 try{const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');log.push('survey '+r.status+': '+noMac(typeof r.data==='string'?r.data:JSON.stringify(r.data)).replace(/\s+/g,' ').slice(0,500))}catch(e){log.push('survey: '+why(e))}
-for(const path of ['/link.cgi'])try{const r=await airGet(g.ip,path),html=String(r.data),doc=new DOMParser().parseFromString(html,'text/html');log.push(path+' '+r.status+' length='+html.length);
-for(const f of doc.querySelectorAll('form'))log.push('form action='+f.getAttribute('action')+' method='+f.getAttribute('method')+' type='+f.getAttribute('enctype'));
-log.push([...doc.querySelectorAll('input[name],select[name],textarea[name]')].map(i=>{const n=i.getAttribute('name');return n+'('+(i.getAttribute('type')||i.tagName.toLowerCase())+')='+secSafe(n,i.tagName==='SELECT'?(i.querySelector('option[selected]')?.getAttribute('value')??''):i.getAttribute('value')??'')}).join(' ; ').slice(0,1800));
-log.push('cgi: '+[...new Set(html.match(/[a-z_.]+\.cgi/gi)||[])].join(' '))}catch(e){log.push(path+': '+why(e))}
+// the settings file: only the lines about which sector and which channels, never a key or a password
+for(const path of ['/cfg.cgi','/getcfg.sh'])try{const r=await airGet(g.ip,path),t=typeof r.data==='string'?r.data:'',L=t.split(/\r?\n/);const keep=secCfg(L);
+log.push(path+' '+r.status+' lines='+L.length+(keep.length?'':' first='+t.slice(0,60).replace(/\s+/g,' ')));log.push(...keep);if(keep.length)break}catch(e){log.push(path+': '+why(e))}
+// how the nano's own pages upload a file and apply it
+const js=new Set();
+for(const path of ['/system.cgi','/link.cgi'])try{const r=await airGet(g.ip,path),html=String(r.data),doc=new DOMParser().parseFromString(html,'text/html');log.push(path+' '+r.status+' length='+html.length);
+for(const f of doc.querySelectorAll('form'))log.push('form action='+f.getAttribute('action')+' method='+f.getAttribute('method')+' type='+f.getAttribute('enctype')+(path==='/system.cgi'?' fields: '+[...f.querySelectorAll('input,select,button')].map(i=>(i.getAttribute('name')||i.getAttribute('id')||'?')+'('+(i.getAttribute('type')||i.tagName.toLowerCase())+')').join(' ').slice(0,300):''));
+for(const q of doc.querySelectorAll('script[src]'))js.add(q.getAttribute('src'));log.push(...secCalls(path,html))}catch(e){log.push(path+': '+why(e))}
+for(const src of [...js].filter(v=>!/jquery|^https?:|^\/\//i.test(v)).slice(0,6))try{const r=await airGet(g.ip,'/'+src.replace(/^\//,''));log.push(...secCalls(src,String(r.data)))}catch(e){}
+log.push('scripts: '+[...js].join(' ').slice(0,300))
 me.say='انسخ التقرير وألصقه بالمحادثة.'}
 catch(e){me.say='ما گدرت أقرأ النانو: '+why(e)}
-me.log=log.join('\n');me.busy=false;secDraw(x.id)}
+me.log=log.join('\n').slice(0,5000);me.busy=false;secDraw(x.id)}
 function sectorBox(x){const s=sec.id===x.id?sec:{},now=nanoInfo[x.id]?.d||{},L=s.L;
 return `<p>مربوط هسه على: <b dir="auto">${esc(secName(x))}</b>${now.signal<0?` <b dir="ltr" class="${quality(now.signal)[0]}">${now.signal} dBm</b>`:''}</p>
 <button class="act on" data-a="secscan" ${s.busy?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(s.say)}</p>`:''}
@@ -803,7 +811,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.43';let apkNo='';
+const VER='1.44';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
