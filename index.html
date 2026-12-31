@@ -275,7 +275,7 @@ function save(){if(!paidOk){// nothing is written after the subscription ends, s
 D=get('data',D);D.boards||=[];setTimeout(()=>{draw();note('انتهى اشتراكك في نت برو، فما انحفظ التغيير.')});return}mine();put('data',D);sync()}
 function start(){const on=!!ses;tab=isSub()&&cfg.start==='t'?'s':cfg.start;document.body.classList.toggle('issub',on&&isSub());$('nav').hidden=!on;$('login').hidden=on;$('app').hidden=!on;document.body.classList.toggle('auth',!on);if(!on)mode('in');if(on){D=get('data',D);D.boards||=[];form();draw();refresh()}}
 async function out(){note('جاري تسجيل الخروج...');await sync();if(!ses)return;note('');if(dirty()&&!confirm('اكو تغييرات ما انحفظت بالسيرفر (ماكو نت أو انتهى الاشتراك).\nإذا تسجل خروج هسه تضيع. تسجل خروج؟'))return;if(cfg.pin){cfg.pin='';put('cfg',cfg)}wipe();location.reload()}
-const num=n=>`<bdi dir="ltr">${n.toLocaleString('en')}</bdi>`;
+const num=n=>`<bdi dir="ltr">${(n??0).toLocaleString('en')}</bdi>`;
 // num is for markup; plain is for messages and other plain text
 const plain=n=>Number(n).toLocaleString('en');
 const debt=x=>D.log.reduce((t,l)=>l.sub!==x.id?t:t+(l.type==='renew'||l.type==='debt'?l.amt:l.type==='pay'?-l.amt:0),x.open||0);
@@ -419,7 +419,7 @@ ${pay?'':`<label class="mlab" for="dn">السبب</label><input id="dn" placehol
 function histPage(x,d){const L=D.log.filter(l=>l.sub===x.id).reverse();
 return `<div class="dpage mpage"><div class="ehead"><button data-a="close" aria-label="رجوع">→</button><h2>سجل العمليات</h2></div>
 <div class="card mwho"><b>${esc(x.name)}</b><span>${d<0?'له رصيد':'الديون'}: <b>${num(Math.abs(d))} د.ع</b></span></div>
-${L.map(l=>`<div class="card hrow"><div class="line"><b class="${l.type==='pay'?'hpay':l.type==='debt'?'hdebt':''}">${{renew:'تجديد',pay:'تسديد',debt:'دين'}[l.type]}</b><b>${num(l.amt)} د.ع</b></div><div class="line"><small>${esc(l.date)}${byName(l)}${l.note?'<br>'+esc(l.note):''}</small>${isSub()?'':del(l.id).replace('data-k','data-log="1" data-k')}</div></div>`).join('')||'<p class="mute">ماكو عمليات بعد.</p>'}</div>`}
+${L.map(l=>`<div class="card hrow"><div class="line"><b class="${l.type==='pay'?'hpay':l.type==='debt'?'hdebt':''}">${{renew:'تجديد',pay:'تسديد',debt:'دين'}[l.type]||'قيد'}</b><b>${num(l.amt)} د.ع</b></div><div class="line"><small>${esc(l.date)}${byName(l)}${l.note?'<br>'+esc(l.note):''}</small>${isSub()?'':del(l.id).replace('data-k','data-log="1" data-k')}</div></div>`).join('')||'<p class="mute">ماكو عمليات بعد.</p>'}</div>`}
 function subCred(x){const has=creds()[x.id],field=(i,l,c)=>`<div class="fl"><i>${ic(i)}</i><fieldset><legend>${l}</legend>${c}</fieldset></div>`;
 return field('person','يوزر اللوحة',`<input name="username" aria-label="يوزر اللوحة" dir="ltr" autocapitalize="off" autocomplete="off" value="${esc(has?.u||x.username)}" required>`)
 +field('keyl','باسورد اللوحة',`<input id="bpw" name="pw" type="password" aria-label="باسورد اللوحة" dir="ltr" autocomplete="new-password" placeholder="${has?'••••••':''}"><button type="button" id="beye" aria-label="إظهار الباسورد">${ic('eyeoff')}</button>`)}
@@ -470,7 +470,7 @@ shownPanel=panel;
 const nc=nanoCard(x);
 return `<div class="dpage${nc?' has-nano':''}"><div class="tools stools"><button class="tbtn back" data-a="close" aria-label="رجوع">${ic('back')}</button><span></span>${tb('debt','إضافة دين')}${tb('bell','تنبيه')}${tb('note','ملاحظة')}${tb('hist','السجل')}${tb('more','المزيد')}</div>
 <div class="hero sub ${gone?'gone':''}"><b class="brand ${bd&&isEL(bd)?'el':''}" dir="ltr">${!bd?'':isEL(bd)?'EarthLink':esc(String(bd.type||'').replace(/\s*\d+$/,''))}</b><div><small>الاسم</small><div class="big">${esc(x.name)}</div></div><div><small>${d<0?'رصيد له':'الديون'}</small><div class="big">${num(Math.abs(d))} د.ع</div></div></div>
-<div class="card info_">${r('الحالة',isOff(x)?'<span class="neg">● معطل</span>':o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${nc?r('السكتر',`<bdi id="secv">${esc(secName(x))}</bdi> <i class="chg">تغيير ‹</i>`,' data-a="panel" data-k="sector"'):t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الباقة',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام',tgJoined(x.id)?'<span class="ok">● منضم</span>':'<span class="dash">غير منضم</span>',' data-a="panel" data-k="tg"')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user),cp(x.user,'اليوزر'))}${r('رقم الهاتف الاول',ltr(tel(x.phone)),cp(tel(x.phone),'الرقم'))}${ip?r('IP',cpe(ip)?`<a class="cpe" href="${esc(cpe(ip))}" target="_blank" rel="noopener" dir="ltr">${esc(ip)}</a>`:ltr(ip)):''}${r('تاريخ انتهاء الإشتراك',x.exp&&`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
+<div class="card info_">${r('الحالة',isOff(x)?'<span class="neg">● معطل</span>':o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${nc?r('السكتر',`<bdi id="secv">${esc(secName(x))}</bdi> <i class="chg">${PL?.admin?'تغيير':'عرض'} ‹</i>`,' data-a="panel" data-k="sector"'):t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الباقة',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام',tgJoined(x.id)?'<span class="ok">● منضم</span>':'<span class="dash">غير منضم</span>',' data-a="panel" data-k="tg"')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user),cp(x.user,'اليوزر'))}${r('رقم الهاتف الاول',ltr(tel(x.phone)),cp(tel(x.phone),'الرقم'))}${ip?r('IP',cpe(ip)?`<a class="cpe" href="${esc(cpe(ip))}" target="_blank" rel="noopener" dir="ltr">${esc(ip)}</a>`:ltr(ip)):''}${r('تاريخ انتهاء الإشتراك',x.exp&&`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
 ${nc}
 <div class="foot"><button class="act" data-a="panel" data-k="pay">${ic('card')} تسديد مبلغ</button><button class="act on" data-a="panel" data-k="renew">${ic('renew')} تجديد الإشتراك</button></div></div>${sheet_}`}
 let dev=0,dtab='dev',metric='Throughput',menu=false;
@@ -679,8 +679,8 @@ function sectorBox(x){const s=sec.id===x.id?sec:{},now=nanoInfo[x.id]?.d||{},L=s
 return `<p>مربوط هسه على: <b dir="auto">${esc(secName(x))}</b>${now.signal<0?` <b dir="ltr" class="${quality(now.signal)[0]}">${now.signal} dBm</b>`:''}</p>
 <button class="act on" data-a="secscan" ${s.busy?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(s.say)}</p>`:''}
 ${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
-${s.pick!=null&&L?.[s.pick]?`<div class="box"><b>نقل النانو على «${esc(L[s.pick].name)}» بعد ما متفعّل.</b><p>حتى أفعّله بأمان أحتاج تقرير من هذا النانو. ما بيه رموز.</p></div>`:''}
-<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button>${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
+${PL?.admin&&s.pick!=null&&L?.[s.pick]?`<div class="box"><b>نقل النانو على «${esc(L[s.pick].name)}» بعد ما متفعّل.</b><p>حتى أفعّله بأمان أحتاج تقرير من هذا النانو. ما بيه رموز.</p></div>`:''}
+${PL?.admin?`<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button>`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
 function paintNano(x){if(open===x.id){const v=$('secv');if(v&&!panel)v.textContent=secName(x);const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
 async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
 nbusy.add(ip);try{const r=await cpeRead(ip,null,full);sig[x.id]=r;nanoInfo[x.id]={d:r[2],at:Date.now()};delete nanoNo[ip]}
@@ -801,7 +801,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.41';let apkNo='';
+const VER='1.42';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1490,14 +1490,14 @@ let minutes=0;setInterval(()=>{minutes++;if(!window.Capacitor||!+cfg.every||minu
 const chip=(a,k,l,on)=>`<button class="${on?'on':''}" data-a="${a}" data-k="${k}">${l}</button>`;
 const ended=x=>!!x.exp&&remain(x)[0]==='منتهي';
 const total=()=>alive().reduce((t,x)=>t+Math.max(0,debt(x)),0);
-const sum=(type,n)=>D.log.filter(l=>l.type===type&&l.date.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
+const sum=(type,n)=>D.log.filter(l=>l.type===type&&l.date?.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
 const stat=(v,l)=>`<div class="card"><div class="big">${num(v)}</div><small>${l}</small></div>`;
-const paidBy=(name,n)=>D.log.filter(l=>l.type==='pay'&&l.by_name===name&&l.date.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
+const paidBy=(name,n)=>D.log.filter(l=>l.type==='pay'&&l.by_name===name&&l.date?.startsWith(day().slice(0,n))).reduce((t,l)=>t+l.amt,0);
 const subStats=()=>'<h1>الإحصائيات</h1><div class="stats">'+stat(paidBy(myName(),10),'تسديداتك اليوم (د.ع)')+stat(paidBy(myName(),7),'تسديداتك الشهر (د.ع)')+stat(alive().length,'عدد المشتركين')+stat(total(),'الدين الكلي (د.ع)')+'</div>';
 const known=v=>v===undefined||v===null||v===''||isNaN(Number(v))?null:Number(v);
 // profit = what subscribers are charged − what the panel charged − expenses; a renewal with no known cost is left out
-function gains(prefix){const r=D.log.filter(l=>l.type==='renew'&&l.date.startsWith(prefix)),k=r.filter(l=>known(l.cost)!==null);
-const sales=k.reduce((t,l)=>t+l.amt,0),cost=k.reduce((t,l)=>t+Number(l.cost),0),out=D.log.filter(l=>l.type==='out'&&l.date.startsWith(prefix)).reduce((t,l)=>t+l.amt,0);
+function gains(prefix){const r=D.log.filter(l=>l.type==='renew'&&l.date?.startsWith(prefix)),k=r.filter(l=>known(l.cost)!==null);
+const sales=k.reduce((t,l)=>t+l.amt,0),cost=k.reduce((t,l)=>t+Number(l.cost),0),out=D.log.filter(l=>l.type==='out'&&l.date?.startsWith(prefix)).reduce((t,l)=>t+l.amt,0);
 return{sales,cost,out,gain:sales-cost,net:sales-cost-out,count:k.length,unknown:r.length-k.length}}
 function profitCard(){const m=gains(day().slice(0,7)),d=new Date(day()+'T12:00');d.setDate(0);const before=gains(day(d).slice(0,7)),row=(l,v)=>`<div class="line"><span>${l}</span><b>${num(v)}</b></div>`;
 return `<div class="card profit"><small>ربح هذا الشهر (د.ع)</small><div class="big ${m.net<0?'neg':'ok'}">${num(m.net)}</div>
@@ -1517,7 +1517,7 @@ if(tab==='m'&&page==='plan'){$('list').innerHTML=myPlanView();return}
 if(tab==='m'&&page==='admin'&&PL?.admin){$('list').innerHTML=adminView();if($('idc')){$('im').oninput=()=>priceCalc('m');$('idc').oninput=()=>priceCalc('d');$('iy').oninput=()=>priceCalc('y')}if($('aq'))$('aq').oninput=e=>{auQ=e.target.value;$('users').innerHTML=userCards()};return}
 if(tab==='m'&&PG[page]){$('list').innerHTML=PG[page]();return}
 if(tab==='m'&&page==='imp'){$('list').innerHTML=impView();return}
-if(tab==='m')h=page==='log'?[...D.log].reverse().filter(l=>!isSub()||l.by_name===myName()).map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]}: ${num(l.amt)}</b><small>${esc(l.date)} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}${l.type==='renew'&&known(l.cost)!==null&&!isSub()?' | ربحك '+num(l.amt-l.cost):''}${byName(l)}</small>${isSub()?'':`<div class="row">${del(l.id)}</div>`}</div>`).join('')||(isSub()?'<p>ماكو عمليات باسمك بعد.</p>':'<p>ماكو عمليات بعد. من فوك تكدر تسجل مصروف.</p>'):`<div class="card">${MENU.filter(m=>isSub()?SUBMENU.includes(m[0]):m[0]!=='admin'||PL?.admin).map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><p class="ver">الإصدار <bdi dir="ltr">${verText()}</bdi></p><div class="card">${reportRow()}${isSub()?'':mrow('backup','','تنزيل نسخة احتياطية','#4d5768')+mrow('restore_file','','استرجاع نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
+if(tab==='m')h=page==='log'?[...D.log].reverse().filter(l=>!isSub()||l.by_name===myName()).map(l=>`<div class="card"><b>${{renew:'تجديد',pay:'تسديد',out:'مصروف',debt:'دين'}[l.type]||'قيد'}: ${num(l.amt)}</b><small>${esc(l.date)} ${esc((D.subs.find(x=>x.id===l.sub)||{}).name||l.note)}${l.type==='renew'&&known(l.cost)!==null&&!isSub()?' | ربحك '+num(l.amt-l.cost):''}${byName(l)}</small>${isSub()?'':`<div class="row">${del(l.id)}</div>`}</div>`).join('')||(isSub()?'<p>ماكو عمليات باسمك بعد.</p>':'<p>ماكو عمليات بعد. من فوك تكدر تسجل مصروف.</p>'):`<div class="card">${MENU.filter(m=>isSub()?SUBMENU.includes(m[0]):m[0]!=='admin'||PL?.admin).map(([k,l,c,n])=>mrow('page',k,l,c,n?n():'')).join('')}</div><p class="ver">الإصدار <bdi dir="ltr">${verText()}</bdi></p><div class="card">${reportRow()}${isSub()?'':mrow('backup','','تنزيل نسخة احتياطية','#4d5768')+mrow('restore_file','','استرجاع نسخة احتياطية','#4d5768')}${mrow('out','','تسجيل الخروج','#c93a30')}</div>`;
 $('list').innerHTML=h}
 // زر الرجوع مال الهاتف: نحفظ الصفحات الي مر بيها المستخدم
 let trail=[],here=null;
@@ -1674,7 +1674,7 @@ if(a==='nchk')return nanoCheck();
 if(a==='secscan')return secScan();
 if(a==='secrep')return secReport();
 if(a==='seccopy')return copyHeld({text:sec.log,what:'التقرير'});
-if(a==='secpick'){sec.pick=+k;return list()}
+if(a==='secpick'){if(PL?.admin)sec.pick=+k;return list()}
 if(a==='mcheck')return mimosaCheck(Number(k)).catch(e=>note('ما تم الفحص: '+String(e.message||e).slice(0,140)));
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
