@@ -184,8 +184,9 @@ main{padding-bottom:6rem!important}
 .opt.skel{height:3rem;opacity:.25;background:var(--line)}
 #dul[hidden]{display:none}
 .item .lan b{font-size:1rem;font-weight:600;color:var(--ink)}.item .lan{font-size:11px}
-.dpage.has-nano .hero.sub{min-height:7.4rem;padding:.6rem 1.15rem}.dpage.has-nano .hero.sub .big{font-size:1.2rem}.dpage.has-nano{overflow-y:auto}.dpage.has-nano>*{flex-shrink:0}.dpage.has-nano .info_{flex:none;overflow:visible;padding:.7rem 1.25rem}.dpage.has-nano .info_ .line{flex:none;min-height:2rem}.dpage.has-nano .foot{position:sticky;bottom:-.6rem;background:var(--bg);padding:.45rem 0 .6rem;margin-bottom:-.6rem}
+.dpage.has-nano{overflow-y:auto}.dpage.has-nano>*{flex-shrink:0}.dpage.has-nano .info_{flex:none;overflow:visible;padding:.7rem 1.25rem}.dpage.has-nano .info_ .line{flex:none;min-height:2rem}.dpage.has-nano .foot{position:sticky;bottom:-.6rem;background:var(--bg);padding:.45rem 0 .6rem;margin-bottom:-.6rem}
 .ncard{margin:0;padding:.6rem .7rem;border-radius:18px}.nhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:.45rem;font-size:.9rem}.ntiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.ntiles>div{border:1px solid var(--line);border-radius:10px;text-align:center;padding:.25rem .1rem}.ntiles b{display:block;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ntiles small{display:block;font-size:.68rem;color:var(--mute);text-align:center}.nfoot{display:block;margin-top:.35rem;font-size:.7rem;color:var(--mute);text-align:center;overflow-wrap:anywhere}
+i.chg{font-style:normal;color:var(--main);margin-inline-start:.5rem}.secrow{border-top:1px solid var(--line)}.secrow span{text-align:start}.secrow small{display:block;color:var(--mute);font-size:.72rem}.secrow b{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -448,7 +449,7 @@ const ltr=v=>v?`<bdi dir="ltr">${esc(v)}</bdi>`:'';
 const tb=(k,l)=>`<button class="tbtn ${panel===k?'on':''}" data-a="panel" data-k="${k}" aria-label="${l}">${ic(k)}</button>`;
 const send=(l,m)=>(p?`<a class="act" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(m)}">${l} (واتساب)</a>`:'')+`<a class="act" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text=${encodeURIComponent(m)}">${l} (تيليجرام)</a>`;
 const field=(id,l,type='number')=>`<input id="${id}" type="${type==='number'?'text':type}" ${type==='number'?'inputmode="numeric"':''} placeholder="${l}" aria-label="${l}">`;
-const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك',ext:'تمديد الإشتراك',pack:'تغيير الباقة',onoff:'تعطيل / تشغيل',pass:'باسورد المشترك',user:'تغيير اليوزر'};
+const TITLE={plan:'نوع الباقة',print:'وصل المشترك',tg:'حالة تيليجرام',name:'تعديل الاسم',debt:'إضافة دين',pay:'تسديد مبلغ',bell:'إرسال تنبيه',note:'ملاحظة',hist:'سجل العمليات',more:'خيارات المشترك',renew:'تجديد الإشتراك',ext:'تمديد الإشتراك',pack:'تغيير الباقة',sector:'السكتر',onoff:'تعطيل / تشغيل',pass:'باسورد المشترك',user:'تغيير اليوزر'};
 let h='';
 if(panel==='debt'||panel==='pay')return moneyPage(x,d);
 if(panel==='hist')return histPage(x,d);
@@ -463,12 +464,14 @@ if(panel==='print')h=`<pre style="font-size:${Number(cfg.font)}px">${esc(bill)}<
 if(panel==='tg')h=tgBox(x,p,send);
 if(panel==='renew'||panel==='ext')h=renewBox(x);
 if(TOOLS.includes(panel))h=toolBox(x);
-const sheet_=panel?`<div class="shade" data-a="panel" data-k="${panel}"></div><div class="${['pay','renew','ext',...TOOLS].includes(panel)?'sheet'+(panel===shownPanel?'':' fresh'):'drop'}" role="dialog" aria-label="${TITLE[panel]}"><h3>${TITLE[panel]}</h3>${h}</div>`:'';
+if(panel==='sector')h=sectorBox(x);
+const sheet_=panel?`<div class="shade" data-a="panel" data-k="${panel}"></div><div class="${['pay','renew','ext','sector',...TOOLS].includes(panel)?'sheet'+(panel===shownPanel?'':' fresh'):'drop'}" role="dialog" aria-label="${TITLE[panel]}"><h3>${TITLE[panel]}</h3>${h}</div>`:'';
 shownPanel=panel;
 const nc=nanoCard(x);
 return `<div class="dpage${nc?' has-nano':''}"><div class="tools stools"><button class="tbtn back" data-a="close" aria-label="رجوع">${ic('back')}</button><span></span>${tb('debt','إضافة دين')}${tb('bell','تنبيه')}${tb('note','ملاحظة')}${tb('hist','السجل')}${tb('more','المزيد')}</div>
 <div class="hero sub ${gone?'gone':''}"><b class="brand ${bd&&isEL(bd)?'el':''}" dir="ltr">${!bd?'':isEL(bd)?'EarthLink':esc(String(bd.type||'').replace(/\s*\d+$/,''))}</b><div><small>الاسم</small><div class="big">${esc(x.name)}</div></div><div><small>${d<0?'رصيد له':'الديون'}</small><div class="big">${num(Math.abs(d))} د.ع</div></div></div>
-${nc}<div class="card info_">${r('الحالة',isOff(x)?'<span class="neg">● معطل</span>':o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الباقة',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام',tgJoined(x.id)?'<span class="ok">● منضم</span>':'<span class="dash">غير منضم</span>',' data-a="panel" data-k="tg"')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user),cp(x.user,'اليوزر'))}${r('رقم الهاتف الاول',ltr(tel(x.phone)),cp(tel(x.phone),'الرقم'))}${ip?r('IP',cpe(ip)?`<a class="cpe" href="${esc(cpe(ip))}" target="_blank" rel="noopener" dir="ltr">${esc(ip)}</a>`:ltr(ip)):''}${r('تاريخ انتهاء الإشتراك',x.exp&&`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
+<div class="card info_">${r('الحالة',isOff(x)?'<span class="neg">● معطل</span>':o===null?'غير مربوط':o?'<span class="ok">● متصل</span>':'<span class="neg">● غير متصل</span>')}${nc?r('السكتر',`<bdi id="secv">${esc(secName(x))}</bdi> <i class="chg">تغيير ‹</i>`,' data-a="panel" data-k="sector"'):t?r('السكتر',esc(t.name)+' - '+esc(t.sector)):''}${r('المتبقي',ra==='--'?'':ra+(rb?' و '+rb:''))}${r('سعر الإشتراك',num(x.price)+' د.ع')}${r('نوع الباقة',x.plan?`<bdi class="plan" dir="ltr">${esc(x.plan)}</bdi>`:'')}${r('حالة تيليجرام',tgJoined(x.id)?'<span class="ok">● منضم</span>':'<span class="dash">غير منضم</span>',' data-a="panel" data-k="tg"')}${r('المدير',ltr(x.manager||creds()[x.board]?.u||bd?.username))}${r('اليوزر',ltr(x.user),cp(x.user,'اليوزر'))}${r('رقم الهاتف الاول',ltr(tel(x.phone)),cp(tel(x.phone),'الرقم'))}${ip?r('IP',cpe(ip)?`<a class="cpe" href="${esc(cpe(ip))}" target="_blank" rel="noopener" dir="ltr">${esc(ip)}</a>`:ltr(ip)):''}${r('تاريخ انتهاء الإشتراك',x.exp&&`<bdi dir="ltr" style="white-space:nowrap">${esc(longDate(x.expt&&x.expt.startsWith(x.exp)?x.expt:x.exp))}</bdi>`)}${x.notes?r('ملاحظة',esc(x.notes)):''}</div>
+${nc}
 <div class="foot"><button class="act" data-a="panel" data-k="pay">${ic('card')} تسديد مبلغ</button><button class="act on" data-a="panel" data-k="renew">${ic('renew')} تجديد الإشتراك</button></div></div>${sheet_}`}
 let dev=0,dtab='dev',metric='Throughput',menu=false;
 const M=['Throughput','Signal','CPU','CCQ','Noise'];
@@ -581,14 +584,17 @@ throw err}
 const upt=s=>s>=0?`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${Math.floor(s%3600/60)}m`:undefined;
 const spd=v=>v>=1000?v/1000+'Gbps':v>0?v+'Mbps':undefined;
 const cpuSeen={};
-async function airRead(ip,log,cred){const j=await airStatus(ip,log,cred),w=j.wireless||{},h=j.host||{},I=j.interfaces||[],d={};
+async function airCounters(ip){const a=devAddr(ip),base=(webS[a.h]||'https')+'://'+a.h,r=await http('get',{url:base+'/ifstats.cgi',headers:sess[base]?{Cookie:sess[base]}:{},connectTimeout:4000,readTimeout:4000});
+let j=r.data;if(typeof j==='string')j=JSON.parse(j);const L=Array.isArray(j?.interfaces)?j.interfaces:Object.entries(j?.interfaces||j||{}).map(([k,v])=>({ifname:k,...v}));
+const i=L.find(i=>/^(ath|wlan)/.test(i.ifname)),c=i?.stats||i?.status||i;return{raw:r.data,c:c&&c.rx_bytes!==undefined?c:undefined}}
+async function airRead(ip,log,cred,more){const j=await airStatus(ip,log,cred),w=j.wireless||{},h=j.host||{},I=j.interfaces||[],d={};
 const eth=I.find(i=>/^eth/.test(i.ifname)&&i.status?.plugged)||I.find(i=>/^eth/.test(i.ifname)),wl=I.find(i=>/^ath/.test(i.ifname));
 const st_=(w.sta||[]).map(x=>x.signal).filter(v=>v<0);d.signal=w.signal||(st_.length?Math.round(st_.reduce((a,b)=>a+b,0)/st_.length):undefined);d.ccq=w.ccq?Math.round(w.ccq>100?w.ccq/10:w.ccq)+'%':undefined;d.noise=w.noisef!==undefined?w.noisef+'dBm':undefined;d.clients=w.count??w.sta?.length;d.uptime=upt(h.uptime);d.cpu=h.cpuload!==undefined?Math.round(h.cpuload)+'%':undefined;d.eth=spd(eth?.status?.speed);d.model=h.devmodel;d.stations=(w.sta||[]).map(airSta);
 const rate=v=>parseFloat(v)>0?parseFloat(v)+' Mbps':undefined;d.txr=rate(w.txrate??w.sta?.[0]?.tx);d.rxr=rate(w.rxrate??w.sta?.[0]?.rx);
 d.ram=h.totalram>0&&h.freeram>=0?Math.round(100-h.freeram*100/h.totalram)+'%':undefined;d.freq=parseInt(w.frequency)>0?parseInt(w.frequency)+' MHz':undefined;d.distance=parseInt(w.distance)>0?parseInt(w.distance)+' m':undefined;d.essid=w.essid||undefined;
 if(d.cpu===undefined&&h.cputotal>0){const o=cpuSeen[ip];if(o&&h.cputotal>o.t)d.cpu=Math.round((h.cpubusy-o.b)*100/(h.cputotal-o.t))+'%';cpuSeen[ip]={t:h.cputotal,b:h.cpubusy}}
 const f=v=>(v/1000).toFixed(2)+' Mbps';
-if(w.throughput){d.rx=f(w.throughput.rx);d.tx=f(w.throughput.tx)}else{const st=wl?.status||wl?.stats;if(st&&st.rx_bytes!==undefined){const now=Date.now(),o=last[ip];if(o){const sec=(now-o.t)/1000,m=v=>(v*8/1e6/sec).toFixed(2)+' Mbps';d.rx=m(st.rx_bytes-o.r);d.tx=m(st.tx_bytes-o.x)}last[ip]={t:now,r:st.rx_bytes,x:st.tx_bytes}}}
+if(w.throughput){d.rx=f(w.throughput.rx);d.tx=f(w.throughput.tx)}else{let st=[wl?.stats,wl?.status].find(v=>v&&v.rx_bytes!==undefined);if(!st&&more)try{st=(await airCounters(ip)).c}catch(e){}if(st){const now=Date.now(),o=last[ip];if(o){const sec=(now-o.t)/1000,m=v=>(v*8/1e6/sec).toFixed(2)+' Mbps';d.rx=m(st.rx_bytes-o.r);d.tx=m(st.tx_bytes-o.x)}last[ip]={t:now,r:st.rx_bytes,x:st.tx_bytes}}}
 return d}
 const rateTxt=v=>{if(v==null||v==='')return'';const s=String(v);return /^\d+$/.test(s)?Math.round(+s/1e6)+'Mbps':s.split('-')[0]};
 const mtSta=r=>({mac:r['mac-address']||'',name:r.comment||r['radio-name']||'',ip:r['last-ip']||'',signal:parseInt(r['signal-strength']??r.signal),ccq:r['tx-ccq']?+r['tx-ccq']:undefined,tx:rateTxt(r['tx-rate']),rx:rateTxt(r['rx-rate']),up:clockUp(r.uptime)});
@@ -610,7 +616,7 @@ const nanoUsed={},nanoNo={},nanoTik=new Set();
 function nanoCreds(){const c=get('nano',{});return[[c.u,c.p],[c.u2,c.p2],[c.u3,c.p3]].filter(x=>x[1]).map(([u,p])=>({u:u||'ubnt',p}))}
 async function cpeRead(ip,log,full){const R=window.Capacitor.Plugins.RouterOS,L=nanoCreds(),first=L[nanoUsed[ip]];let err;
 // Ubiquiti first: asking a nano on the MikroTik port only wastes the five seconds it takes to time out
-if(!nanoTik.has(ip))for(const c of first?[first,...L.filter(x=>x!==first)]:L)try{const d=await airRead(ip,log,c);nanoUsed[ip]=L.indexOf(c);return[d.signal,d.eth,d]}catch(e){err=e;if(!e.auth)break}
+if(!nanoTik.has(ip))for(const c of first?[first,...L.filter(x=>x!==first)]:L)try{const d=await airRead(ip,log,c,full);nanoUsed[ip]=L.indexOf(c);return[d.signal,d.eth,d]}catch(e){err=e;if(!e.auth)break}
 if(R)for(const c of L){const ask=async(path,params={})=>(await R.command({host:ip,user:get('nano',{}).u?c.u:'admin',password:c.p,path,params})).rows||[];
 try{const port=(await ask('/interface/ethernet/print')).find(p=>p.running==='true');webS[ip]='http';let lan='',signal;
 if(port)try{lan=(await ask('/interface/ethernet/monitor',{numbers:port.name,once:''}))[0]?.rate||''}catch(e){}
@@ -631,7 +637,7 @@ if(!L.length)return done('ماكو ولا مشترك عنده IP. سوي مزا�
 nchk={busy:true,say:'جاري الفحص... لا تسد هاي الصفحة',log:''};list();let got=0,auth=0,open_=0,n=0;
 for(const ip of L.slice(0,3)){n++;log.push('--- '+ip);const part=[];
 try{const r=await cpeRead(ip,part);open_++;if(r[0]<0)got++;log.push(...part,'signal='+(r[0]??'none')+' lan='+(r[1]??'none'));
-if(got===1&&r[0]<0&&!nanoTik.has(ip))try{const j=await airStatus(ip,null,nanoCreds()[nanoUsed[ip]]);log.push('fields: '+flat({host:j.host,wireless:j.wireless,eth:j.interfaces}).filter(f=>!mimoHide.test(f[0])&&!/sta\.[1-9]|mac|ipaddr|lastip/i.test(f[0])).map(f=>f[0]+'='+String(f[1]).slice(0,24)).join(' ; ').slice(0,3000))}catch(e){}}
+if(got===1&&r[0]<0&&!nanoTik.has(ip))try{const j=await airStatus(ip,null,nanoCreds()[nanoUsed[ip]]);log.push('fields: '+flat({host:j.host,wireless:j.wireless,eth:j.interfaces}).filter(f=>!mimoHide.test(f[0])&&!/sta\.[1-9]|mac|ipaddr|lastip/i.test(f[0])).map(f=>f[0]+'='+String(f[1]).slice(0,24)).join(' ; ').slice(0,3000));const s=(await airCounters(ip)).raw;log.push('ifstats: '+String(typeof s==='string'?s:JSON.stringify(s)).replace(/([0-9a-f]{2}:){5}[0-9a-f]{2}/gi,'-').replace(/\s+/g,' ').slice(0,700))}catch(e){log.push('ifstats: '+why(e))}}
 catch(e){if(e.auth||e.code==='AUTH')auth++;else if(part.some(l=>/: \d{3}$/.test(l)))open_++;log.push(...part,'error: '+why(e))}}
 done(!got&&log.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l))?'النانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':got?'قرأت الإشارة من '+got+' من '+n+'. ارجع للرئيسية وانتظر دقيقة.'+(auth?' الباقي رفضوا اليوزر أو الباسورد: إذا إلهم باسورد ثاني اكتبه بخانة Password 2.':''):auth?'النانو رفض اليوزر أو الباسورد.':open_?'وصلت للجهاز بس ما طلعت منه إشارة. صوّر هاي الصفحة ودزها.':'التلفون ما يوصل للنانو. كن على شبكة البرج وطفي بيانات الهاتف. إذا بقى، صوّر هاي الصفحة.')}
 const nanoInfo={},nbusy=new Set(),nwait={};
@@ -642,7 +648,40 @@ const tile=(l,v)=>`<div><b dir="ltr">${esc(v??'--')}</b><small dir="ltr">${l}</s
 return `<div class="nhead"><b>قراءة النانو</b><small class="${say[0]==='●'?'ok':'mute'}">${say}</small></div><div class="ntiles">${[['Signal',d.signal<0?d.signal+' dBm':undefined],['CCQ',d.ccq],['Noise',d.noise],['TX Rate',d.txr],['RX Rate',d.rxr],['LAN',d.eth],['TX',d.tx],['RX',d.rx],['CPU',d.cpu],['RAM',d.ram],['Uptime',d.uptime],['Freq',d.freq]].map(t=>tile(...t)).join('')}</div>${d.model||d.essid?`<small class="nfoot" dir="ltr">${esc([d.model,d.essid,d.distance].filter(Boolean).join(' | '))}</small>`:''}`}
 const nanoCard=x=>window.Capacitor?.Plugins?.CapacitorHttp&&String(cfg.sig)==='true'&&x.user?`<div class="card ncard" id="ncard" data-k="${x.id}">${nanoBody(x)}</div>`:'';
 // only the numbers are repainted, so scrolling and typing are left alone
-function paintNano(x){if(open===x.id){const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
+// sectors: what the nano itself hears. Reading only; nothing on the nano is changed here
+let sec={id:0};
+const secName=x=>{const t=D.towers.find(t=>t.id==x.tower);return nanoInfo[x.id]?.d?.essid||(t?t.name+' - '+t.sector:'--')};
+async function airGet(ip,path){const a=devAddr(ip),base=(webS[a.h]||'https')+'://'+a.h;return http('get',{url:base+path,headers:sess[base]?{Cookie:sess[base]}:{},connectTimeout:8000,readTimeout:30000})}
+function surveyList(data){let j=data;if(typeof j==='string')j=JSON.parse(j);const L=Array.isArray(j)?j:j?.results||j?.survey||j?.networks;if(!Array.isArray(L))throw new Error('رد غير معروف');
+return L.map(v=>{const f=parseFloat(v.frequency??v.freq);return{name:String(v.essid??v.ssid??''),signal:parseInt(v.signal_level??v.signal),freq:f>0?Math.round(f<100?f*1000:f):0}}).filter(v=>v.name&&v.signal<0).sort((a,b)=>b.signal-a.signal)}
+const secDraw=id=>{if(open===id&&panel==='sector')list()};
+function secStart(x){const ip=nanoIp(x),c=nanoCreds();if(!ip||!c.length||nanoTik.has(ip)){sec={id:x.id,say:!c.length?'اكتب باسورد النانو من المزيد ثم الإعدادات.':!ip?'المشترك غير متصل، ما نگدر نوصل للنانو.':'هذا الجهاز مايكروتك. السكاتر تطلع لنانوات Ubiquiti بس.'};secDraw(x.id);return}return{ip,cred:c[nanoUsed[ip]??0]}}
+async function secScan(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy)return;const g=secStart(x);if(!g)return;
+const me=sec={id:x.id,busy:true,say:'دا يدوّر... انتظر نص دقيقة'};secDraw(x.id);
+try{await airStatus(g.ip,null,g.cred);const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');if(r.status>=300)throw new Error('رمز '+r.status);me.L=surveyList(r.data);me.say=me.L.length?'':'النانو ما شاف ولا سكتر.'}
+catch(e){me.say='ما گدرت أجيب السكاتر: '+why(e)}
+me.busy=false;secDraw(x.id)}
+const secSafe=(n,v)=>!/key|psk|pass|pwd|secret|token|sess|user/i.test(n)&&/essid|ssid|iface|mode|secur|auth|apmac|ap_mac|chan|freq|scan|clksel|country|test|action|lock|wds/i.test(n)?String(v).slice(0,40):'*';
+const noMac=v=>String(v).replace(/([0-9a-f]{2}:){5}[0-9a-f]{2}/gi,'-');
+// what the nano's own wireless page sends, so that changing the sector is built from the real thing and not guessed
+async function secReport(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy)return;const g=secStart(x);if(!g)return;
+const me=sec={id:x.id,L:sec.id===x.id?sec.L:undefined,pick:sec.pick,busy:true,say:'دا أجمع التقرير...'};secDraw(x.id);const log=[verText()+' sector report'];
+try{const j=await airStatus(g.ip,null,g.cred);log.push('fw='+j.host?.fwversion+' model='+j.host?.devmodel+' scheme='+webS[devAddr(g.ip).h]+' mode='+j.wireless?.mode+' security='+j.wireless?.security)
+try{const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');log.push('survey '+r.status+': '+noMac(typeof r.data==='string'?r.data:JSON.stringify(r.data)).replace(/\s+/g,' ').slice(0,500))}catch(e){log.push('survey: '+why(e))}
+for(const path of ['/link.cgi'])try{const r=await airGet(g.ip,path),html=String(r.data),doc=new DOMParser().parseFromString(html,'text/html');log.push(path+' '+r.status+' length='+html.length);
+for(const f of doc.querySelectorAll('form'))log.push('form action='+f.getAttribute('action')+' method='+f.getAttribute('method')+' type='+f.getAttribute('enctype'));
+log.push([...doc.querySelectorAll('input[name],select[name],textarea[name]')].map(i=>{const n=i.getAttribute('name');return n+'('+(i.getAttribute('type')||i.tagName.toLowerCase())+')='+secSafe(n,i.tagName==='SELECT'?(i.querySelector('option[selected]')?.getAttribute('value')??''):i.getAttribute('value')??'')}).join(' ; ').slice(0,1800));
+log.push('cgi: '+[...new Set(html.match(/[a-z_.]+\.cgi/gi)||[])].join(' '))}catch(e){log.push(path+': '+why(e))}
+me.say='انسخ التقرير وألصقه بالمحادثة.'}
+catch(e){me.say='ما گدرت أقرأ النانو: '+why(e)}
+me.log=log.join('\n');me.busy=false;secDraw(x.id)}
+function sectorBox(x){const s=sec.id===x.id?sec:{},now=nanoInfo[x.id]?.d||{},L=s.L;
+return `<p>مربوط هسه على: <b dir="auto">${esc(secName(x))}</b>${now.signal<0?` <b dir="ltr" class="${quality(now.signal)[0]}">${now.signal} dBm</b>`:''}</p>
+<button class="act on" data-a="secscan" ${s.busy?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(s.say)}</p>`:''}
+${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
+${s.pick!=null&&L?.[s.pick]?`<div class="box"><b>نقل النانو على «${esc(L[s.pick].name)}» بعد ما متفعّل.</b><p>حتى أفعّله بأمان أحتاج تقرير من هذا النانو. ما بيه رموز.</p></div>`:''}
+<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button>${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
+function paintNano(x){if(open===x.id){const v=$('secv');if(v&&!panel)v.textContent=secName(x);const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
 async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
 nbusy.add(ip);try{const r=await cpeRead(ip,null,full);sig[x.id]=r;nanoInfo[x.id]={d:r[2],at:Date.now()};delete nanoNo[ip]}
 catch(e){if(e.auth)nanoNo[ip]=Date.now();else nwait[ip]=Date.now()+8000;nanoInfo[x.id]={...nanoInfo[x.id],err:e.auth?'النانو رفض اليوزر أو الباسورد':'التلفون ما يوصل للنانو'}}
@@ -762,7 +801,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.39';let apkNo='';
+const VER='1.41';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1632,6 +1671,10 @@ if(a==='dmenu'){menu=!menu;return list()}
 if(a==='dtab'){dtab=k;return list()}
 if(a==='metric'){metric=k;return list()}
 if(a==='nchk')return nanoCheck();
+if(a==='secscan')return secScan();
+if(a==='secrep')return secReport();
+if(a==='seccopy')return copyHeld({text:sec.log,what:'التقرير'});
+if(a==='secpick'){sec.pick=+k;return list()}
 if(a==='mcheck')return mimosaCheck(Number(k)).catch(e=>note('ما تم الفحص: '+String(e.message||e).slice(0,140)));
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
