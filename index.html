@@ -701,23 +701,32 @@ const field=page.match(/type=\\?["']file\\?["'][^>]{0,80}?name=\\?["'](cfg\w*)/i
 log.push('token='+(token?'yes':'no')+' file field='+(field||'?'));
 if(!field){log.push(...[...page.matchAll(/.{0,200}cfgupload.{0,100}/g)].slice(0,3).map(m=>secHide(m[0].replace(/\s+/g,' '))));throw new Error('ما عرفت اسم خانة الملف، ما أرسلت شي')}
 const b='----netproCfg',part=(n,v,extra='')=>`--${b}\r\nContent-Disposition: form-data; name="${n}"${extra}\r\n\r\n${v}\r\n`;
-const r=await http('post',{url:base+'/system.cgi',readTimeout:40000,headers:{'Content-Type':'multipart/form-data; boundary='+b,...(sess[base]?{Cookie:sess[base]}:{})},
-data:(token?part('token',token):'')+part(field,cfg,'; filename="system.cfg"\r\nContent-Type: application/octet-stream')+part('action','cfgupload')+`--${b}--\r\n`});
-const back=text(r);log.push('upload '+r.status+' length='+back.length);
-const seen=(where,t)=>{const d=new DOMParser().parseFromString(t,'text/html');for(const f of d.querySelectorAll('form'))log.push(where+' form action='+f.getAttribute('action')+' method='+f.getAttribute('method')+' id='+(f.id||''));log.push(...secBar(where,t));return[...d.querySelectorAll('script[src]')].map(q=>q.getAttribute('src'))};
-const js=new Set(seen('after-upload',back));
-for(const path of ['/system.cgi','/link.cgi'])try{const q=await airGet(g.ip,path);for(const v of seen(path,text(q)))js.add(v)}catch(e){log.push(path+': '+why(e))}
-for(const src of [...js].filter(v=>v&&!/jquery|jsl10n|jsval|^https?:|^\/\//i.test(v)).slice(0,5))try{log.push(...secBar(src,text(await airGet(g.ip,'/'+src.replace(/^\//,'')))))}catch(e){}
-try{log.push('settings after: '+(text(await airGet(g.ip,'/cfg.cgi'))===cfg?'same':'different'))}catch(e){log.push('settings after: '+why(e))}
+const upload=async data=>{const r=await http('post',{url:base+'/system.cgi',readTimeout:40000,headers:{'Content-Type':'multipart/form-data; boundary='+b,...(sess[base]?{Cookie:sess[base]}:{})},
+data:(token?part('token',token):'')+part(field,data,'; filename="system.cfg"\r\nContent-Type: application/octet-stream')+part('action','cfgupload')+`--${b}--\r\n`});return{status:r.status,body:text(r)}};
+// every script the page loads: how it applies, tests and discards
+const names=[...doc.querySelectorAll('script[src]')].map(q=>q.getAttribute('src'));log.push('scripts: '+names.map(v=>v.split('/').pop()).join(' '));
+for(const src of names.filter(v=>!/jquery|jsl10n|jsval|^https?:|^\/\//i.test(v)).slice(0,10))try{const t=text(await airGet(g.ip,'/'+src.replace(/^\//,''))).replace(/\s+/g,' '),hits=[...t.matchAll(/apply\.cgi|discard|testmode|Applying changes/gi)].slice(0,3);
+let end=0;for(const m of hits){if(m.index<end)continue;end=m.index+420;log.push(src.split('/').pop()+' > '+secHide(t.slice(Math.max(0,m.index-120),end)))}}catch(e){log.push(src+': '+why(e))}
+// one harmless difference (the device name), so that the page offers to apply it; it is not applied, and the original goes straight back
+const changed=cfg.replace(/^(resolv\.host\.1\.name=)(.*)$/m,'$1$2-t');
+if(changed===cfg)throw new Error('ما لكيت اسم الجهاز بالإعدادات، ما أرسلت شي');
+const lines=t=>secHide(t.replace(/></g,'>\n')).split('\n').map(v=>v.trim()).filter(Boolean),old=new Set(lines(page));
+const added=(where,t)=>{const n=lines(t).filter(v=>!old.has(v)&&!/passw|psk|secret/i.test(v));log.push(where+' new lines='+n.length,...n.slice(0,30).map(v=>v.slice(0,220)))};
+try{const r=await upload(changed);log.push('upload changed '+r.status+' length='+r.body.length+' (was '+page.length+')');added('answer',r.body);
+added('system.cgi',text(await airGet(g.ip,'/system.cgi')));
+const link=text(await airGet(g.ip,'/link.cgi'));log.push(...secBar('link.cgi',link));
+log.push('settings while pending: '+(text(await airGet(g.ip,'/cfg.cgi'))===cfg?'old':'new'))}
+finally{const r=await upload(cfg);log.push('original sent back '+r.status);
+try{log.push('settings after: '+(text(await airGet(g.ip,'/cfg.cgi'))===cfg?'same':'different'))}catch(e){log.push('settings after: '+why(e))}}
 me.say='تم. ما انطبق ولا تغيير. انسخ التقرير وألصقه بالمحادثة.'}
 catch(e){me.say='وقف الفحص: '+why(e)}
-me.log=log.join('\n').slice(0,6000);me.busy=false;secDraw(x.id)}
+me.log=log.join('\n').slice(0,9000);me.busy=false;secDraw(x.id)}
 function sectorBox(x){const s=sec.id===x.id?sec:{},now=nanoInfo[x.id]?.d||{},L=s.L;
 return `<p>مربوط هسه على: <b dir="auto">${esc(secName(x))}</b>${now.signal<0?` <b dir="ltr" class="${quality(now.signal)[0]}">${now.signal} dBm</b>`:''}</p>
 <button class="act on" data-a="secscan" ${s.busy?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(s.say)}</p>`:''}
 ${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
 ${PL?.admin&&s.pick!=null&&L?.[s.pick]?`<div class="box"><b>نقل النانو على «${esc(L[s.pick].name)}» بعد ما متفعّل.</b><p>حتى أفعّله بأمان أحتاج تقرير من هذا النانو. ما بيه رموز.</p></div>`:''}
-${PL?.admin?`<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button><button class="act" data-a="secprobe" ${s.busy?'disabled':''}>${s.arm?'دوس مرة ثانية للتأكيد':'تجربة إرسال للنانو'}</button>${s.arm?'<small>يرسل للنانو نفس إعداداته بدون أي تغيير وما يطبّقها. ونادراً ممكن النانو يعيد تشغيله دقيقة.</small>':''}`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
+${PL?.admin?`<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button><button class="act" data-a="secprobe" ${s.busy?'disabled':''}>${s.arm?'دوس مرة ثانية للتأكيد':'تجربة إرسال للنانو'}</button>${s.arm?'<small>يرسل للنانو إعداداته ومعها حرف زايد باسم الجهاز، وما يطبّقها، وبعدين يرجّع الأصلية. ونادراً ممكن النانو يعيد تشغيله دقيقة.</small>':''}`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
 function paintNano(x){if(open===x.id){const v=$('secv');if(v&&!panel)v.textContent=secName(x);const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
 async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
 nbusy.add(ip);try{const r=await cpeRead(ip,null,full);sig[x.id]=r;nanoInfo[x.id]={d:r[2],at:Date.now()};delete nanoNo[ip]}
@@ -838,7 +847,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.45';let apkNo='';
+const VER='1.46';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
