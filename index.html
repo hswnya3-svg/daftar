@@ -100,37 +100,39 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 .diag{white-space:pre-wrap;word-break:break-all;font-size:.72rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.6rem;text-align:left}
 
 /* sign-in: a tower at night over the neighbourhood it serves */
-body.auth{--bg:#0a1322;--card:#141c2a;--line:#2a3649;--mute:#93a1b5;--ink:#eef3f9}
+body.auth{--bg:#fff;--card:#fff;--line:#ded9f2;--mute:#716a90;--ink:#1d1440;--main:#4326a8;--on:#fff;--neg:#c22a48;color-scheme:light}
+body.auth.app::before{background:#4326a8}
 body.auth main{padding:0!important;max-width:30rem}
 #login:not([hidden]){display:flex;flex-direction:column;gap:0;margin:0;min-height:calc(100vh - var(--top) - var(--sab));min-height:calc(100dvh - var(--top) - var(--sab))}
 #login [hidden]{display:none!important}
-.au-sky{display:flex;flex-direction:column;flex:1 0 auto;overflow:hidden;background:linear-gradient(#0a1322 30%,#17355c)}
-.au-brand{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:.8rem;padding:1.2rem 1rem .5rem}.au-brand img{border-radius:14px}.au-brand h1{margin:0;font-size:1.75rem;line-height:1.25}.au-brand p{margin:0;font-size:.82rem;color:#b7c6da}
-.au-art{display:block;width:100%;height:0;flex:1 1 9rem;min-height:9rem;max-height:15rem;margin-top:auto;padding-top:.6rem}
-#login.up .au-art,#login.newpw .au-art{flex-basis:4.5rem;min-height:4.5rem;max-height:7rem}
-@media(max-height:640px){.au-art{flex-basis:5rem;min-height:5rem}#login.up .au-art,#login.newpw .au-art{display:none}.au-brand{padding-top:.7rem}.au-brand img{width:42px;height:42px}.au-f{height:3.35rem}.au-card{gap:.55rem}}
-.au-art .ring{fill:none;stroke:#a6cbf5;stroke-width:1.5;opacity:0;transform-origin:195px 52px;animation:ping 3.6s ease-out infinite}.au-art .r2{animation-delay:1.2s}.au-art .r3{animation-delay:2.4s}
-@keyframes ping{0%{transform:scale(.15);opacity:.9}100%{transform:scale(1);opacity:0}}
-@media(prefers-reduced-motion:reduce){.au-art .ring{animation:none;opacity:.25}.au-art .r2{transform:scale(.66)}.au-art .r3{transform:scale(.33)}}
-.au-card{position:relative;display:flex;flex-direction:column;gap:.7rem;margin-top:-1px;padding:1.1rem 1.15rem .4rem;background:var(--card);border-radius:28px 28px 0 0;border-top:1px solid #3a4c68}
-.au-card h2{margin:0;font-size:1.35rem}.au-sub{margin:-.4rem 0 0;color:var(--mute);font-size:.92rem}
-.au-tabs{display:flex;gap:.25rem;padding:.25rem;background:#0b111c;border-radius:16px}.au-tabs button{flex:1;background:none;border:0;border-radius:12px;color:var(--mute);font-weight:600;padding:.6rem}.au-tabs button.sel{background:#22304a;color:var(--ink)}
-.au-f{position:relative;height:3.7rem;background:#0e1521;border:1px solid var(--line);border-radius:14px}.au-f:focus-within{border-color:var(--main);box-shadow:0 0 0 3px #a6cbf526}
-.au-f input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:1.3rem 3rem .2rem 3rem;background:none;border:0;border-radius:14px;text-align:right;font-size:1.02rem;outline:0}
-.au-f label{position:absolute;right:3rem;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none;transition:top .12s,font-size .12s;line-height:1.2}
-.au-f input:focus+label,.au-f input:not(:placeholder-shown)+label{top:.8rem;font-size:.72rem;color:var(--main)}
-.au-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 3rem #0e1521 inset;-webkit-text-fill-color:#eef3f9}.au-f input:-webkit-autofill+label{top:.8rem;font-size:.72rem}
-.au-f>i{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);display:flex;color:var(--mute);pointer-events:none}.au-f:focus-within>i{color:var(--main)}
-.au-f .eye{position:absolute;left:.4rem;top:50%;transform:translateY(-50%);display:flex;padding:.5rem;background:none;border:0;color:var(--mute)}.au-f .eye:active{transform:translateY(-50%) scale(.9)}
-.au-link{align-self:flex-start;background:none;border:0;padding:.15rem .2rem;color:var(--main);font-size:.9rem}.au-link.mid{align-self:center}
-#hint{color:var(--mute);margin-top:-.25rem;padding:0 .2rem;font-size:.82rem}
-#err{margin:0;color:var(--neg);font-size:.9rem;text-align:center}#err:empty{display:none}
-#go{height:3.6rem;border-radius:14px;font-size:1.12rem;background:var(--main);color:var(--on);border:0;font-weight:600;margin-top:.15rem}
-#go.busy{opacity:.75}#go.busy::after{content:"";display:inline-block;width:1rem;height:1rem;margin-inline-start:.6rem;vertical-align:-.15rem;border:2px solid #10233a44;border-top-color:#10233a;border-radius:50%;animation:spin .7s linear infinite}
+.au-sky{position:relative;flex:none;height:clamp(12rem,34vh,18.5rem);height:clamp(12rem,34dvh,18.5rem);overflow:hidden;background:#4326a8;color:#fff;clip-path:polygon(0 0,100% 0,100% 76%,0 100%)}
+.au-art{position:absolute;left:0;top:6%;height:100%;width:44%;direction:ltr}
+.au-art .ring{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}.au-art .r1{opacity:.85}.au-art .r2{opacity:.5}.au-art .r3{opacity:.25}
+@media(prefers-reduced-motion:no-preference){.au-art .ring{animation:wave 2.8s ease-in-out infinite}.au-art .r2{animation-delay:.35s}.au-art .r3{animation-delay:.7s}}
+@keyframes wave{50%{opacity:.12}}
+.au-brand{position:absolute;right:1.75rem;top:28%;max-width:62%}.au-brand h1{margin:0;font-size:3rem;font-weight:700;line-height:1.25}.au-brand p{margin:.15rem 0 0;font-size:.92rem;line-height:1.7;color:#d8d0ff}
+#login.up .au-sky,#login.newpw .au-sky,#login.sent .au-sky{height:9.5rem}#login.up .au-brand h1,#login.newpw .au-brand h1,#login.sent .au-brand h1{font-size:2.2rem}
+@media(max-height:640px){.au-sky,#login.up .au-sky,#login.newpw .au-sky,#login.sent .au-sky{height:8rem}.au-brand{top:18%}.au-brand h1,#login.up .au-brand h1{font-size:2rem}.au-brand p{font-size:.8rem}.au-f{height:3.2rem}.au-card{gap:.55rem}}
+.au-card{position:relative;display:flex;flex-direction:column;gap:.8rem;padding:.35rem 1.75rem .5rem;flex:1 0 auto}
+.au-card h2{margin:0;font-size:1.45rem}.au-sub{margin:-.3rem 0 .1rem;color:var(--mute);font-size:.9rem}
+#tabs{display:flex;gap:1.6rem}#tabs button{background:none;border:0;border-radius:0;padding:.2rem 0 .45rem;font-size:1.2rem;font-weight:700;color:#aaa4c6;border-bottom:3px solid transparent}#tabs button.sel{color:var(--ink);border-bottom-color:var(--main)}#tabs[hidden]{display:none}
+.au-f{position:relative;height:3.7rem;border-bottom:2px solid var(--line)}.au-f:focus-within{border-color:var(--main)}
+.au-f input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:1.3rem 2.4rem .15rem 2.8rem;background:none;border:0;border-radius:0;text-align:right;font-size:1.05rem;outline:0}
+.au-f label{position:absolute;right:2.4rem;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none;transition:top .12s,font-size .12s;line-height:1.2}
+.au-f input:focus+label,.au-f input:not(:placeholder-shown)+label{top:.75rem;font-size:.74rem;color:var(--main)}
+.au-f input:-webkit-autofill{-webkit-box-shadow:0 0 0 3rem #fff inset;-webkit-text-fill-color:#1d1440}.au-f input:-webkit-autofill+label{top:.75rem;font-size:.74rem}
+.au-f>i{position:absolute;right:.15rem;top:50%;transform:translateY(-50%);display:flex;color:var(--mute);pointer-events:none}.au-f:focus-within>i{color:var(--main)}
+.au-f .eye{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;padding:.55rem;background:none;border:0;color:var(--mute)}.au-f .eye:active{transform:translateY(-50%) scale(.9)}
+.au-link{align-self:flex-start;background:none;border:0;padding:.25rem .1rem;color:var(--main);font-size:.9rem;font-weight:600}.au-link.mid{align-self:center}
+#hint{color:var(--mute);margin-top:-.25rem;font-size:.82rem}
+#err{margin:0;padding:.55rem .8rem;border-radius:10px;background:#fdecef;color:var(--neg);font-size:.9rem;font-weight:600;text-align:center}#err:empty{display:none}
+#go{height:3.6rem;flex:none;border-radius:12px;font-size:1.15rem;background:#4326a8;color:#fff;border:0;font-weight:700;margin-top:.35rem}
+#go.busy{opacity:.75}#go.busy::after{content:"";display:inline-block;width:1rem;height:1rem;margin-inline-start:.6rem;vertical-align:-.15rem;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.au-who button{display:flex;align-items:center;justify-content:center;gap:.55rem;width:100%;height:3.25rem;border:0;border-radius:12px;background:#efecfb;color:var(--main);font-weight:600}.au-who i{display:flex}.au-who[hidden]{display:none}#login.in #wmain,#login.sub #wsub{display:none}
 #agree{margin:0;color:var(--mute);font-size:.8rem;text-align:center}#agree button{background:none;border:0;padding:0;color:var(--main);font-size:.8rem;text-decoration:underline}
-#banner:empty,#sent:empty{display:none}#banner .card{margin:0;background:#0e1521;border:1px solid var(--line)}
+#banner:empty,#sent:empty{display:none}#banner .card{margin:0;background:#f6f4fd;border:1px solid var(--line)}body.auth .ok{color:#137a4f}
 #sent p{margin:.3rem 0;color:var(--mute);font-size:.92rem}#sent bdi{color:var(--ink);overflow-wrap:anywhere}
-#login>.ver{margin:0;padding:.5rem 0 .7rem;background:var(--card)}
+#login>.ver{margin:0;padding:.5rem 0 .8rem;color:var(--mute);text-align:center;font-size:.78rem}
 #legal .sheet{z-index:8}#legal .shade{z-index:7}#legal p{color:var(--mute)}#legal b{display:block;margin-top:.6rem}
 #top .row>button{font-size:15px}
 
@@ -180,7 +182,7 @@ main{padding-bottom:6rem!important}
 .sheet:has(.xt){min-height:70%;font-size:1rem}.sheet:has(.xt) h3{font-size:1.25rem;margin-bottom:.9rem}.xt{display:flex;flex-direction:column;gap:.75rem}.xt label{margin:0}.xt select{margin-top:.35rem;padding:.8rem;width:100%}.xt p{margin:0}
 .xtiles{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.xtiles>div{background:var(--bg);border-radius:18px;padding:.8rem;text-align:center}.xtiles span{display:block;color:var(--mute);font-size:.8rem;margin-bottom:.25rem}.xtiles b{font-size:1.5rem}.xtiles.small b{font-size:1.1rem}
 .xlab{color:var(--mute);margin-bottom:-.4rem}.xseg{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;background:var(--bg);border-radius:99px;padding:.3rem}.xseg button{margin:0;padding:.6rem;border:0;background:none;color:var(--mute);border-radius:99px}.xseg button.on{background:var(--main);color:var(--on)}.xseg button:disabled{opacity:.35}.sheet .xt .sw{margin:0;padding:.75rem 1rem}.sheet .xt .act{padding:.9rem;font-size:1.05rem;margin-top:.3rem}
-.au-who{margin-bottom:.6rem}.au-who[hidden]{display:none}.sa input{width:100%;margin-top:.5rem}.sa h3{margin:.9rem 0 .3rem}.sa .act{margin-top:.5rem}body.issub .btop>span{width:2.6rem}
+.sa input{width:100%;margin-top:.5rem}.sa h3{margin:.9rem 0 .3rem}.sa .act{margin-top:.5rem}body.issub .btop>span{width:2.6rem}
 .opt.skel{height:3rem;opacity:.25;background:var(--line)}
 #dul[hidden]{display:none}
 .item .lan b{font-size:1rem;font-weight:600;color:var(--ink)}.item .lan{font-size:11px}
@@ -192,7 +194,7 @@ i.chg{font-style:normal;color:var(--main);margin-inline-start:.5rem}.secrow{bord
 <body>
 <main>
 <p id="msg" role="status"></p>
-<form id="login" novalidate hidden><header class="au-sky"><div class="au-brand"><img src="icon-192.png" alt="" width="54" height="54" onerror="this.hidden=true"><div><h1>نت برو</h1><p>أبراجك ومشتركينك بمكان واحد</p></div></div><svg class="au-art" viewBox="0 0 390 230" preserveAspectRatio="xMidYMax meet" overflow="visible" aria-hidden="true"><g fill="#cfe0f7" opacity=".55"><circle cx="24" cy="30" r="1.1"/><circle cx="62" cy="62" r="0.8"/><circle cx="101" cy="18" r="0.9"/><circle cx="133" cy="74" r="0.7"/><circle cx="262" cy="26" r="1"/><circle cx="301" cy="64" r="0.8"/><circle cx="338" cy="22" r="1.2"/><circle cx="368" cy="80" r="0.7"/><circle cx="44" cy="108" r="0.7"/><circle cx="352" cy="124" r="0.9"/></g><circle class="ring" cx="195" cy="52" r="92"/><circle class="ring r2" cx="195" cy="52" r="92"/><circle class="ring r3" cx="195" cy="52" r="92"/><path fill="#122743" d="M-420 232V192h26V172h22V184h22V184h34V168h34V184h22V180h22V192h34V184h22V168h30V160h38V156h30V156h22V156h38V196h24V232zM390 232V160h22V176h22V196h26V172h30V168h38V156h38V196h38V180h26V188h34V188h30V188h34V156h30V176h22V176h30V232z"/><path fill="#122743" d="M0 220V172h30v-10h34v22h26v-14h38v26h22v-12h30v36h34v-28h26v-10h36v18h28v-24h40v16h24v-12h22v60z"/><path d="M195 56L52 168M195 56L104 186M195 56L292 180M195 56L348 160" stroke="#a6cbf5" stroke-width="1" stroke-dasharray="2 5" opacity=".55" fill="none"/><path fill="#0c1829" d="M-420 232V212h26V200h26V208h38V184h38V180h38V196h34V192h38V208h26V212h38V204h34V192h26V212h26V180h32V232zM390 232V196h26V204h22V188h34V184h22V204h22V196h38V192h22V212h38V196h30V184h26V192h30V196h22V192h30V196h26V200h30V200h2V232z"/><path fill="#0c1829" d="M0 230V186h38v-18h30v40h22v-22h32v24h30v-6h28v26zM226 230v-24h24v-16h26v-10h34v30h20v-50h36v24h24v46z"/><g fill="#f2b84b"><rect x="12" y="196" width="5" height="6" rx="1"/><rect x="46" y="180" width="5" height="6" rx="1"/><rect x="58" y="180" width="5" height="6" rx="1"/><rect x="46" y="194" width="5" height="6" rx="1"/><rect x="98" y="196" width="5" height="6" rx="1"/><rect x="110" y="196" width="5" height="6" rx="1"/><rect x="160" y="214" width="5" height="6" rx="1"/><rect x="240" y="214" width="5" height="6" rx="1"/><rect x="282" y="190" width="5" height="6" rx="1"/><rect x="296" y="190" width="5" height="6" rx="1"/><rect x="342" y="170" width="5" height="6" rx="1"/><rect x="352" y="170" width="5" height="6" rx="1"/><rect x="342" y="184" width="5" height="6" rx="1"/><rect x="372" y="194" width="5" height="6" rx="1"/></g><g fill="#7fd99a"><circle cx="52" cy="168" r="3.5"/><circle cx="104" cy="186" r="3.5"/><circle cx="292" cy="180" r="3.5"/><circle cx="348" cy="160" r="3.5"/></g><g stroke="#c9d6e8" stroke-width="2" fill="none" stroke-linecap="round"><path d="M170 230L190 60M220 230L200 60"/><path stroke-width="1.2" d="M172 214L216 196M218 214L174 196M174 196L213 172M216 196L177 172M177 172L210 144M213 172L180 144M180 144L207 116M210 144L183 116M183 116L204 92M207 116L186 92M186 92L202 74M204 92L188 74M174 196h42M180 144h30M186 92h18"/><path d="M195 62V36M184 58h22"/></g><g fill="#e6eef8"><rect x="178" y="42" width="8" height="30" rx="3.5"/><rect x="204" y="42" width="8" height="30" rx="3.5"/><circle cx="214" cy="108" r="11"/></g><circle cx="214" cy="108" r="3.5" fill="#7d8ea6"/><circle cx="195" cy="34" r="3.5" fill="#f2928c"/></svg></header><div class="au-card"><div class="au-tabs au-who" id="who"><button type="button" id="wmain" class="sel" aria-pressed="true">حساب رئيسي</button><button type="button" id="wsub" aria-pressed="false">حساب فرعي</button></div><div class="au-tabs" id="tabs"><button type="button" id="tin" class="sel" aria-pressed="true">تسجيل الدخول</button><button type="button" id="signup" aria-pressed="false">حساب جديد</button></div><h2 id="autitle" hidden></h2><p class="au-sub" id="ausub" hidden></p><div id="banner" role="status"></div><div id="sent" hidden><p>دزينا الرسالة إلى <bdi id="to" dir="ltr"></bdi></p><p>إذا ما لكيتها بالوارد، افتح «الرسائل غير المرغوب فيها» (Spam) واضغط «ليست غير مرغوب فيها»، وبعدها اضغط الرابط.</p><button type="button" class="au-link" id="again">إعادة إرسال الرسالة</button></div><div class="au-f" id="ln"><input id="a_name" name="fullname" type="text" autocomplete="name" placeholder=" " ><label for="a_name">الاسم الكامل</label><i data-ic="person"></i></div><div class="au-f" id="le"><input id="a_mail" name="email" type="email" autocomplete="email" placeholder=" " dir="ltr" autocapitalize="off" spellcheck="false" inputmode="email"><label for="a_mail">الإيميل</label><i data-ic="mail"></i></div><div class="au-f" id="lu"><input id="a_user" name="subuser" type="text" autocomplete="username" placeholder=" " dir="ltr" autocapitalize="off" spellcheck="false"><label for="a_user">اليوزر</label><i data-ic="person"></i></div><div class="au-f" id="l1"><input id="a_pw" name="pw" type="password" autocomplete="current-password" placeholder=" " dir="ltr" autocapitalize="off"><label for="a_pw">كلمة المرور</label><i data-ic="keyl"></i><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><div class="au-f" id="l2"><input id="a_pw2" name="pw2" type="password" autocomplete="new-password" placeholder=" " dir="ltr" autocapitalize="off"><label for="a_pw2">تأكيد كلمة المرور</label><i data-ic="keyl"></i><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><small id="hint" hidden></small><button type="button" class="au-link" id="forgot">نسيت كلمة المرور؟</button><p id="err" role="alert"></p><button id="go">دخول</button><button type="button" class="au-link mid" id="auback" hidden>رجوع لتسجيل الدخول</button><p id="agree" hidden>بإنشاء الحساب أنت موافق على <button type="button" id="terms">الشروط وسياسة الخصوصية</button></p></div><p class="ver">الإصدار <bdi dir="ltr"></bdi></p></form>
+<form id="login" novalidate hidden><header class="au-sky"><svg class="au-art" viewBox="0 0 170 250" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><g transform="translate(76 62) scale(1.2)"><path class="ring r1" d="M-20 -15a24 24 0 0 0 0 30M20 -15a24 24 0 0 1 0 30"/><path class="ring r2" d="M-33 -24a39 39 0 0 0 0 48M33 -24a39 39 0 0 1 0 48"/><path class="ring r3" d="M-46 -33a54 54 0 0 0 0 66M46 -33a54 54 0 0 1 0 66"/><g stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M-22 170-5 0M22 170 5 0M-5 0H5M0-22V0"/><path d="M-20 148 16 116M20 148-16 116M-16 116 13 86M16 116-13 86M-13 86 10 58M13 86-10 58M-10 58 7 30M10 58-7 30M-16 116H16M-13 86H13M-10 58H10"/></g><g fill="#fff"><rect x="-17" y="-20" width="7" height="30" rx="3.5"/><rect x="10" y="-20" width="7" height="30" rx="3.5"/></g><circle cy="-26" r="4.5" fill="#ff8a70"/></g></svg><div class="au-brand"><h1>نت برو</h1><p>أبراجك ومشتركينك بمكان واحد</p></div></header><div class="au-card"><div class="au-tabs" id="tabs"><button type="button" id="tin" class="sel" aria-pressed="true">تسجيل الدخول</button><button type="button" id="signup" aria-pressed="false">حساب جديد</button></div><h2 id="autitle" hidden></h2><p class="au-sub" id="ausub" hidden></p><div id="banner" role="status"></div><div id="sent" hidden><p>أرسلنا الرسالة إلى <bdi id="to" dir="ltr"></bdi></p><p>إذا لم تجدها في الوارد، افتح «الرسائل غير المرغوب فيها» (Spam) واختر «ليست غير مرغوب فيها»، ثم اضغط الرابط.</p><button type="button" class="au-link" id="again">إعادة إرسال الرسالة</button></div><div class="au-f" id="ln"><input id="a_name" name="fullname" type="text" autocomplete="name" placeholder=" " ><label for="a_name">الاسم الكامل</label><i data-ic="person"></i></div><div class="au-f" id="le"><input id="a_mail" name="email" type="email" autocomplete="email" placeholder=" " dir="ltr" autocapitalize="off" spellcheck="false" inputmode="email"><label for="a_mail">البريد الإلكتروني</label><i data-ic="mail"></i></div><div class="au-f" id="lu"><input id="a_user" name="subuser" type="text" autocomplete="username" placeholder=" " dir="ltr" autocapitalize="off" spellcheck="false"><label for="a_user">اسم المستخدم</label><i data-ic="person"></i></div><div class="au-f" id="l1"><input id="a_pw" name="pw" type="password" autocomplete="current-password" placeholder=" " dir="ltr" autocapitalize="off"><label for="a_pw">كلمة المرور</label><i data-ic="keyl"></i><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><div class="au-f" id="l2"><input id="a_pw2" name="pw2" type="password" autocomplete="new-password" placeholder=" " dir="ltr" autocapitalize="off"><label for="a_pw2">تأكيد كلمة المرور</label><i data-ic="keyl"></i><button type="button" class="eye" aria-label="إظهار كلمة المرور" data-ic="eyeoff"></button></div><small id="hint" hidden></small><button type="button" class="au-link" id="forgot">نسيت كلمة المرور؟</button><p id="err" role="alert"></p><button id="go">دخول</button><div class="au-who" id="who"><button type="button" id="wsub" aria-pressed="false"><i data-ic="person"></i>دخول موظف (حساب فرعي)</button><button type="button" id="wmain" class="sel" aria-pressed="true">دخول صاحب الحساب</button></div><button type="button" class="au-link mid" id="auback" hidden>العودة إلى تسجيل الدخول</button><p id="agree" hidden>بإنشائك الحساب فإنك توافق على <button type="button" id="terms">الشروط وسياسة الخصوصية</button></p></div><p class="ver">الإصدار <bdi dir="ltr"></bdi></p></form>
 <div id="app" hidden>
 <div id="top"></div>
 <form id="f"></form>
@@ -801,7 +803,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.42';let apkNo='';
+const VER='1.43';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1723,25 +1725,25 @@ const LEGAL='<div class="legal"><h4>سياسة الخصوصية</h4><b>ما هو
 let view='in',sentKind='signup',recovery='';
 const back_=()=>'?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,''));
 const post=(path,body,extra={})=>tfetch(URL_+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body),...extra});
-const VIEWS={in:['','','دخول',['le','l1','forgot']],up:['','','إنشاء الحساب',['ln','le','l1','l2','hint','agree']],
-forgot:['استرجاع كلمة المرور','اكتب إيميلك ونرسلك رابط تغيير كلمة المرور.','إرسال الرابط',['le','auback']],
-sent:['افحص إيميلك','','',['sent','auback']],newpw:['كلمة مرور جديدة','اكتب كلمة المرور الجديدة مرتين.','حفظ كلمة المرور',['l1','l2','hint']],
-done:['تم','','تسجيل الدخول',[]],sub:['','اليوزر والرمز ينطيهم صاحب الحساب.','دخول',['lu','l1']]};
+const VIEWS={in:['','أهلاً بعودتك، سجّل دخولك للمتابعة.','دخول',['le','l1','forgot']],up:['','تجربة مجانية لمدة 14 يوماً، بدون أي دفع.','إنشاء الحساب',['ln','le','l1','l2','hint','agree']],
+forgot:['استرجاع كلمة المرور','أدخل بريدك الإلكتروني وسنرسل لك رابط تعيين كلمة مرور جديدة.','إرسال الرابط',['le','auback']],
+sent:['تحقق من بريدك','','',['sent','auback']],newpw:['كلمة مرور جديدة','أدخل كلمة المرور الجديدة مرتين.','حفظ كلمة المرور',['l1','l2','hint']],
+done:['تم بنجاح','','تسجيل الدخول',[]],sub:['دخول الموظف','أدخل اسم المستخدم وكلمة المرور اللذين أعطاك إياهما صاحب الحساب.','دخول',['lu','l1']]};
 function mode(v,sub=''){view=v;const [title,text,btn,show]=VIEWS[v],f=$('login').elements;$('login').className=v;
 for(const id of ['ln','le','lu','l1','l2','hint','forgot','agree','sent','auback'])$(id).hidden=!show.includes(id);
 $('tabs').hidden=v!=='in'&&v!=='up';$('who').hidden=v!=='in'&&v!=='sub';for(const [id,on] of [['wmain',v==='in'],['wsub',v==='sub']]){$(id).classList.toggle('sel',on);$(id).setAttribute('aria-pressed',on)}$('autitle').hidden=!title;$('autitle').textContent=title;$('ausub').hidden=!(sub||text);$('ausub').textContent=sub||text;
 $('go').hidden=!btn;$('go').textContent=btn;
-$('hint').textContent=v==='up'?'تجربة مجانية 14 يوم، وكلمة المرور 8 أحرف أو أكثر.':'8 أحرف أو أكثر.';
+$('hint').textContent='كلمة المرور من 8 أحرف أو أكثر.';
 f.pw.autocomplete=v==='in'||v==='sub'?'current-password':'new-password';
 for(const [id,on] of [['tin',v==='in'],['signup',v==='up']]){$(id).classList.toggle('sel',on);$(id).setAttribute('aria-pressed',on)}
 $('err').textContent=''}
 const fail=m=>{$('err').textContent=m};
-const netMsg='ماكو اتصال بالسيرفر. تأكد من النت وحاول مرة ثانية.';
+const netMsg='تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مرة أخرى.';
 const sent=(kind,email)=>{sentKind=kind;$('to').textContent=email;mode('sent')};
 $('tin').onclick=()=>mode('in');$('wmain').onclick=()=>mode('in');$('wsub').onclick=()=>mode('sub');$('signup').onclick=()=>mode('up');$('forgot').onclick=()=>mode('forgot');$('auback').onclick=()=>mode('in');
 $('again').onclick=async()=>{note('جاري الإرسال...');const email=$('to').textContent;
 try{const r=await(sentKind==='recovery'?post('recover'+back_(),{email}):post('resend'+back_(),{type:'signup',email}));
-note(r.ok?'دزيناها مرة ثانية. افحص Spam هم.':r.status===429?'انتظر دقيقة وحاول مرة ثانية.':'ما انرسلت، حاول بعدين.')}catch(e){note('تعذر الاتصال بالسيرفر')}};
+note(r.ok?'أرسلناها مرة أخرى. تحقق من Spam أيضاً.':r.status===429?'انتظر دقيقة ثم حاول مرة أخرى.':'تعذّر الإرسال، حاول لاحقاً.')}catch(e){note('تعذّر الاتصال بالخادم')}};
 function closeLegal(){$('legal')?.remove()}
 $('terms').onclick=()=>{closeLegal();const d=document.createElement('div');d.id='legal';d.innerHTML=`<div class="shade"></div><div class="sheet" role="dialog" aria-label="الشروط والخصوصية"><div class="grab"></div>${LEGAL}<button type="button" class="act on">إغلاق</button></div>`;d.onclick=e=>{if(e.target.matches('.shade,.act'))closeLegal()};document.body.append(d)};
 $('login').addEventListener('click',e=>{const b=e.target.closest('.eye');if(!b)return;const i=b.parentNode.querySelector('input'),show=i.type==='password';i.type=show?'text':'password';b.innerHTML=ic(show?'eye':'eyeoff')});
@@ -1750,11 +1752,11 @@ document.querySelectorAll('#login [data-ic]').forEach(e=>e.innerHTML=ic(e.datase
 let authBusy=false;
 $('login').onsubmit=async e=>{e.preventDefault();if(authBusy)return;const form=e.target,f=form.elements,email=f.email.value.trim(),password=f.pw.value;
 if(view==='done')return mode('in');
-if(view==='sub'){const u=f.subuser.value.trim().toLowerCase();if(!/^[a-z0-9_.]{3,30}$/.test(u))return fail('اكتب اليوزر مثل ما انطاك إياه صاحب الحساب.');if(!password)return fail('اكتب الرمز.')}
-if(view==='up'&&f.fullname.value.trim().length<3)return fail('اكتب اسمك (3 أحرف أو أكثر).');
-if(view!=='newpw'&&view!=='sub'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail('اكتب إيميل صحيح.');
-if(view==='in'&&!password)return fail('اكتب كلمة المرور.');
-if((view==='up'||view==='newpw')&&password.length<8)return fail('كلمة المرور لازم 8 أحرف أو أكثر.');
+if(view==='sub'){const u=f.subuser.value.trim().toLowerCase();if(!/^[a-z0-9_.]{3,30}$/.test(u))return fail('أدخل اسم المستخدم كما أعطاك إياه صاحب الحساب.');if(!password)return fail('أدخل كلمة المرور.')}
+if(view==='up'&&f.fullname.value.trim().length<3)return fail('أدخل اسمك (3 أحرف أو أكثر).');
+if(view!=='newpw'&&view!=='sub'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail('أدخل بريداً إلكترونياً صحيحاً.');
+if(view==='in'&&!password)return fail('أدخل كلمة المرور.');
+if((view==='up'||view==='newpw')&&password.length<8)return fail('يجب أن تكون كلمة المرور 8 أحرف أو أكثر.');
 if((view==='up'||view==='newpw')&&password!==f.pw2.value)return fail('كلمتا المرور غير متطابقتين.');
 authBusy=true;fail('');$('go').disabled=true;$('go').classList.add('busy');
 const busy=view;
@@ -1762,14 +1764,14 @@ try{if(busy==='in'||busy==='sub'){await auth('password',{email:busy==='sub'?f.su
 if(owner&&ses.uid&&owner!==ses.uid){const keep=ses;wipe(true);put('ses',keep);put('owner',keep.uid);return location.reload()}
 if(ses.uid)put('owner',ses.uid);start()}
 else if(busy==='up'){const r=await post('signup'+back_(),{email,password,data:{name:f.fullname.value.trim()}}),j=await r.json();
-if(!r.ok)return fail(r.status===429?'محاولات هواي، انتظر دقيقة وحاول مرة ثانية.':/already/i.test(j.msg||'')?'هذا الإيميل مسجل من قبل. سجل دخول.':j.error_code==='weak_password'?'كلمة المرور ضعيفة. خلي بيها حروف وأرقام.':'ما انعمل الحساب: '+(j.msg||j.error_description||r.status));
-if(j.identities&&!j.identities.length)return fail('هذا الإيميل مسجل من قبل. سجل دخول، أو اضغط «نسيت كلمة المرور».');
+if(!r.ok)return fail(r.status===429?'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى.':/already/i.test(j.msg||'')?'هذا البريد مسجّل مسبقاً. سجّل دخولك.':j.error_code==='weak_password'?'كلمة المرور ضعيفة. استخدم حروفاً وأرقاماً.':'تعذّر إنشاء الحساب: '+(j.msg||j.error_description||r.status));
+if(j.identities&&!j.identities.length)return fail('هذا البريد مسجّل مسبقاً. سجّل دخولك، أو اضغط «نسيت كلمة المرور».');
 form.reset();if(j.access_token){session(j);put('owner',ses.uid);start()}else sent('signup',email)}
-else if(busy==='forgot'){const r=await post('recover'+back_(),{email});if(!r.ok)return fail(r.status===429?'انتظر دقيقة وحاول مرة ثانية.':'ما انرسلت الرسالة، حاول بعدين.');form.reset();sent('recovery',email)}
+else if(busy==='forgot'){const r=await post('recover'+back_(),{email});if(!r.ok)return fail(r.status===429?'انتظر دقيقة ثم حاول مرة أخرى.':'تعذّر إرسال الرسالة، حاول لاحقاً.');form.reset();sent('recovery',email)}
 else if(busy==='newpw'){const r=await tfetch(URL_+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+recovery,'Content-Type':'application/json'},body:JSON.stringify({password})});
-if(!r.ok){const j=await r.json().catch(()=>({}));return fail(j.error_code==='same_password'?'هاي نفس كلمة المرور القديمة، اختار غيرها.':r.status===401||r.status===403?'الرابط انتهى. اطلب رابط جديد من «نسيت كلمة المرور».':'ما تغيرت كلمة المرور، حاول مرة ثانية.')}
-recovery='';form.reset();mode('done','تغيرت كلمة المرور. ارجع لتطبيق نت برو وسجل دخول بيها.')}}
-catch(x){if(x.code==='email_not_confirmed'){sent('signup',email)}else fail(x.status===429?'محاولات هواي، انتظر دقيقة وحاول مرة ثانية.':x.status>=400&&x.status<500?(busy==='sub'?'اليوزر أو الرمز غلط.':'الإيميل أو كلمة المرور غلط.'):netMsg)}
+if(!r.ok){const j=await r.json().catch(()=>({}));return fail(j.error_code==='same_password'?'هذه كلمة المرور القديمة نفسها، اختر غيرها.':r.status===401||r.status===403?'انتهت صلاحية الرابط. اطلب رابطاً جديداً من «نسيت كلمة المرور».':'لم تتغير كلمة المرور، حاول مرة أخرى.')}
+recovery='';form.reset();mode('done','تغيرت كلمة المرور. عد إلى تطبيق نت برو وسجّل دخولك بها.')}}
+catch(x){if(x.code==='email_not_confirmed'){sent('signup',email)}else fail(x.status===429?'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى.':x.status>=400&&x.status<500?(busy==='sub'?'اسم المستخدم أو كلمة المرور غير صحيحة.':'البريد الإلكتروني أو كلمة المرور غير صحيحة.'):netMsg)}
 finally{authBusy=false;$('go').disabled=false;$('go').classList.remove('busy')}};
 if(window.Capacitor){document.body.classList.add('app');if(screen.height-innerHeight>=20)document.body.classList.add('off')}
 start();
@@ -1778,7 +1780,7 @@ const hp=new URLSearchParams(location.hash.slice(1));
 if(hp.get('access_token')||hp.get('error_description')){history.replaceState(null,'',location.pathname+location.search);
 $('app').hidden=$('nav').hidden=true;$('login').hidden=false;document.body.classList.add('auth');
 if(hp.get('access_token')&&hp.get('type')==='recovery'){recovery=hp.get('access_token');mode('newpw')}
-else{mode('in');$('banner').innerHTML=`<div class="card">${hp.get('access_token')?'<b class="ok">✓ تم تأكيد حسابك</b><p>ارجع لتطبيق نت برو وسجل دخول بالإيميل وكلمة المرور.</p>':'<b class="neg">الرابط منتهي أو مستخدم من قبل</b><p>جرب تسجيل الدخول. إذا نسيت كلمة المرور اضغط «نسيت كلمة المرور».</p>'}</div>`}}
+else{mode('in');$('banner').innerHTML=`<div class="card">${hp.get('access_token')?'<b class="ok">✓ تم تأكيد حسابك</b><p>عد إلى تطبيق نت برو وسجّل دخولك بالبريد وكلمة المرور.</p>':'<b class="neg">الرابط منتهي أو مستخدم من قبل</b><p>جرّب تسجيل الدخول. إذا نسيت كلمة المرور اضغط «نسيت كلمة المرور».</p>'}</div>`}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(alarms,2000);setInterval(alarms,20000);document.addEventListener('visibilitychange',()=>{alarms()});
 setInterval(()=>{if(!document.hidden&&!adding&&!edit&&!open&&!page&&!sheet&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName))refresh()},3e5);
