@@ -420,7 +420,7 @@ let sheet=false,sortBy=get('sort','end'),off=get('off',[]),showDel=false;
 const SORTS={end:'الأكثر أيام',soon:'الأقرب انتهاء',name:'الاسم',start:'بدء الإشتراك',debt:'دين المشترك',price:'سعر الإشتراك',phone:'رقم الهاتف',note:'الملاحظة',signal:'أضعف إشارة'};
 function started(x){const l=logsOf(x.id).filter(l=>l.type==='renew').map(l=>l.date).sort().pop();if(l)return l;if(!x.exp)return'';const d=new Date(x.exp+'T12:00');d.setDate(d.getDate()-30);return day(d)}
 const until=x=>!x.exp?'':x.expt&&x.expt.startsWith(x.exp)?x.expt.replace('T',' '):x.exp;
-const CMP={name:(a,b)=>a.name.localeCompare(b.name,'ar'),start:(a,b)=>started(b).localeCompare(started(a)),end:(a,b)=>until(b).localeCompare(until(a)),soon:(a,b)=>(until(a)||'9').localeCompare(until(b)||'9'),debt:(a,b)=>debt(b)-debt(a),price:(a,b)=>b.price-a.price,phone:(a,b)=>String(a.phone).localeCompare(String(b.phone)),note:(a,b)=>(b.notes?1:0)-(a.notes?1:0),signal:(a,b)=>(parseInt(sig[a.id]?.[0])||999)-(parseInt(sig[b.id]?.[0])||999)};
+const CMP={name:(a,b)=>a.name.localeCompare(b.name,'ar'),start:(a,b)=>started(b).localeCompare(started(a)),end:(a,b)=>until(b).localeCompare(until(a)),soon:(a,b)=>(until(a)||'9').localeCompare(until(b)||'9'),debt:(a,b)=>debt(b)-debt(a),price:(a,b)=>b.price-a.price,phone:(a,b)=>String(a.phone).localeCompare(String(b.phone)),note:(a,b)=>(b.notes?1:0)-(a.notes?1:0),signal:(a,b)=>(parseInt(secSig.get(a.id)??sig[a.id]?.[0])||999)-(parseInt(secSig.get(b.id)??sig[b.id]?.[0])||999)};
 const listed=()=>D.subs.filter(x=>!!x.deleted===showDel&&!off.includes(Number(x.board)||0));
 function longDate(v){const m=String(v||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d))?/);if(!m)return v||'';const d=m[1]+'/'+m[2]+'/'+m[3];if(!m[4])return d;const h=+m[4];return d+' '+String(h%12||12).padStart(2,'0')+':'+m[5]+' '+(h<12?'AM':'PM')}
 function remain(x){if(x.expt&&x.expt.startsWith(x.exp)){const ms=new Date(x.expt.replace(' ','T'))-Date.now();if(!isNaN(ms)){const h=Math.floor(ms%864e5/36e5);const d=Math.floor(ms/864e5),hrs=h+(h>2&&h<11?' ساعات':' ساعة');return ms<0?['منتهي','']:d?[d+' يوم',hrs]:[h?hrs:'دقائق','']}}
@@ -435,7 +435,7 @@ return `<div class="item" role="button" tabindex="0" data-a="open" data-k="${x.i
 <div class="info"><b>${esc(x.name)}${x.notes?' 📝':''}</b><span class="st ${isOff(x)?'neg':o?'ok':o===false?'neg':'mute'}">● ${isOff(x)?'معطل':o===null?'غير مربوط':o?'متصل':'غير متصل'}</span><div class="money ${d<0?'ok':''}">${d<0?'له ':''}${num(Math.abs(d))} د.ع</div><small dir="ltr">${esc(x.manager||x.user)}</small></div>
 ${sigBox(x)}</div>`}
 function sheetView(){const sw=(k,l,on)=>`<button class="sw" data-a="brd" data-k="${k}" aria-pressed="${on}"><span>${l}</span><i></i></button>`;
-return `<div class="shade" data-a="sheet"></div><div class="sheet" role="dialog" aria-label="الترتيب واللوحات"><h3>الترتيب بحسب</h3><div class="row">${Object.entries(SORTS).filter(([k])=>k!=='signal'||Object.keys(sig).length).map(([k,l])=>chip('sort',k,l,k===sortBy)).join('')}</div>${Object.keys(sig).length?'':'<small>ترتيب الإشارة يظهر من تنقرا إشارة المشتركين (إعدادات النانو).</small>'}<h3>اللوحات</h3>
+return `<div class="shade" data-a="sheet"></div><div class="sheet" role="dialog" aria-label="الترتيب واللوحات"><h3>الترتيب بحسب</h3><div class="row">${Object.entries(SORTS).filter(([k])=>k!=='signal'||Object.keys(sig).length||secSig.size).map(([k,l])=>chip('sort',k,l,k===sortBy)).join('')}</div>${Object.keys(sig).length||secSig.size?'':'<small>ترتيب الإشارة يظهر من تنقرا إشارة المشتركين (إعدادات النانو).</small>'}<h3>اللوحات</h3>
 ${sw('all','الكل',!off.length)}${D.boards.map(b=>sw(b.id,esc(b.name),!off.includes(b.id))).join('')}${sw('del','محذوفة',showDel)}</div>`}
 let panel='',shownPanel='';
 const IC={m_subs:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20a6 6 0 0112 0M16 4.5a3.5 3.5 0 010 6.5M17.5 14.5A6 6 0 0121 20',m_restore_file:'M7 17a4.5 4.5 0 01-.5-9A6 6 0 0118 9a4 4 0 01-.5 8M12 12v9M8.5 17.5L12 21l3.5-3.5',m_plan:'M3 18h18M4 15L3 6l5.5 4L12 4l3.5 6L21 6l-1 9z',m_admin:'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6zM8.500 12l2.500 2.500 4.500-5',m_boards:'M4 4h16v7H4zM4 13h16v7H4zM8 7.500h.01M8 16.500h.01M12 7.500h5M12 16.500h5',m_log:'M3 12a9 9 0 109-9 9 9 0 00-7 3.300M3 4v4h4M12 7v5l3.500 2',m_pdf:'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7',m_auto:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21a2 2 0 004 0M3 8a7 7 0 012.500-4M21 8a7 7 0 00-2.500-4',m_notify:'M4 4h16v12H10l-6 5zM8 8.500h8M8 12h5',m_sent:'M21 3L3 10l7 3.500L13.500 21zM10 13.500L21 3',m_set:'M12 9a3 3 0 100 6 3 3 0 000-6M10.300 3h3.400l.500 2.500 1.700 1 2.400-.800 1.700 3-1.900 1.700v2l1.900 1.700-1.700 3-2.400-.800-1.700 1-.500 2.500h-3.400l-.500-2.500-1.700-1-2.400.800-1.700-3 1.900-1.700v-2L4 8.700l1.700-3 2.400.800 1.700-1z',m_imp:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',m_backup:'M7 17a4.500 4.500 0 01-.500-9A6 6 0 0118 9a4 4 0 01-.500 8M12 21v-9M8.500 15.500L12 12l3.500 3.500',m_out:'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',mail:'M3 6h18v12H3zM3 7l9 7 9-7',link:'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',person:'M12 4a4 4 0 100 8 4 4 0 000-8M5 20c0-7 14-7 14 0',keyl:'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',eye:'M2 12c5-9 15-9 20 0-5 9-15 9-20 0M12 9a3 3 0 100 6 3 3 0 000-6',eyeoff:'M2 12c5-9 15-9 20 0-5 9-15 9-20 0M4 4l16 16',sync:'M20 11a8 8 0 10-2 6M20 5v6h-6',openw:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',users:'M12 6a3 3 0 100 6 3 3 0 000-6M6 19c0-6 12-6 12 0M4 9a2 2 0 100 4M20 9a2 2 0 110 4',wifi:'M5 9a10 10 0 0114 0M8 12a6 6 0 018 0M12 17h.01',wifioff:'M5 9a10 10 0 0114 0M8 12a6 6 0 018 0M12 17h.01M4 4l16 16',check:'M12 3a9 9 0 100 18 9 9 0 000-18M8 12l3 3 5-6',hour:'M7 3h10M7 21h10M8 3c0 6 8 12 8 18M16 3c0 6-8 12-8 18',hourx:'M7 3h10M7 21h10M8 3c0 6 8 12 8 18M16 3c0 6-8 12-8 18M4 4l16 16',power:'M12 3v9M6 7a8 8 0 1012 0',subs:'M9 5a3 3 0 100 6 3 3 0 000-6M3 19c0-6 12-6 12 0M16 6a3 3 0 010 5M18 14c2 1 3 2 3 5',dev:'M4 14l6 6 4-4-6-6zM10 10l3-3 4 4-3 3M15 19a5 5 0 005-5',stat:'M4 4h16v16H4zM8 16v-4M12 16V8M16 16v-2',dots:'M5 12h.01M12 12h.01M19 12h.01',filter:'M4 7h16M7 12h10M10 17h4',folder:'M3 6h6l2 2h10v11H3z',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 100 14 7 7 0 000-14M16 16l5 5',back:'M5 12h14M13 6l6 6-6 6',debt:'M12 3v18M16 7H10a3 3 0 000 6h4a3 3 0 010 6H7',plan:'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2',print:'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',tg:'M21 4L3 11l6 2 2 7 4-5 5 3z',ext:'M5 6h5a2 2 0 114 0h5v5a2 2 0 100 4v5H5z',user:'M12 4a4 4 0 100 8 4 4 0 000-8M4 20c0-7 16-7 16 0',lock:'M6 11h12v9H6zM9 11V7a3 3 0 016 0v4',pen:'M4 20l4-1L19 8l-3-3L5 16z',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',bell:'M6 17V11a6 6 0 0112 0v6l2 1H4zM10 21h4',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8 9h8M8 12h5',hist:'M4 12a8 8 0 108-8 8 8 0 00-6 3M4 4v4h4M12 8v5l3 2',more:'M12 5h.01M12 12h.01M12 19h.01',card:'M3 6h18v12H3zM3 10h18',renew:'M20 12a8 8 0 11-3-6M20 4v5h-5'};
@@ -632,8 +632,11 @@ let j=r.data;if(typeof j==='string')j=JSON.parse(j);const L=Array.isArray(j?.int
 const i=L.find(i=>/^(ath|wlan)/.test(i.ifname)),c=i?.stats||i?.status||i;return{raw:r.data,c:c&&c.rx_bytes!==undefined?c:undefined}}
 async function airRead(ip,log,cred,more){const j=await airStatus(ip,log,cred),w=j.wireless||{},h=j.host||{},I=j.interfaces||[],d={};
 const eth=I.find(i=>/^eth/.test(i.ifname)&&i.status?.plugged)||I.find(i=>/^eth/.test(i.ifname)),wl=I.find(i=>/^ath/.test(i.ifname));
-const st_=(w.sta||[]).map(x=>x.signal).filter(v=>v<0);d.signal=w.signal||(st_.length?Math.round(st_.reduce((a,b)=>a+b,0)/st_.length):undefined);d.ccq=w.ccq?Math.round(w.ccq>100?w.ccq/10:w.ccq)+'%':undefined;d.noise=w.noisef!==undefined?w.noisef+'dBm':undefined;d.clients=w.count??w.sta?.length;d.uptime=upt(h.uptime);d.cpu=h.cpuload!==undefined?Math.round(h.cpuload)+'%':undefined;d.eth=spd(eth?.status?.speed);d.model=h.devmodel;d.stations=(w.sta||[]).map(airSta);
-const rate=v=>parseFloat(v)>0?parseFloat(v)+' Mbps':undefined;d.txr=rate(w.txrate??w.sta?.[0]?.tx);d.rxr=rate(w.rxrate??w.sta?.[0]?.rx);
+// airOS 6 does not put the stations in status.cgi, an access point lists them in sta.cgi
+let list_=w.sta;
+if(!Array.isArray(list_)&&(/^ap/i.test(w.mode||'')||w.count>0))try{let r=(await airGet(ip,'/sta.cgi')).data;if(typeof r==='string')r=JSON.parse(r);if(Array.isArray(r))list_=r;else log?.push('sta.cgi: no list')}catch(e){log?.push('sta.cgi: '+why(e))}
+const st_=(list_||[]).map(x=>x.signal).filter(v=>v<0);d.signal=w.signal||(st_.length?Math.round(st_.reduce((a,b)=>a+b,0)/st_.length):undefined);d.ccq=w.ccq?Math.round(w.ccq>100?w.ccq/10:w.ccq)+'%':undefined;d.noise=w.noisef!==undefined?w.noisef+'dBm':undefined;d.clients=w.count??list_?.length;d.uptime=upt(h.uptime);d.cpu=h.cpuload!==undefined?Math.round(h.cpuload)+'%':undefined;d.eth=spd(eth?.status?.speed);d.model=h.devmodel;d.stations=(list_||[]).map(airSta);
+const rate=v=>parseFloat(v)>0?parseFloat(v)+' Mbps':undefined;d.txr=rate(w.txrate??list_?.[0]?.tx);d.rxr=rate(w.rxrate??list_?.[0]?.rx);
 d.ram=h.totalram>0&&h.freeram>=0?Math.round(100-h.freeram*100/h.totalram)+'%':undefined;d.freq=parseInt(w.frequency)>0?parseInt(w.frequency)+' MHz':undefined;d.distance=parseInt(w.distance)>0?parseInt(w.distance)+' m':undefined;d.essid=w.essid||undefined;
 if(d.cpu===undefined&&h.cputotal>0){const o=cpuSeen[ip];if(o&&h.cputotal>o.t)d.cpu=Math.round((h.cpubusy-o.b)*100/(h.cputotal-o.t))+'%';cpuSeen[ip]={t:h.cputotal,b:h.cpubusy}}
 const f=v=>(v/1000).toFixed(2)+' Mbps';
@@ -655,7 +658,7 @@ return `<div class="sta"><div class="line"><b>${x?`<button class="link" data-a="
 <div class="line"><span class="${cls}">● ${word}</span><span dir="ltr">${esc([c.ccq!=null?'CCQ '+c.ccq+'%':'',c.tx||c.rx?'↑'+(c.tx||'--')+' ↓'+(c.rx||'--'):''].filter(Boolean).join(' · '))}</span></div>
 <small class="line"><span dir="ltr">${a?`<a href="http://${esc(a.h)}" target="_blank" rel="noopener">${esc(c.ip)}</a> · `:''}${esc(c.mac)}</span><span dir="ltr">${esc(c.up||'')}</span></small></div>`}).join('')}
 // towers often use more than one password on the subscribers' radios: each is tried, the one that worked goes first next time
-const nanoUsed={},nanoNo={},nanoTik=new Set();
+const nanoUsed={},nanoNo={},nanoFar={},nanoTik=new Set();
 function nanoCreds(ip){const c=get('nano',{}),L=[[c.u,c.p],[c.u2,c.p2],[c.u3,c.p3]];
 // a login written for this subscriber is tried before the shared ones
 if(ip)for(const [id,o] of Object.entries(get('snano',{}))){if(!o.p)continue;const x=D.subs.find(s=>s.id==id);if(x&&!x.deleted&&nanoIp(x)===ip){L.unshift([o.u,o.p]);break}}
@@ -682,8 +685,14 @@ if(!hasCreds())return stop('ماكو باسورد نانو محفوظ. اكتب�
 if(String(cfg.sig)!=='true')return stop('«عرض إشارة النانو بالرئيسية» مطفي. خليه «نعم».');
 if(!L.length)return stop('ماكو ولا مشترك عنده IP. سوي مزامنة للوحة، والمشترك لازم يكون متصل.');
 nchk={busy:true,say:'جاري الفحص... لا تسد البرنامج',log:''};list();const got=new Set(),auth=[],mute=[],far=[];let n=0;
+const S=D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t));
+if(S.length){nchk.say='جاري قراءة السكاتر...';const el=$('nsay');if(el)el.textContent=nchk.say}
+for(const t of S){if(!busy.has(t.id)){busy.add(t.id);try{await readDev(t)}catch(e){}finally{busy.delete(t.id)}}
+const d=info[t.id]||{},st=d.stations||[],odd=st.filter(c=>!staSub(c,t));
+log.push(d.err||!d.stations?'sector '+t.ip+' error: '+String(d.err||'no station list').slice(0,90):'sector '+t.ip+' stations='+st.length+' matched='+(st.length-odd.length)+' with-ip='+st.filter(c=>c.ip).length);
+for(const c of odd.slice(0,8))log.push('  not matched: '+(c.name||'-')+' | '+(c.ip||'-')+' | '+(c.signal??'-'))}
 for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(async({x,ip})=>{const part=[];
-try{const r=await cpeRead(ip,part);if(r[0]<0){sig[x.id]=r;got.add(x.id);if(got.size<=25)log.push('ok '+ip+' signal='+r[0]+' lan='+(r[1]??'none'))}else mute.push({x,ip,part})}
+try{const r=await cpeRead(ip,part);if(r[0]<0){sig[x.id]=r;got.add(x.id);if(got.size<=10)log.push('ok '+ip+' signal='+r[0]+' lan='+(r[1]??'none'))}else mute.push({x,ip,part})}
 catch(e){(e.auth||e.code==='AUTH'?auth:part.some(l=>/: \d{3}$/.test(l))?mute:far).push({x,ip,part,why:why(e)})}
 nchk.say=`فحصت ${++n} من ${L.length}... لا تسد البرنامج`;const el=$('nsay');if(el)el.textContent=nchk.say}));
 // a sector added under devices reports its stations too, so those count as shown
@@ -694,9 +703,9 @@ const rows=[['النانو رفض اليوزر أو الباسورد (اكتب �
 ['غير متصلين حسب اللوحة',rest.filter(x=>online(x)===false).map(x=>x.name)],
 ['ما إلهم يوزر، أو لوحتهم بعدها ما متزامنة',rest.filter(x=>online(x)===null).map(x=>x.name)],
 ['متصلين بس اللوحة ما انطت IP مالهم',rest.filter(x=>online(x)===true).map(x=>x.name)]].filter(r=>r[1].length);
-const shown=subs.filter(has).length;log.push('shown='+shown+' refused='+auth.length+' replied-no-signal='+mute.length+' unreachable='+far.length+' no-ip='+rest.length+' sectors='+D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)).length);
-for(const [k,M] of [['refused',auth],['reply',mute],['unreachable',far]]){if(!M.length)continue;log.push('--- '+k,...M.slice(0,25).map(a=>a.ip+(a.why?' '+a.why:'')),'steps of '+M[0].ip+': '+M[0].part.join(' ; '))}
-const hint=(mute.length||far.length)&&!D.towers.some(t=>(t.kind||'Sector')==='Sector'&&okIp(t))?' وتگدر تضيف السكاتر بصفحة الأجهزة: السكتر ينطي إشارة المربوطين عليه، إذا اسم النانو نفس يوزر المشترك أو اسمه.':'';
+const shown=subs.filter(has).length,viaSec=subs.filter(x=>!got.has(x.id)&&secSig.has(x.id)).length;log.push('shown='+shown+' refused='+auth.length+' replied-no-signal='+mute.length+' unreachable='+far.length+' no-ip='+rest.length+' sectors='+D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)).length);
+for(const [k,M] of [['refused',auth],['reply',mute],['unreachable',far]]){if(!M.length)continue;log.push('--- '+k,...M.slice(0,8).map(a=>a.ip+(a.why?' '+a.why:'')),'steps of '+M[0].ip+': '+M[0].part.join(' ; '))}
+const hint=(viaSec?` منهم ${viaSec} من السكاتر.`:'')+((mute.length||far.length)&&shown<subs.length?' أضف كل سكاترك بصفحة الأجهزة: السكتر ينطي إشارة المربوطين عليه، إذا اسم النانو نفس يوزر المشترك أو اسمه.':'');
 const old=[...mute,...far].some(a=>a.part.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l)));
 done(`قرأت الإشارة من ${got.size} من ${L.length} نانو متصل. الإشارة تطلع لـ ${shown} من ${subs.length} مشترك.`+(old?' أكو نانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':'')+(auth.length?` النانو رفض اليوزر أو الباسورد: ${auth.length}.`:'')+(far.length?` التلفون ما يوصل للنانو: ${far.length}.`:'')+hint,rows)}
 const nanoInfo={},nbusy=new Set(),nwait={};
@@ -704,10 +713,10 @@ const snano=id=>get('snano',{})[id]||{};
 const panelIp=x=>ips[x.board]?.get(String(x.user).trim().toLowerCase());
 const nanoIp=x=>snano(x.id).ip||panelIp(x);
 const hasCreds=()=>nanoCreds().length>0||Object.values(get('snano',{})).some(o=>o.p);
-function nanoBody(x){const n=nanoInfo[x.id],d=n?.d||{},ip=nanoIp(x),age=n?.at?Math.round((Date.now()-n.at)/1000):null;
-const say=!(ip?nanoCreds(ip).length:hasCreds())?'اكتب باسورد النانو من المزيد ثم الإعدادات':!ip?(online(x)===false?'المشترك غير متصل':'ماكو IP. زامن اللوحة'):n?.err?tr(n.err):age===null?'جاري القراءة...':age<6?'● مباشر':'آخر قراءة قبل '+age+' ثانية';
+function nanoBody(x){const n=nanoInfo[x.id],d=n?.d||{},ip=nanoIp(x),s2=secSig.get(x.id),lost=s2<0&&(!ip||!!n?.err),age=n?.at?Math.round((Date.now()-n.at)/1000):null;
+const say=lost?'الإشارة من السكتر':!(ip?nanoCreds(ip).length:hasCreds())?'اكتب باسورد النانو من المزيد ثم الإعدادات':!ip?(online(x)===false?'المشترك غير متصل':'ماكو IP. زامن اللوحة'):n?.err?tr(n.err):age===null?'جاري القراءة...':age<6?'● مباشر':'آخر قراءة قبل '+age+' ثانية';
 const tile=(l,v)=>`<div><b dir="ltr">${esc(v??'--')}</b><small dir="ltr">${l}</small></div>`;
-return `<div class="nhead"><b>قراءة النانو</b><small class="${say[0]==='●'?'ok':'mute'}">${say}</small></div><div class="ntiles">${[['Signal',d.signal<0?d.signal+' dBm':undefined],['CCQ',d.ccq],['Noise',d.noise],['TX Rate',d.txr],['RX Rate',d.rxr],['LAN',d.eth],['TX',d.tx],['RX',d.rx],['CPU',d.cpu],['RAM',d.ram],['Uptime',d.uptime],['Freq',d.freq]].map(t=>tile(...t)).join('')}</div>${d.model||d.essid?`<small class="nfoot" dir="ltr">${esc([d.model,d.essid,d.distance].filter(Boolean).join(' | '))}</small>`:''}`}
+return `<div class="nhead"><b>قراءة النانو</b><small class="${say[0]==='●'?'ok':'mute'}">${say}</small></div><div class="ntiles">${[['Signal',lost?s2+' dBm':d.signal<0?d.signal+' dBm':undefined],['CCQ',d.ccq],['Noise',d.noise],['TX Rate',d.txr],['RX Rate',d.rxr],['LAN',d.eth],['TX',d.tx],['RX',d.rx],['CPU',d.cpu],['RAM',d.ram],['Uptime',d.uptime],['Freq',d.freq]].map(t=>tile(...t)).join('')}</div>${d.model||d.essid?`<small class="nfoot" dir="ltr">${esc([d.model,d.essid,d.distance].filter(Boolean).join(' | '))}</small>`:''}`}
 const nanoCard=x=>window.Capacitor?.Plugins?.CapacitorHttp&&String(cfg.sig)==='true'&&(x.user||nanoIp(x))?`<div class="card ncard" id="ncard" data-k="${x.id}">${nanoBody(x)}</div>`:'';
 // only the numbers are repainted, so scrolling and typing are left alone
 // sectors: what the nano itself hears. Reading only; nothing on the nano is changed here
@@ -856,8 +865,8 @@ for(const el of document.querySelectorAll('.item[data-k]')){const r=el.getBoundi
 setInterval(nanoTick,1000);
 async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!hasCreds())return;sigBusy=true;
 // in the order the list shows them; a radio that refused every password is left alone for ten minutes
-const L=alive().sort(CMP[sortBy]||CMP.end).map(x=>[x.id,nanoIp(x)]).filter(a=>a[1]&&nanoCreds(a[1]).length&&!(Date.now()-nanoNo[a[1]]<6e5));
-try{for(let i=0;i<L.length;i+=10){await Promise.all(L.slice(i,i+10).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip);delete nanoNo[ip]}catch(e){if(e.auth)nanoNo[ip]=Date.now()}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
+const L=alive().sort(CMP[sortBy]||CMP.end).map(x=>[x.id,nanoIp(x)]).filter(a=>a[1]&&nanoCreds(a[1]).length&&!(Date.now()-nanoNo[a[1]]<6e5)&&!(Date.now()-nanoFar[a[1]]<3e5));
+try{for(let i=0;i<L.length;i+=10){await Promise.all(L.slice(i,i+10).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip);delete nanoNo[ip];delete nanoFar[ip]}catch(e){if(e.auth)nanoNo[ip]=Date.now();else nanoFar[ip]=Date.now()}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
 const slow={};
 async function mtRead(ip,log,cred){const d={},ask=(path,body)=>mt(ip,path,body,cred),safe=async f=>{try{await f()}catch(e){}};
 try{const r=await ask('system/resource');d.uptime=clockUp(r.uptime);d.cpu=r['cpu-load']+'%';d.model=r['board-name']}catch(e){log.push('MikroTik: '+why(e));if(e.status===401)throw Object.assign(new Error('يوزر أو باسورد المايكروتك غلط. صححها من ⋮ ثم تعديل.'),{auth:true});throw e}
@@ -964,7 +973,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.55';let apkNo='';
+const VER='1.56';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -981,7 +990,7 @@ nextAt[t.id]=info[t.id]?.err?Date.now()+10000:worked[devAddr(t.ip)?.h]==='mimo'?
 let secBusy=false;
 async function scanSectors(){if(secBusy||!window.Capacitor||String(cfg.sig)!=='true')return;secBusy=true;
 try{await Promise.all(D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)&&!busy.has(t.id)).map(async t=>{busy.add(t.id);try{await readDev(t,true)}finally{busy.delete(t.id)}}));
-if(tab==='s'&&!open&&!sheet&&!menu&&!adding&&!edit&&!panel)list()}finally{secBusy=false}}
+if(tab==='s'&&!sheet&&!menu&&!adding&&!edit&&!panel){if(!open)list();else{scanSig();const x=D.subs.find(y=>y.id===open);if(x)paintNano(x)}}}finally{secBusy=false}}
 async function reboot(id){const t=D.towers.find(t=>t.id===id);if(!window.Capacitor||!t||!okIp(t))return note('إعادة التشغيل من تطبيق APK وبـ IP صحيح.');
 if((t.brand||'MikroTik')!=='MikroTik')return note('إعادة التشغيل حالياً لأجهزة MikroTik فقط.');
 if(armed!=='rb'+id){armed='rb'+id;list();return note('اضغط إعادة التشغيل مرة ثانية للتأكيد.')}armed='';list();
@@ -1661,7 +1670,7 @@ const text='بلاغ عن مشكلة بنت برو\n'+verText()+'\n'+(isSub()?'�
 return `<a class="mrow" target="_blank" rel="noopener" href="https://wa.me/${w}?text=${encodeURIComponent(text)}">${inner}</a>`}
 const MENU=[['plan','اشتراكي','#0e9f8a',()=>PL?planText(planState(PL)):''],['subs','الحسابات الفرعية','#2f8fd8'],['admin','إدارة الاشتراكات','#c9a227'],['boards','اللوحات','#6466e9',()=>D.boards.length],['log','سجل العمليات','#6466e9'],['pdf','تصدير ملف PDF','#d9534f'],['auto','تنبيهات واتساب','#8b3fd1'],['notify','نص الإشعارات','#4cbb68'],['sent','التنبيهات المرسلة','#4cbb68',()=>get('sent',[]).length||''],['set','الإعدادات','#4d5768'],['imp','استيراد مشتركين','#d98a2b']];
 const mrow=(a,k,l,c,n='')=>`<button class="mrow" data-a="${a}" data-k="${k}"><i style="background:${c}">${ic('m_'+(k||a))}</i><span>${l}</span><b>${n}</b>‹</button>`;
-let ticks=0;setInterval(()=>{ticks++;if(window.Capacitor&&+cfg.poll&&!document.hidden&&tab==='t'&&!adding&&!edit&&ticks%cfg.poll===0)checkDevices(true);if(window.Capacitor&&!document.hidden&&tab==='s'&&!open&&!adding&&!edit&&ticks%30===3)scanSectors()},1000);
+let ticks=0;setInterval(()=>{ticks++;if(window.Capacitor&&+cfg.poll&&!document.hidden&&tab==='t'&&!adding&&!edit&&ticks%cfg.poll===0)checkDevices(true);if(window.Capacitor&&!document.hidden&&tab==='s'&&!adding&&!edit&&ticks%30===3)scanSectors()},1000);
 setInterval(()=>{if(tab==='s'&&!open)readSignals()},60000);
 let minutes=0;setInterval(()=>{minutes++;if(!window.Capacitor||!+cfg.every||minutes%cfg.every)return;Object.entries(sas).forEach(async([id,call])=>{try{await sasOnline(id,call);if(!panel&&!adding&&!edit&&!page&&tab==='s')list()}catch(e){}})},60000);
 const chip=(a,k,l,on)=>`<button class="${on?'on':''}" data-a="${a}" data-k="${k}">${l}</button>`;
@@ -1794,7 +1803,7 @@ if(!rows.length)throw 0;imp={rows,cols:Object.keys(rows[0])};pick={};done='';for
 catch(e){note(e==='load'?'أداة Excel ما تحمّلت. تأكد من النت، وسد البرنامج وافتحه.':'ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
 const keyOf=t=>t.dataset?.set?'set:'+t.dataset.set:t.dataset?.nano?'nano:'+t.dataset.nano:t.dataset?.mt?'mt:'+t.dataset.mt:'';
 function typed(t){const k=keyOf(t);if(!k)return false;pend[k]=t.value;pendPage=page;const b=$('savecfg');if(b)b.textContent='حفظ التغييرات';return true}
-const forgetNano=()=>{for(const m of [nanoNo,nwait,nanoUsed,nanoInfo])for(const k in m)delete m[k]};
+const forgetNano=()=>{for(const m of [nanoNo,nanoFar,nwait,nanoUsed,nanoInfo])for(const k in m)delete m[k]};
 function saveSettings(){document.activeElement?.blur?.();const P=pend;pend={};pendPage='';
 if(!Object.keys(P).length)return note('ماكو تغيير جديد، الإعدادات محفوظة.');
 let nano=get('nano',{u:'ubnt'}),mtk=get('mt',{u:'admin'}),forNano=false,forMtk=false,alarm=false,said='';
