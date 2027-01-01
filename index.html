@@ -695,7 +695,9 @@ function surveyList(data){let j=data;if(typeof j==='string')j=JSON.parse(j);cons
 return L.map(v=>{const f=parseFloat(v.frequency??v.freq);return{name:String(v.essid??v.ssid??''),signal:parseInt(v.signal_level??v.signal),freq:f>0?Math.round(f<100?f*1000:f):0}}).filter(v=>v.name&&v.signal<0).sort((a,b)=>b.signal-a.signal)}
 const secDraw=id=>{if(open===id&&panel==='sector')list()};
 function secStart(x){const ip=nanoIp(x),c=nanoCreds();if(!ip||!c.length||nanoTik.has(ip)){sec={id:x.id,say:!c.length?'اكتب باسورد النانو من المزيد ثم الإعدادات.':!ip?'المشترك غير متصل، ما نگدر نوصل للنانو.':'هذا الجهاز مايكروتك. السكاتر تطلع لنانوات Ubiquiti بس.'};secDraw(x.id);return}return{ip,cred:c[nanoUsed[ip]??0]}}
-async function secScan(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy)return;const g=secStart(x);if(!g)return;
+// the nano being moved keeps the screen's state until it is finished, so its buttons cannot be lost
+const secTaken=id=>sec.id!==id&&!!(sec.busy||sec.trial);
+async function secScan(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy||sec.trial)return;const g=secStart(x);if(!g)return;
 const me=sec={id:x.id,busy:true,say:'دا يدوّر... انتظر نص دقيقة'};secDraw(x.id);
 try{await airStatus(g.ip,null,g.cred);const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');if(r.status>=300)throw new Error('رمز '+r.status);me.L=surveyList(r.data);me.say=me.L.length?'':'النانو ما شاف ولا سكتر.'}
 catch(e){me.say='ما گدرت أجيب السكاتر: '+why(e)}
@@ -705,7 +707,7 @@ const secCfg=L=>L.filter(l=>/^(wireless\.1\.(ssid|ap|security\.type|hide_ssid|wd
 const secCalls=(where,t)=>[...new Set([...t.matchAll(/.{0,50}(apply\.cgi|testmode|cfgupload|fwflash).{0,60}/g)].map(m=>m[0].replace(/\s+/g,' ').trim()))].filter(v=>!/token|key|passw|psk|secret/i.test(v)).slice(0,6).map(v=>where+' > '+v);
 const noMac=v=>String(v).replace(/([0-9a-f]{2}:){5}[0-9a-f]{2}/gi,'-');
 // what the nano's own wireless page sends, so that changing the sector is built from the real thing and not guessed
-async function secReport(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy)return;const g=secStart(x);if(!g)return;
+async function secReport(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy||sec.trial)return;const g=secStart(x);if(!g)return;
 const me=sec={id:x.id,L:sec.id===x.id?sec.L:undefined,pick:sec.pick,busy:true,say:'دا أجمع التقرير...'};secDraw(x.id);const log=[verText()+' sector report'];
 try{const j=await airStatus(g.ip,null,g.cred);log.push('fw='+j.host?.fwversion+' model='+j.host?.devmodel+' scheme='+webS[devAddr(g.ip).h]+' mode='+j.wireless?.mode+' security='+j.wireless?.security)
 try{const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');log.push('survey '+r.status+': '+noMac(typeof r.data==='string'?r.data:JSON.stringify(r.data)).replace(/\s+/g,' ').slice(0,500))}catch(e){log.push('survey: '+why(e))}
@@ -759,11 +761,13 @@ for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{const w=(await air
 if(w.essid===name&&w.signal<0){secOn(x,name,w.signal);return{ip,signal:w.signal}}}catch(e){}}}
 const secOn=(x,essid,signal)=>{const d={...nanoInfo[x.id]?.d,essid,signal};if(!(signal<0))delete d.signal;nanoInfo[x.id]={d,at:Date.now()}};
 function secJob(x,extra){const me=sec={id:x.id,L:sec.L,busy:true,...extra};me.note=me.note||[verText()+' sector change'];
-me.show=(v,busy=true)=>{me.say=v;me.busy=busy;me.log=me.note.join('\n');if(sec===me)secDraw(x.id)};return me}
-// waits for the nano to be back on the old sector, then clears the change that is still waiting in it
+me.show=(v,busy=true)=>{me.say=v;me.busy=busy;me.log=me.note.join('\n');if(sec!==me)return;if(open===x.id&&panel==='sector')list();else if(!busy)note(x.name+': '+v)};return me}
+// after a trial or a save the nano ends up back on the old sector, or saved on the new one. A router nano may return on a new address
 async function secSettle(x,me,g,old,from){await nap(Math.max(0,from-Date.now()));
-for(const end=Date.now()+SEC.back;Date.now()<end;await nap(SEC.wait))for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{
-const w=(await airStatus(ip,null,g.cred)).wireless||{};if(w.essid!==old)continue;secOn(x,old,w.signal);if(await pending(ip))await airDo(ip,'discard','');me.note.push('back on the old sector');return me.show(`رجع على السكتر القديم «${old}». ما تغير شي.`,false)}catch(e){}
+for(let n=1,end=Date.now()+SEC.back;Date.now()<end;n++,await nap(SEC.wait)){if(n%4===0)sasSync(x.board,true);
+for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{const w=(await airStatus(ip,null,g.cred)).wireless||{};
+if(w.essid===old){secOn(x,old,w.signal);if(await pending(ip))await airDo(ip,'discard','');me.note.push('back on the old sector');return me.show(`رجع على السكتر القديم «${old}». ما تغير شي.`,false)}
+if(w.essid===me.to&&!await pending(ip)){secOn(x,me.to,w.signal);me.note.push('saved');return me.show(`تم، النانو هسه ثابت على «${me.to}».`,false)}}catch(e){}}
 me.show('ما گدرت أتأكد من النانو. افتح صفحته وشوف على أي سكتر.',false)}
 async function secMove(i){const x=D.subs.find(s=>s.id===open),t=sec.L?.[i];if(!x||!t||sec.busy||sec.trial||!PL?.admin)return;
 if(sec.arm!==i){sec.arm=i;return list()}
@@ -774,24 +778,29 @@ if(await pending(g.ip)){me.pend=g;return done('بالنانو تغييرات م�
 const cfg=await airFile(g.ip,'/cfg.cgi'),old=ssidOf(cfg);
 if(old===undefined||!/^[\t\n\r -~]*$/.test(cfg))return done('ملف إعدادات النانو مو بالشكل المتوقع، ما غيرت شي.');
 if(old===t.name)return done('النانو أصلاً على هذا السكتر.');
-me.show('دا أرسل الإعدادات...');me.note.push('upload '+await airUpload(g.ip,sectorCfg(cfg,t.name,t.freq)));
+me.show('دا أرسل الإعدادات...');me.sent=g;me.note.push('upload '+await airUpload(g.ip,sectorCfg(cfg,t.name,t.freq)));
 const now=await airFile(g.ip,'/cfg.cgi'),keys=c=>new Set(c.split('\n').map(l=>l.split('=')[0].trim()).filter(Boolean)),kept=keys(now),lost=[...keys(cfg)].filter(k=>!kept.has(k)).length;
 me.note.push('waiting: lines '+now.split('\n').length+'/'+cfg.split('\n').length+' lost '+lost);
-if(ssidOf(now)!==t.name||lost>5||!await pending(g.ip)){me.note.push('not accepted');await airDo(g.ip,'discard','').catch(()=>{});return done('النانو ما قبل الإعدادات الجديدة، ما تغير شي.')}
+if(ssidOf(now)!==t.name||lost>5||!await pending(g.ip)){me.note.push('not accepted');await airDo(g.ip,'discard','').catch(()=>{});me.sent=null;return done('النانو ما قبل الإعدادات الجديدة، ما تغير شي.')}
 me.show(`دا أجرب «${t.name}»... لا تسد البرنامج، ياخذ لحد 3 دقايق.`);
-const started=Date.now();try{me.note.push('test '+(await airDo(g.ip,'apply','on')).status)}catch(e){me.note.push('test: '+why(e))}
+me.sent=null;const started=Date.now();try{me.note.push('test '+(await airDo(g.ip,'apply','on')).status)}catch(e){me.note.push('test: '+why(e))}
 const found=await secFind(x,g,t.name,started+SEC.find,me.note);
 if(!found){me.show('ما وصلت للنانو على السكتر الجديد. لا تسوي شي، هو يرجع للقديم وحده.');return secSettle(x,me,g,old,started+SEC.trial+SEC.margin)}
 me.trial={ip:found.ip,g,old,started};
 setTimeout(()=>{if(me.trial){me.trial=null;me.show('خلص وقت التجربة، دا يرجع للقديم...');secSettle(x,me,g,old,started+SEC.trial+SEC.margin)}},Math.max(0,started+SEC.trial-SEC.margin-Date.now()));
 done(`انتقل على «${t.name}» بإشارة \u2066${found.signal} dBm\u2069. ثبّته هسه، وإذا ما ثبّتته يرجع القديم وحده.`)}
-catch(e){me.note.push('stopped: '+why(e));done('وقف النقل: '+why(e)+'. إذا النانو انقطع، يرجع لإعداداته القديمة وحده.')}}
+catch(e){me.note.push('stopped: '+why(e));if(me.sent)await airDo(me.sent.ip,'discard','').catch(()=>{});done('وقف النقل: '+why(e)+'. إذا النانو انقطع، يرجع لإعداداته القديمة وحده.')}}
 async function secKeep(){const me=sec,t=me.trial,x=D.subs.find(s=>s.id===me.id);if(!t||!x||me.busy)return;me.trial=null;me.show('دا أثبّت...');
-try{if((await airStatus(t.ip,null,t.g.cred)).wireless?.essid!==me.to)return secSettle(x,me,t.g,t.old,Date.now());
-me.note.push('apply '+(await airDo(t.ip,'apply','')).status);
+// once the trial time is over, whatever the nano shows is what stayed
+const over=t.started+SEC.trial+SEC.margin;let now;
+try{now=(await airStatus(t.ip,null,t.g.cred)).wireless?.essid}
+catch(e){me.note.push('keep: '+why(e));if(Date.now()<t.started+SEC.trial-SEC.margin){me.trial=t;return me.show('ما وصلت للنانو هسه، ما انرسل التثبيت. دوس «ثبّت» مرة ثانية.',false)}return secSettle(x,me,t.g,t.old,over)}
+if(now!==me.to)return secSettle(x,me,t.g,t.old,Date.now());
+// the link may drop while the nano saves, so a missing reply does not mean it did not
+try{me.note.push('apply '+(await airDo(t.ip,'apply','')).status)}
+catch(e){me.note.push('keep: '+why(e));me.show('ما وصلني رد على التثبيت، دا أتأكد... ياخذ لحد 3 دقايق.');return secSettle(x,me,t.g,t.old,over)}
 for(let n=0;n<12;n++){await nap(SEC.wait);for(const ip of new Set([nanoIp(x),t.ip].filter(Boolean)))try{if((await airStatus(ip,null,t.g.cred)).wireless?.essid===me.to&&!await pending(ip)){me.note.push('saved');return me.show(`تم، النانو هسه ثابت على «${me.to}».`,false)}}catch(e){}}
-me.show('دزيت التثبيت بس ما تأكدت منه. افتح صفحة النانو وشوف.',false)}
-catch(e){me.note.push('keep: '+why(e));me.show('ما وصل التثبيت: '+why(e)+'. يرجع القديم وحده.',false)}}
+me.show('دا أتأكد من التثبيت...');secSettle(x,me,t.g,t.old,over)}
 async function secBack(){const me=sec,t=me.trial,x=D.subs.find(s=>s.id===me.id);if(!t||!x||me.busy)return;me.trial=null;me.show('دا أرجع السكتر القديم...');
 try{me.note.push('discard '+(await airDo(t.ip,'discard','on')).status)}catch(e){me.note.push('discard: '+why(e))}
 secSettle(x,me,t.g,t.old,Date.now()+SEC.wait)}
@@ -799,13 +808,13 @@ async function secClear(){const me=sec,g=me.pend;if(!g||me.busy)return;me.busy=t
 try{await airStatus(g.ip,null,g.cred);await airDo(g.ip,'discard','');const left=await pending(g.ip);me.pend=left?g:null;me.say=left?'ما انلغت. افتح صفحة النانو ودوس Discard.':'انلغت. هسه اختار السكتر.'}
 catch(e){me.say='ما انلغت: '+why(e)}
 me.busy=false;secDraw(me.id)}
-function sectorBox(x){const s=sec.id===x.id?sec:{},now=nanoInfo[x.id]?.d||{},L=s.L;
+function sectorBox(x){const s=sec.id===x.id?sec:{},taken=secTaken(x.id),other=taken?D.subs.find(s=>s.id===sec.id)?.name||'':'',now=nanoInfo[x.id]?.d||{},L=s.L;
 return `<p>مربوط هسه على: <b dir="auto">${esc(secName(x))}</b>${now.signal<0?` <b dir="ltr" class="${quality(now.signal)[0]}">${now.signal} dBm</b>`:''}</p>
-<button class="act on" data-a="secscan" ${s.busy||s.trial?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(tr(s.say))}</p>`:''}
+<button class="act on" data-a="secscan" ${s.busy||s.trial||taken?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${taken?`<p>دا نشتغل على نانو ${esc(other)}. خلّص من عنده أول، وبعدين ارجع هنا.</p>`:''}${s.say?`<p>${esc(tr(s.say))}</p>`:''}
 ${s.trial?'<button class="act on" data-a="seckeep">ثبّت السكتر الجديد</button><button class="act" data-a="secback">رجّع القديم</button>':''}${s.pend&&!s.busy?'<button class="act" data-a="secclear">ألغِ التغييرات المعلّقة</button>':''}
 ${PL?.admin&&L?.length&&!s.busy&&!s.trial?'<small>دوس على سكتر مرتين حتى تنقل النانو عليه. النقل يقطع نت المشترك دقيقة أو دقيقتين.</small>':''}
 ${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${PL?.admin&&s.arm===i&&v.name!==now.essid?'دوس مرة ثانية حتى ينتقل':v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
-${PL?.admin?`<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button>`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
+${PL?.admin?`<button class="act" data-a="secrep" ${s.busy||s.trial||taken?'disabled':''}>تقرير السكتر</button>`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
 function paintNano(x){if(open===x.id){const v=$('secv');if(v&&!panel)v.textContent=secName(x);const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
 async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
 nbusy.add(ip);try{const r=await cpeRead(ip,null,full);sig[x.id]=r;nanoInfo[x.id]={d:r[2],at:Date.now()};delete nanoNo[ip]}
@@ -926,7 +935,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.52';let apkNo='';
+const VER='1.53';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1037,7 +1046,7 @@ catch(e){if(e.refused)throw e;// no clear reply: a new expiry date on the panel 
 const now=await sasUser(call,x).catch(()=>null);if(!now?.expiration||String(now.expiration)===String(a.u.expiration)){// a 4xx is the panel saying no: nothing was done
 if(e.status>=400&&e.status<500&&e.status!==408&&e.status!==429)e.refused=true;throw e}}
 elMark(x.id);
-if(a.type==='activate'){const p=price,i=uid();uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,cost:whole(actCost(a.info)),date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()})}
+if(a.type==='activate'){const p=price,i=uid();uid();if(cfg.keep)x.price=price;D.log.push({id:i,type:'renew',sub:x.id,amt:p,cost:whole(actCost(a.info)),date:day(),note:cm||'تفعيل ساس'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:p,date:day()});save()}
 let msg=by==='reward_points'?'تم التمديد من النقاط ('+plain(opt.need)+').':'تم بنجاح.';const left=had===null?null:await sasBal(call);if(left!==null&&had>left){D.log.push({id:uid(),type:'out',amt:Math.round(had-left),date:day(),note:'تكلفة تمديد: '+x.name});msg+=' انخصم من رصيدك '+plain(had-left)+' د.ع.'}try{const u=await sasUser(call,x);Object.assign(x,panelDate(u.expiration));msg+=' تاريخ الانتهاء الجديد: '+u.expiration}catch(e){msg+=' زامن حتى يتحدث التاريخ.'}
 if(a.type!=='activate')did('تمديد '+x.name);act=null;panel=prn?'print':'';save();draw();note(msg)}
 catch(e){act=null;if(e.refused)elMark(x.id);if(e.refused&&by==='reward_points')noPts[x.board]=true;renewErr=e.refused?(e.message.startsWith('لا يوجد')?e.message:'الساس رفض العملية: '+e.message):'ما وصل رد مؤكد ('+e.message+'). لا تعيد قبل ما تتأكد من رصيدك وتاريخ المشترك.';list();note(renewErr)}finally{working--}scrollTo(0,0)}
@@ -1285,9 +1294,10 @@ if(!sent)msg='ما انشأ شي: '+why;else if(e.refused)msg='EarthLink رفض�
 else{try{ok=!await free()}catch(_){}if(!ok)msg='ما وصل رد مؤكد ('+why+'). لا تعيد قبل ما تتأكد من رصيدك ومن اللوحة.'}}
 if(!ok){working--;n.busy=false;if(nu===n){$('ngo').disabled=false;$('ngo').textContent='إضافة المشترك للوحة';$('nst').innerHTML=`<span class="neg">${esc(tr(msg))}</span>`}return note(msg)}
 const find=()=>D.subs.find(x=>x.board==bid&&String(x.user).toLowerCase()===user.toLowerCase());
-try{await elSync(bid,true)}finally{working--}
 let x=find();if(!x){x={id:uid(),name,user,phone,price:0,open:0,tower:'',notes:'',exp:'',expt:'',manager:'',plan:p.name,board:bid};D.subs.push(x)}
 x.price=sale;x.name=name;x.phone||=phone;x.tower=Number(sector)||x.tower||'';const i=uid();uid();D.log.push({id:i,type:'renew',sub:x.id,amt:sale,cost:whole(known(p.cost)),date:day(),note:'مشترك جديد'});if(paid)D.log.push({id:i+1,type:'pay',sub:x.id,amt:sale,date:day()});
+// written down first: the sync that follows can take a long time on a big panel
+save();try{await elSync(bid,true)}finally{working--}x=find()||x;
 save();closeNew();adding=false;edit=null;addFrom=null;tab='s';page='';open=x.id;panel='';form();draw();scrollTo(0,0);note('انشأ المشترك '+user+' بلوحة EarthLink.')}
 const EL_HOST='https://rapi.earthlink.iq',EL_API=EL_HOST+'/api/reseller/',EL_APP='https://play.google.com/store/apps/details?id=com.earthlinktele.resellers';
 let elSeen=[];
@@ -1846,6 +1856,7 @@ for(const k of ['price','open','amt','balance'])if(k in o){o[k]=amt(o[k]);if(!(o
 for(const k of ['price','open','amt'])if(tiny(o[k])&&!(edit&&Number(edit[k])===o[k]))return note(TINY);if('phone' in o)o.phone=dig(o.phone);
 if(o.url&&(o.url=o.url.trim())&&!/^https?:\/\//i.test(o.url))o.url='http://'+o.url;
 if(tab==='s'){const u=String(o.user||'').trim().toLowerCase(),low=v=>String(v||'').trim().toLowerCase();o.user=String(o.user||'').trim();
+for(const k of ['board','tower'])if(k in o)o[k]=Number(o[k])||'';
 if(u&&(!edit||low(edit.user)!==u)&&D.subs.some(y=>y!==edit&&!y.deleted&&low(y.user)===u&&String(y.board||'')===String(o.board||'')))return note('هذا اليوزر موجود عند مشترك ثاني بنفس اللوحة.')}
 if(page==='boards'&&tab==='m'){if(o.type==='إيرثلنك'){o.url=EL_HOST;o.co='';o.username=o.username.trim();if(!o.username)return note('اكتب يوزر الوكيل')}
 if(edit&&edit.type!==o.type){setCred(edit.id);delete sas[edit.id];elOk.delete(edit.id);if(!pw&&o.type==='إيرثلنك')note('اكتب الباسورد حتى تنربط')}}
