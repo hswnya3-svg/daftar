@@ -722,53 +722,90 @@ log.push('scripts: '+[...js].join(' ').slice(0,300))
 me.say='انسخ التقرير وألصقه بالمحادثة.'}
 catch(e){me.say='ما گدرت أقرأ النانو: '+why(e)}
 me.log=log.join('\n').slice(0,5000);me.busy=false;secDraw(x.id)}
-// sends the nano its own settings file, unchanged, to learn what its pages offer next (apply, test, discard).
-// Nothing is applied from here: this never calls apply or discard.
 const secHide=v=>noMac(v).replace(/(token|key|psk|pass\w*|secret|SESSIONID)(["']?\s*(value)?\s*[=:]\s*["']?)[\w$./+-]{4,}/gi,'$1$2*').replace(/\b[0-9a-f]{24,}\b/gi,'*');
-const secBar=(where,t)=>[...new Set([...t.matchAll(/.{0,70}(apply|discard|testmode|test_mode).{0,90}/gi)].map(m=>secHide(m[0].replace(/\s+/g,' ').trim())))].slice(0,12).map(v=>where+' > '+v);
-async function secProbe(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy||!PL?.admin)return;
-if(sec.id!==x.id||!sec.arm){sec={...(sec.id===x.id?sec:{}),id:x.id,arm:true};secDraw(x.id);return}
-const g=secStart(x);if(!g)return;const me=sec={id:x.id,L:sec.L,busy:true,say:'دا أجرب الإرسال... انتظر'};secDraw(x.id);const log=[verText()+' send test'];
-try{await airStatus(g.ip,null,g.cred);const a=devAddr(g.ip),base=(webS[a.h]||'https')+'://'+a.h,text=r=>typeof r.data==='string'?r.data:JSON.stringify(r.data);
-const cfg=text(await airGet(g.ip,'/cfg.cgi'));
-if(!/^wireless\.1\.ssid=/m.test(cfg)||!/^[\t\n\r -~]*$/.test(cfg))throw new Error('ملف الإعدادات مو بالشكل المتوقع، ما أرسلت شي');
-const page=text(await airGet(g.ip,'/system.cgi')),doc=new DOMParser().parseFromString(page,'text/html');
+// changing the sector the way the nano's own pages do it: upload the settings, try them, then keep or drop.
+// a trial is undone by the nano itself after 3 minutes, so a sector it cannot reach does not strand the customer
+const SEC={wait:5000,find:150000,trial:180000,back:120000,margin:12000};
+const nap=ms=>new Promise(done=>setTimeout(done,ms));
+const airBase=ip=>{const a=devAddr(ip);return(webS[a.h]||'https')+'://'+a.h};
+const airText=r=>typeof r.data==='string'?r.data:JSON.stringify(r.data);
+const airFile=async(ip,path)=>airText(await airGet(ip,path));
+// the nano's pages offer "discard" only while a change is waiting
+const pending=async ip=>/discard\.cgi/.test(await airFile(ip,'/system.cgi'));
+async function airDo(ip,what,mode){const base=airBase(ip),r=await http('get',{url:base+'/'+what+'.cgi?testmode='+mode+'&_='+Date.now(),headers:{Referer:base+'/system.cgi','X-Requested-With':'XMLHttpRequest',...(sess[base]?{Cookie:sess[base]}:{})},connectTimeout:8000,readTimeout:20000});
+if(r.status>=400)throw new Error('رمز '+r.status);return r}
+async function airUpload(ip,cfg){const base=airBase(ip),page=await airFile(ip,'/system.cgi'),doc=new DOMParser().parseFromString(page,'text/html');
 const token=doc.querySelector('input[name=token]')?.getAttribute('value')||'';
 const field=page.match(/type=\\?["']file\\?["'][^>]{0,80}?name=\\?["'](cfg\w*)/i)?.[1]||page.match(/name=\\?["'](cfg(?!upload)\w*)\\?["'][^>]{0,80}?type=\\?["']file/i)?.[1];
-log.push('token='+(token?'yes':'no')+' file field='+(field||'?'));
-if(!field){log.push(...[...page.matchAll(/.{0,200}cfgupload.{0,100}/g)].slice(0,3).map(m=>secHide(m[0].replace(/\s+/g,' '))));throw new Error('ما عرفت اسم خانة الملف، ما أرسلت شي')}
-const b='----netproCfg',part=(n,v,extra='')=>`--${b}\r\nContent-Disposition: form-data; name="${n}"${extra}\r\n\r\n${v}\r\n`;
+if(!field)throw new Error('ما عرفت اسم خانة الملف، ما أرسلت شي');
 // the nano ignores an upload that does not look like its own page's: the upload button and where it came from
-const form=doc.querySelector(`input[name="${field}"]`)?.closest('form'),inputs=form?[...form.querySelectorAll('input,button')]:[];
+const form=doc.querySelector(`input[name="${field}"]`)?.closest('form');
 const button=form?.querySelector('[name=cfgupload]')?.getAttribute('value')||'Upload';
-const hidden=inputs.filter(i=>i.getAttribute('type')==='hidden'&&!['token','action','cfgupload',null,''].includes(i.getAttribute('name')));
-log.push('form: '+(form?inputs.map(i=>(i.getAttribute('name')||'?')+'('+(i.getAttribute('type')||i.tagName.toLowerCase())+')').join(' ').slice(0,300):'not found'));
-const upload=async data=>{const r=await http('post',{url:base+'/system.cgi',readTimeout:40000,headers:{'Content-Type':'multipart/form-data; boundary='+b,Referer:base+'/system.cgi',...(sess[base]?{Cookie:sess[base]}:{})},
-data:(token?part('token',token):'')+hidden.map(i=>part(i.getAttribute('name'),i.getAttribute('value')||'')).join('')+part(field,data,'; filename="system.cfg"\r\nContent-Type: application/octet-stream')+part('cfgupload',button)+part('action','cfgupload')+`--${b}--\r\n`});return{status:r.status,body:text(r)}};
-// every script the page loads: how it applies, tests and discards
-const names=[...doc.querySelectorAll('script[src]')].map(q=>q.getAttribute('src'));log.push('scripts: '+names.map(v=>v.split('/').pop()).join(' '));
-for(const src of names.filter(v=>!/jquery|jsl10n|jsval|^https?:|^\/\//i.test(v)).slice(0,10))try{const t=text(await airGet(g.ip,'/'+src.replace(/^\//,''))).replace(/\s+/g,' '),hits=[...t.matchAll(/apply\.cgi|discard|testmode|Applying changes/gi)].slice(0,3);
-let end=0;for(const m of hits){if(m.index<end)continue;end=m.index+420;log.push(src.split('/').pop()+' > '+secHide(t.slice(Math.max(0,m.index-120),end)))}}catch(e){log.push(src+': '+why(e))}
-// one harmless difference (the device name), so that the page offers to apply it; it is not applied, and the original goes straight back
-const changed=cfg.replace(/^(resolv\.host\.1\.name=)(.*)$/m,'$1$2-t');
-if(changed===cfg)throw new Error('ما لكيت اسم الجهاز بالإعدادات، ما أرسلت شي');
-const lines=t=>secHide(t.replace(/></g,'>\n')).split('\n').map(v=>v.trim()).filter(Boolean),old=new Set(lines(page));
-const added=(where,t)=>{const n=lines(t).filter(v=>!old.has(v)&&!/passw|psk|secret/i.test(v));log.push(where+' new lines='+n.length,...n.slice(0,30).map(v=>v.slice(0,220)))};
-try{const r=await upload(changed);log.push('upload changed '+r.status+' length='+r.body.length+' (was '+page.length+')');added('answer',r.body);
-added('system.cgi',text(await airGet(g.ip,'/system.cgi')));
-const link=text(await airGet(g.ip,'/link.cgi'));log.push(...secBar('link.cgi',link));
-log.push('settings while pending: '+(text(await airGet(g.ip,'/cfg.cgi'))===cfg?'old':'new'))}
-finally{const r=await upload(cfg);log.push('original sent back '+r.status);
-try{log.push('settings after: '+(text(await airGet(g.ip,'/cfg.cgi'))===cfg?'same':'different'))}catch(e){log.push('settings after: '+why(e))}}
-me.say='تم. ما انطبق ولا تغيير. انسخ التقرير وألصقه بالمحادثة.'}
-catch(e){me.say='وقف الفحص: '+why(e)}
-me.log=log.join('\n').slice(0,9000);me.busy=false;secDraw(x.id)}
+const hidden=[...(form?.querySelectorAll('input[type=hidden]')||[])].filter(i=>!['token','action','cfgupload',null,''].includes(i.getAttribute('name')));
+const b='----netproCfg',part=(n,v,extra='')=>`--${b}\r\nContent-Disposition: form-data; name="${n}"${extra}\r\n\r\n${v}\r\n`;
+const r=await http('post',{url:base+'/system.cgi',readTimeout:40000,headers:{'Content-Type':'multipart/form-data; boundary='+b,Referer:base+'/system.cgi',...(sess[base]?{Cookie:sess[base]}:{})},
+data:(token?part('token',token):'')+hidden.map(i=>part(i.getAttribute('name'),i.getAttribute('value')||'')).join('')+part(field,cfg,'; filename="system.cfg"\r\nContent-Type: application/octet-stream')+part('cfgupload',button)+part('action','cfgupload')+`--${b}--\r\n`});
+if(r.status>=400)throw new Error('رمز '+r.status);return r.status}
+const ssidOf=cfg=>cfg.match(/^wireless\.1\.ssid=(.*)$/m)?.[1];
+// only what names the sector changes: its name, a lock to the old radio, and the new channel if the search list lacks it
+function sectorCfg(cfg,name,freq){const old=ssidOf(cfg);let c=cfg.replace(/^(wireless\.1\.ssid=).*$/m,(m,k)=>k+name);
+c=c.replace(/^(wpasupplicant\.[\w.]*\.ssid=)(.*)$/gm,(m,k,v)=>v===old?k+name:m).replace(/^(wireless\.1\.ap=|wpasupplicant\.[\w.]*\.bssid=).+$/gm,'$1');
+if(freq&&/^wireless\.1\.scan_list\.status=enabled/m.test(c))c=c.replace(/^(wireless\.1\.scan_list\.channels=)(.+)$/m,(m,k,v)=>v.split(',').includes(String(freq))?m:k+v+','+freq);
+return c}
+// the link drops while the nano moves, and a router nano may come back with another address
+async function secFind(x,g,name,until,log){let seen='';
+for(let n=1;Date.now()<until;n++){await nap(SEC.wait);if(n%4===0)sasSync(x.board,true);
+for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{const w=(await airStatus(ip,null,g.cred)).wireless||{};const now=(w.essid||'-')+' '+w.signal;if(now!==seen){seen=now;log.push('nano on '+now)}
+if(w.essid===name&&w.signal<0){secOn(x,name,w.signal);return{ip,signal:w.signal}}}catch(e){}}}
+const secOn=(x,essid,signal)=>{const d={...nanoInfo[x.id]?.d,essid,signal};if(!(signal<0))delete d.signal;nanoInfo[x.id]={d,at:Date.now()}};
+function secJob(x,extra){const me=sec={id:x.id,L:sec.L,busy:true,...extra};me.note=me.note||[verText()+' sector change'];
+me.show=(v,busy=true)=>{me.say=v;me.busy=busy;me.log=me.note.join('\n');if(sec===me)secDraw(x.id)};return me}
+// waits for the nano to be back on the old sector, then clears the change that is still waiting in it
+async function secSettle(x,me,g,old,from){await nap(Math.max(0,from-Date.now()));
+for(const end=Date.now()+SEC.back;Date.now()<end;await nap(SEC.wait))for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{
+const w=(await airStatus(ip,null,g.cred)).wireless||{};if(w.essid!==old)continue;secOn(x,old,w.signal);if(await pending(ip))await airDo(ip,'discard','');me.note.push('back on the old sector');return me.show(`رجع على السكتر القديم «${old}». ما تغير شي.`,false)}catch(e){}
+me.show('ما گدرت أتأكد من النانو. افتح صفحته وشوف على أي سكتر.',false)}
+async function secMove(i){const x=D.subs.find(s=>s.id===open),t=sec.L?.[i];if(!x||!t||sec.busy||sec.trial||!PL?.admin)return;
+if(sec.arm!==i){sec.arm=i;return list()}
+const g=secStart(x);if(!g)return;const me=secJob(x,{to:t.name});me.show('دا أجهّز الإعدادات...');const done=v=>me.show(v,false);
+try{if(!/^[ -~]+$/.test(t.name))return done('اسم هذا السكتر بيه حروف مو إنگليزية، ما نگدر ننقل له من هنا.');
+await airStatus(g.ip,null,g.cred);
+if(await pending(g.ip)){me.pend=g;return done('بالنانو تغييرات ما منطبقة من قبل. ألغيها أول، وبعدين اختار السكتر.')}
+const cfg=await airFile(g.ip,'/cfg.cgi'),old=ssidOf(cfg);
+if(old===undefined||!/^[\t\n\r -~]*$/.test(cfg))return done('ملف إعدادات النانو مو بالشكل المتوقع، ما غيرت شي.');
+if(old===t.name)return done('النانو أصلاً على هذا السكتر.');
+me.show('دا أرسل الإعدادات...');me.note.push('upload '+await airUpload(g.ip,sectorCfg(cfg,t.name,t.freq)));
+const now=await airFile(g.ip,'/cfg.cgi'),keys=c=>new Set(c.split('\n').map(l=>l.split('=')[0].trim()).filter(Boolean)),kept=keys(now),lost=[...keys(cfg)].filter(k=>!kept.has(k)).length;
+me.note.push('waiting: lines '+now.split('\n').length+'/'+cfg.split('\n').length+' lost '+lost);
+if(ssidOf(now)!==t.name||lost>5||!await pending(g.ip)){me.note.push('not accepted');await airDo(g.ip,'discard','').catch(()=>{});return done('النانو ما قبل الإعدادات الجديدة، ما تغير شي.')}
+me.show(`دا أجرب «${t.name}»... لا تسد البرنامج، ياخذ لحد 3 دقايق.`);
+const started=Date.now();try{me.note.push('test '+(await airDo(g.ip,'apply','on')).status)}catch(e){me.note.push('test: '+why(e))}
+const found=await secFind(x,g,t.name,started+SEC.find,me.note);
+if(!found){me.show('ما وصلت للنانو على السكتر الجديد. لا تسوي شي، هو يرجع للقديم وحده.');return secSettle(x,me,g,old,started+SEC.trial+SEC.margin)}
+me.trial={ip:found.ip,g,old,started};
+setTimeout(()=>{if(me.trial){me.trial=null;me.show('خلص وقت التجربة، دا يرجع للقديم...');secSettle(x,me,g,old,started+SEC.trial+SEC.margin)}},Math.max(0,started+SEC.trial-SEC.margin-Date.now()));
+done(`انتقل على «${t.name}» بإشارة \u2066${found.signal} dBm\u2069. ثبّته هسه، وإذا ما ثبّتته يرجع القديم وحده.`)}
+catch(e){me.note.push('stopped: '+why(e));done('وقف النقل: '+why(e)+'. إذا النانو انقطع، يرجع لإعداداته القديمة وحده.')}}
+async function secKeep(){const me=sec,t=me.trial,x=D.subs.find(s=>s.id===me.id);if(!t||!x||me.busy)return;me.trial=null;me.show('دا أثبّت...');
+try{if((await airStatus(t.ip,null,t.g.cred)).wireless?.essid!==me.to)return secSettle(x,me,t.g,t.old,Date.now());
+me.note.push('apply '+(await airDo(t.ip,'apply','')).status);
+for(let n=0;n<12;n++){await nap(SEC.wait);for(const ip of new Set([nanoIp(x),t.ip].filter(Boolean)))try{if((await airStatus(ip,null,t.g.cred)).wireless?.essid===me.to&&!await pending(ip)){me.note.push('saved');return me.show(`تم، النانو هسه ثابت على «${me.to}».`,false)}}catch(e){}}
+me.show('دزيت التثبيت بس ما تأكدت منه. افتح صفحة النانو وشوف.',false)}
+catch(e){me.note.push('keep: '+why(e));me.show('ما وصل التثبيت: '+why(e)+'. يرجع القديم وحده.',false)}}
+async function secBack(){const me=sec,t=me.trial,x=D.subs.find(s=>s.id===me.id);if(!t||!x||me.busy)return;me.trial=null;me.show('دا أرجع السكتر القديم...');
+try{me.note.push('discard '+(await airDo(t.ip,'discard','on')).status)}catch(e){me.note.push('discard: '+why(e))}
+secSettle(x,me,t.g,t.old,Date.now()+SEC.wait)}
+async function secClear(){const me=sec,g=me.pend;if(!g||me.busy)return;me.busy=true;
+try{await airStatus(g.ip,null,g.cred);await airDo(g.ip,'discard','');const left=await pending(g.ip);me.pend=left?g:null;me.say=left?'ما انلغت. افتح صفحة النانو ودوس Discard.':'انلغت. هسه اختار السكتر.'}
+catch(e){me.say='ما انلغت: '+why(e)}
+me.busy=false;secDraw(me.id)}
 function sectorBox(x){const s=sec.id===x.id?sec:{},now=nanoInfo[x.id]?.d||{},L=s.L;
 return `<p>مربوط هسه على: <b dir="auto">${esc(secName(x))}</b>${now.signal<0?` <b dir="ltr" class="${quality(now.signal)[0]}">${now.signal} dBm</b>`:''}</p>
-<button class="act on" data-a="secscan" ${s.busy?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(tr(s.say))}</p>`:''}
-${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
-${PL?.admin&&s.pick!=null&&L?.[s.pick]?`<div class="box"><b>نقل النانو على «${esc(L[s.pick].name)}» بعد ما متفعّل.</b><p>حتى أفعّله بأمان أحتاج تقرير من هذا النانو. ما بيه رموز.</p></div>`:''}
-${PL?.admin?`<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button><button class="act" data-a="secprobe" ${s.busy?'disabled':''}>${s.arm?'دوس مرة ثانية للتأكيد':'تجربة إرسال للنانو'}</button>${s.arm?'<small>يرسل للنانو إعداداته ومعها حرف زايد باسم الجهاز، وما يطبّقها، وبعدين يرجّع الأصلية. ونادراً ممكن النانو يعيد تشغيله دقيقة.</small>':''}`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
+<button class="act on" data-a="secscan" ${s.busy||s.trial?'disabled':''}>دوّر على السكاتر</button><small>الفحص ممكن يقطع نت المشترك كم ثانية.</small>${s.say?`<p>${esc(tr(s.say))}</p>`:''}
+${s.trial?'<button class="act on" data-a="seckeep">ثبّت السكتر الجديد</button><button class="act" data-a="secback">رجّع القديم</button>':''}${s.pend&&!s.busy?'<button class="act" data-a="secclear">ألغِ التغييرات المعلّقة</button>':''}
+${PL?.admin&&L?.length&&!s.busy&&!s.trial?'<small>دوس على سكتر مرتين حتى تنقل النانو عليه. النقل يقطع نت المشترك دقيقة أو دقيقتين.</small>':''}
+${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${PL?.admin&&s.arm===i&&v.name!==now.essid?'دوس مرة ثانية حتى ينتقل':v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
+${PL?.admin?`<button class="act" data-a="secrep" ${s.busy?'disabled':''}>تقرير السكتر</button>`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
 function paintNano(x){if(open===x.id){const v=$('secv');if(v&&!panel)v.textContent=secName(x);const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
 async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
 nbusy.add(ip);try{const r=await cpeRead(ip,null,full);sig[x.id]=r;nanoInfo[x.id]={d:r[2],at:Date.now()};delete nanoNo[ip]}
@@ -889,7 +926,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.50';let apkNo='';
+const VER='1.51';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1773,9 +1810,11 @@ if(a==='metric'){metric=k;return list()}
 if(a==='nchk')return nanoCheck();
 if(a==='secscan')return secScan();
 if(a==='secrep')return secReport();
-if(a==='secprobe')return secProbe();
+if(a==='seckeep')return secKeep();
+if(a==='secback')return secBack();
+if(a==='secclear')return secClear();
 if(a==='seccopy')return copyHeld({text:sec.log,what:'التقرير'});
-if(a==='secpick'){if(PL?.admin)sec.pick=+k;return list()}
+if(a==='secpick')return secMove(+k);
 if(a==='mcheck')return mimosaCheck(Number(k)).catch(e=>note('ما تم الفحص: '+String(e.message||e).slice(0,140)));
 if(a==='refresh')return checkDevices();if(a==='reboot')return reboot(Number(k)||dev);
 if(a==='dedit'){dm=0;edit=D.towers.find(t=>t.id===Number(k));menu=false;form();draw();return scrollTo(0,0)}
