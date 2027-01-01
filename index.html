@@ -215,13 +215,27 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 const URL_='https://hywudvfkluyuegvqezvh.supabase.co',KEY='sb_publishable_kLBdo-KvpjJrsz2hICzr9w_ktsZ8vOJ';
 const COLS={boards:['id','name','type','url','username','balance'],towers:['id','name','sector','ip','kind','brand'],subs:['id','name','phone','username','deleted','expt','plan','manager','notes','board','tower','price','open','exp'],log:['id','type','sub','amt','note','date','prev','next']};
 const TB=['boards','towers','subs','log'];
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const put=(k,v)=>{const t=JSON.stringify(v);try{localStorage.setItem(k,t)}catch(e){try{['dhist','pk','sent'].forEach(c=>localStorage.removeItem(c));localStorage.setItem(k,t)}catch(_){
+// the subscribers' data stays in the phone's small storage until it no longer fits, then moves to its large database
+const BIG=['data','base'];let big=!!localStorage.getItem('big'),mem={},waiting=new Set(),idbDb;
+const idb=()=>idbDb||=new Promise((res,rej)=>{const q=indexedDB.open('netpro',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const idbClear=()=>window.indexedDB&&idb().then(db=>db.transaction('kv','readwrite').objectStore('kv').clear()).catch(()=>{});
+// both are written in one step, so one is never newer than the other
+function flush(){const items=[...waiting].map(k=>[k,mem[k]]);waiting.clear();if(!items.length)return;idb().then(db=>{const t=db.transaction('kv','readwrite');for(const [k,v] of items)t.objectStore('kv').put(v,k);t.onabort=lostDisk}).catch(lostDisk)}
+const lostDisk=()=>note('ما انحفظ بالتلفون، ذاكرته ممتلئة. خلي النت شغال حتى ينحفظ كلشي بالسيرفر.');
+function bigPut(k,t){mem[k]=t;if(!waiting.size)queueMicrotask(flush);waiting.add(k)}
+function spill(){if(big||!window.indexedDB)return false;const old=BIG.map(k=>[k,localStorage.getItem(k)]);big=true;for(const [k,v] of old){localStorage.removeItem(k);if(v!==null)bigPut(k,v)}try{localStorage.setItem('big','1')}catch(e){}return true}
+const get=(k,d)=>{try{return JSON.parse(big&&BIG.includes(k)?mem[k]??null:localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{const t=JSON.stringify(v);if(big&&BIG.includes(k))return bigPut(k,t);try{localStorage.setItem(k,t)}catch(e){['dhist','pk','sent'].forEach(c=>localStorage.removeItem(c));
+try{localStorage.setItem(k,t)}catch(_){if(spill()){if(BIG.includes(k))return bigPut(k,t);try{localStorage.setItem(k,t)}catch(x){}}
 // an old "data" beside a newer "base" reads as "these were deleted": drop the saved copy, the next start takes the server's
-if(k==='data'||k==='base'){localStorage.removeItem('data');setTimeout(()=>note('ذاكرة البرنامج بالتلفون امتلأت. خلي النت شغال حتى ينحفظ كلشي بالسيرفر.'))}}}};
+else if(BIG.includes(k)){localStorage.removeItem('data');setTimeout(()=>note('ذاكرة البرنامج بالتلفون امتلأت. خلي النت شغال حتى ينحفظ كلشي بالسيرفر.'))}}}};
 let ses=get('ses',null),base=get('base',{towers:[],subs:[],log:[]}),chain=Promise.resolve();
 // without the saved data, an old "base" would read as "everything was deleted"
-try{const d=JSON.parse(localStorage.getItem('data'));if(!d)base={boards:[],towers:[],subs:[],log:[]};else for(const t of ['boards','towers','subs','log'])if(!Array.isArray(d[t]))base[t]=[]}catch(e){base={boards:[],towers:[],subs:[],log:[]}}
+function checkBase(){const d=get('data',null);if(!d)base={boards:[],towers:[],subs:[],log:[]};else for(const t of ['boards','towers','subs','log'])if(!Array.isArray(d[t]))base[t]=[]}
+checkBase();
+// a large operator's data is read from the large database before anything is saved or sent
+const ready=big?(async()=>{try{const db=await idb(),s=db.transaction('kv').objectStore('kv'),read=k=>new Promise((res,rej)=>{const q=s.get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}),[d,b]=await Promise.all(BIG.map(read));mem={data:d,base:b}}catch(e){}base=get('base',{towers:[],subs:[],log:[]});checkBase()})():null;
+if(ready)chain=ready;else idbClear();
 // ids are unique across phones and accounts
 // the panel's price is stored once the database has the column; until then it stays on the phone
 let hasCost=false;
@@ -266,12 +280,13 @@ async function api(path,opt={},again){if(!ses)throw new Error('سجل دخول')
 const r=await tfetch(URL_+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+ses.token,'Content-Type':'application/json',...opt.headers}},60000);
 if(r.status===401&&!again){await renew();return api(path,opt,true)}
 if(!r.ok)throw new Error(await r.text());return r}
-async function blend(up,before){const was=new Map(before.map(r=>[r.id,r])),ask=up.filter(r=>was.has(r.id)).map(r=>r.id),srv=new Map();
-for(let i=0;i<ask.length;i+=100)for(const r of await(await api('subs?select=*&order=id&id=in.('+ask.slice(i,i+100).join(',')+')')).json())srv.set(r.id,row('subs',back('subs',r)));
-return up.map(r=>{const now=srv.get(r.id),o=was.get(r.id);if(!now||!o)return r;const m={...now};for(const c of COLS.subs)if(String(r[c]??'')!==String(o[c]??''))m[c]=r[c];return m})}
+// rows another phone changed keep its fields, and rows another phone deleted are not brought back by an old copy
+async function blend(t,up,before){const was=new Map(before.map(r=>[r.id,r])),ask=up.filter(r=>was.has(r.id)).map(r=>r.id),srv=new Map();
+for(let i=0;i<ask.length;i+=100)for(const r of await(await api(t+'?select=*&order=id&id=in.('+ask.slice(i,i+100).join(',')+')')).json())srv.set(r.id,row(t,back(t,r)));
+return up.flatMap(r=>{const o=was.get(r.id);if(!o)return[r];const now=srv.get(r.id);if(!now){stale=true;return[]}if(t!=='subs')return[r];const m={...now};for(const c of COLS.subs)if(String(r[c]??'')!==String(o[c]??''))m[c]=r[c];return[m]})}
 async function push(){for(const t of TB){D[t]||=[];base[t]||=[]}for(const t of TB){const now=D[t].map(x=>row(t,x)),old=new Map(base[t].map(r=>[r.id,JSON.stringify(r)]));
 const sub=isSub();if(sub&&(t==='boards'||t==='towers')){base[t]=now;put('base',base);continue}
-let up=now.filter(r=>old.get(r.id)!==JSON.stringify(r));if(t==='subs'&&up.length)up=await blend(up,base[t]);const ids=new Set(now.map(r=>r.id)),gone=[...old.keys()].filter(i=>!ids.has(i));
+let up=now.filter(r=>old.get(r.id)!==JSON.stringify(r));if(up.length)up=await blend(t,up,base[t]);const ids=new Set(now.map(r=>r.id)),gone=[...old.keys()].filter(i=>!ids.has(i));
 if(up.length)await api(t,{method:'POST',headers:{Prefer:'resolution='+(sub&&t==='log'?'ignore':'merge')+'-duplicates'},body:JSON.stringify(up)});
 for(let i=0;!sub&&i<gone.length;i+=100)await api(t+'?id=in.('+gone.slice(i,i+100).join(',')+')',{method:'DELETE'});
 base[t]=now;put('base',base)}}
@@ -869,7 +884,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.48';let apkNo='';
+const VER='1.49';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1799,7 +1814,7 @@ save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,uid:j.user?.id||ses?.uid,email:j.user?.email||ses?.email,name:j.user?.user_metadata?.name||ses?.name};put('ses',ses)}
 // what stays on the phone: a normal sign-out keeps settings and unconfirmed payments, another account gets none of it
 const PRIVATE=['tg','pk','ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
-function wipe(all){tg=tgL=null;tgAt=0;hist=null;histAt=0;[...PRIVATE,...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k))}
+function wipe(all){tg=tgL=null;tgAt=0;hist=null;histAt=0;[...PRIVATE,'big',...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k));big=false;mem={};waiting.clear();idbClear()}
 const LEGAL='<div class="legal"><h4>سياسة الخصوصية</h4><b>ما هو «نت برو»</b><p>تطبيق لأصحاب شبكات الإنترنت لإدارة المشتركين والديون والتفعيلات وأجهزة الأبراج.</p><b>البيانات التي نحفظها على الخادم</b><ul><li>بيانات حسابك: الاسم والإيميل. كلمة المرور تُحفظ مشفّرة ولا يمكننا قراءتها.</li><li>بيانات مشتركيك التي تضيفها أو تستوردها: الاسم، الهاتف، اسم المستخدم، الباقة، تاريخ الانتهاء، الديون والملاحظات.</li><li>سجل العمليات: التسديد والدين والتجديد والمصروفات، ومن نفّذها ومتى.</li><li>اللوحات (الاسم والرابط واسم المستخدم والرصيد) والأجهزة (الاسم وعنوان IP)، والحسابات الفرعية.</li><li>رقم محادثة تيليجرام للمشترك الذي ينضم إلى البوت بنفسه.</li></ul><b>ما لا يصل إلى خادمنا</b><p>كلمات مرور لوحات SAS وEarthLink وأجهزة النانو والميموزا والمايكروتك تبقى على هاتفك فقط، وتُمسح عند تسجيل الخروج. وكلمة مرور المشترك التي تكتبها عند إضافته لا تُحفظ.</p><b>لماذا نستخدم البيانات</b><p>لتشغيل التطبيق، وإرسال إشعارات المشتركين، وإدارة اشتراكك. لا نبيع بياناتك ولا نستخدمها للإعلانات.</p><b>من يستطيع الوصول إليها</b><p>كل حساب يرى بياناته فقط، والحساب الفرعي يرى بيانات صاحب الحساب الذي أنشأه. وصاحب التطبيق يرى قائمة الحسابات (الاسم والإيميل وتاريخ التسجيل والاشتراك وعدد المشتركين)، ويمكنه تقنياً الوصول إلى قاعدة البيانات بصفته مديرها، ولا يطّلع على محتواها إلا للدعم أو الصيانة أو إذا ألزمه القانون.</p><b>جهات تمر بها البيانات</b><ul><li>Supabase: قاعدة البيانات وتسجيل الدخول.</li><li>Cloudflare وGitHub: استضافة التطبيق وملف التثبيت والنسخ الاحتياطية المشفّرة.</li><li>Google: إرسال رسائل تأكيد الإيميل واسترجاع كلمة المرور.</li><li>Telegram: إشعارات المشتركين المنضمين.</li><li>واتساب: فقط عندما ترسل رسالة بنفسك.</li><li>لوحة SAS أو EarthLink التي تربطها: يتصل بها هاتفك مباشرة.</li></ul><b>الحماية</b><p>الاتصال بخوادمنا مشفّر (HTTPS)، وتُؤخذ نسخة احتياطية مشفّرة يومياً. بعض اللوحات والأجهزة تعمل باتصال http غير مشفّر، وهذا خارج تحكمنا.</p><b>الحفظ والحذف</b><p>تستطيع حذف حسابك وبياناته من «المزيد ← الإعدادات». تبقى نسخة في الملفات الاحتياطية المشفّرة مدة 30 يوماً ثم تُحذف. ونحتفظ ببصمة مشفّرة لإيميلك حتى لا تتكرر الفترة التجريبية.</p><b>مشتركوك</b><p>أنت المسؤول عن بيانات مشتركيك وعن أخذ موافقتهم على حفظها ومراسلتهم. ويستطيع المشترك إيقاف إشعارات تيليجرام بإرسال /stop إلى البوت.</p><b>العمر</b><p>الخدمة موجهة لمن عمره 18 سنة فأكثر.</p><b>التغييرات والتواصل</b><p>قد نحدّث هذه السياسة ونغيّر تاريخها. للتواصل: من داخل التطبيق «المزيد ← بلّغ عن مشكلة».</p><h4>شروط الاستخدام</h4><b>القبول</b><p>بإنشائك حساباً أو استخدامك التطبيق فأنت توافق على هذه الشروط وعلى سياسة الخصوصية.</p><b>حسابك</b><p>أدخل بيانات صحيحة، واحفظ كلمة المرور ولا تشاركها. أنت مسؤول عما يحدث في حسابك وفي الحسابات الفرعية التي تنشئها.</p><b>الاشتراك والدفع</b><p>فترة تجريبية مجانية 14 يوماً، مرة واحدة لكل إيميل. بعدها اشتراك شهري أو سنوي بالأسعار وطرق الدفع الظاهرة في صفحة «اشتراكي». عند انتهاء الاشتراك تبقى ترى بياناتك، ويتوقف الحفظ والتفعيل حتى تجدد. استرجاع المبالغ المدفوعة يكون بالاتفاق مع صاحب التطبيق.</p><b>اللوحات والتفعيل</b><p>لا تربط إلا لوحة تملكها أو لديك إذن باستخدامها. التفعيل والتمديد وتغيير الباقة تصرف من رصيدك الحقيقي. إذا لم يصلك رد مؤكد فتأكد من الرصيد قبل إعادة المحاولة.</p><b>ممنوع</b><ul><li>محاولة الوصول إلى حسابات أو بيانات غيرك، أو تعطيل الخدمة.</li><li>إرسال رسائل مزعجة، أو إلى من لم يوافق.</li><li>أي استخدام يخالف القانون العراقي.</li></ul><b>توفر الخدمة وحدود المسؤولية</b><p>نبذل جهدنا لتبقى الخدمة تعمل وبياناتك محفوظة، لكنها تُقدَّم كما هي وقد تتوقف أو تحدث أخطاء، وتعتمد على خدمات ولوحات لا نملكها. احتفظ بنسخة من بياناتك المهمة، ولا نتحمل الخسائر غير المباشرة إلى الحد الذي يسمح به القانون.</p><b>إيقاف الحساب</b><p>يجوز إيقاف الحساب الذي يخالف هذه الشروط. وتستطيع أنت ترك الخدمة وحذف حسابك متى شئت.</p><b>التغييرات والقانون</b><p>قد نحدّث الشروط ونغيّر تاريخها، واستمرارك بالاستخدام يعني موافقتك. يطبَّق القانون العراقي.</p><small>آخر تحديث: 30 كانون الأول 2026</small></div>';
 let view='in',sentKind='signup',recovery='';
 const back_=()=>'?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,''));
@@ -1853,7 +1868,7 @@ recovery='';form.reset();mode('done','تغيرت كلمة المرور. عد إ�
 catch(x){if(x.code==='email_not_confirmed'){sent('signup',email)}else fail(x.status===429?'محاولات كثيرة، انتظر دقيقة ثم حاول مرة أخرى.':x.status>=400&&x.status<500?(busy==='sub'?'اسم المستخدم أو كلمة المرور غير صحيحة.':'البريد الإلكتروني أو كلمة المرور غير صحيحة.'):netMsg)}
 finally{authBusy=false;$('go').disabled=false;$('go').classList.remove('busy')}};
 if(window.Capacitor){document.body.classList.add('app');if(screen.height-innerHeight>=20)document.body.classList.add('off')}
-start();
+if(ready)ready.then(start);else start();
 // landing from an e-mail link: account confirmation or password reset
 const hp=new URLSearchParams(location.hash.slice(1));
 if(hp.get('access_token')||hp.get('error_description')){history.replaceState(null,'',location.pathname+location.search);
