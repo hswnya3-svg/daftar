@@ -675,39 +675,7 @@ if(full){try{const r=(await ask('/system/resource/print'))[0];d.cpu=r['cpu-load'
 for(const path of ['/interface/wireless/registration-table/print','/interface/wifi/registration-table/print'])try{const r=(await ask(path))[0];if(r){const c=mtSta(r);d.txr=c.tx||undefined;d.rxr=c.rx||undefined;if(c.ccq>=0)d.ccq=c.ccq+'%';break}}catch(e){}}
 return[d.signal,d.eth,d]}catch(e){nanoTik.delete(ip);log?.push('mikrotik: '+(e.code||'')+' '+why(e));if(e.code==='AUTH'){e.auth=true;err=e;continue}break}}
 throw err||new Error('ما انقرا')}
-let sigBusy=false,nchk={busy:false,say:'',log:''};
-// the background reading is silent, so this reads every connected nano and says who gave no signal, and why
-async function nanoCheck(){if(nchk.busy)return;const c=get('nano',{}),subs=alive(),L=subs.map(x=>({x,ip:nanoIp(x)})).filter(a=>a.ip),log=[verText(),'show='+cfg.sig+' user='+(c.u||'ubnt')+' password='+(c.p?c.p.length+' chars':'none')+' extra='+Math.max(0,nanoCreds().length-(c.p?1:0)),'subscribers='+subs.length+' online-with-ip='+L.length];
-const done=(say,rows)=>{const here=!!$('nsay');nchk={busy:false,say,rows,log:log.join('\n').slice(0,6000)};if(here)list();else note('خلص فحص الإشارة. تلگاه بالإعدادات.')};
-const stop=say=>{nchk={busy:false,say,log:log.join('\n')};list()};
-if(!window.Capacitor?.Plugins?.CapacitorHttp)return stop('الفحص يشتغل من تطبيق APK فقط.');
-if(!hasCreds())return stop('ماكو باسورد نانو محفوظ. اكتبه بخانة Password.');
-if(String(cfg.sig)!=='true')return stop('«عرض إشارة النانو بالرئيسية» مطفي. خليه «نعم».');
-if(!L.length)return stop('ماكو ولا مشترك عنده IP. سوي مزامنة للوحة، والمشترك لازم يكون متصل.');
-nchk={busy:true,say:'جاري الفحص... لا تسد البرنامج',log:''};list();const got=new Set(),auth=[],mute=[],far=[];let n=0;
-const S=D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t));
-if(S.length){nchk.say='جاري قراءة السكاتر...';const el=$('nsay');if(el)el.textContent=nchk.say}
-for(const t of S){if(!busy.has(t.id)){busy.add(t.id);try{await readDev(t)}catch(e){}finally{busy.delete(t.id)}}
-const d=info[t.id]||{},st=d.stations||[],odd=st.filter(c=>!staSub(c,t));
-log.push(d.err||!d.stations?'sector '+t.ip+' error: '+String(d.err||'no station list').slice(0,90):'sector '+t.ip+' stations='+st.length+' matched='+(st.length-odd.length)+' with-ip='+st.filter(c=>c.ip).length);
-for(const c of odd.slice(0,8))log.push('  not matched: '+(c.name||'-')+' | '+(c.ip||'-')+' | '+(c.signal??'-'))}
-for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(async({x,ip})=>{const part=[];
-try{const r=await cpeRead(ip,part);if(r[0]<0){sig[x.id]=r;got.add(x.id);if(got.size<=10)log.push('ok '+ip+' signal='+r[0]+' lan='+(r[1]??'none'))}else mute.push({x,ip,part})}
-catch(e){(e.auth||e.code==='AUTH'?auth:part.some(l=>/: \d{3}$/.test(l))?mute:far).push({x,ip,part,why:why(e)})}
-nchk.say=`فحصت ${++n} من ${L.length}... لا تسد البرنامج`;const el=$('nsay');if(el)el.textContent=nchk.say}));
-// a sector added under devices reports its stations too, so those count as shown
-scanSig();const has=x=>got.has(x.id)||secSig.has(x.id),names=M=>M.map(a=>a.x.name),rest=subs.filter(x=>!has(x)&&!nanoIp(x));
-const rows=[['النانو رفض اليوزر أو الباسورد (اكتب باسوردهم بخانة Password 2 أو 3)',names(auth)],
-['الجهاز رد بس ما انطى إشارة (ممكن العنوان مال راوتر البيت، والنانو مربوط Bridge)',names(mute)],
-['التلفون ما وصلهم (تأكد إنك على شبكة البرج وبيانات الهاتف مطفية)',names(far)],
-['غير متصلين حسب اللوحة',rest.filter(x=>online(x)===false).map(x=>x.name)],
-['ما إلهم يوزر، أو لوحتهم بعدها ما متزامنة',rest.filter(x=>online(x)===null).map(x=>x.name)],
-['متصلين بس اللوحة ما انطت IP مالهم',rest.filter(x=>online(x)===true).map(x=>x.name)]].filter(r=>r[1].length);
-const shown=subs.filter(has).length,viaSec=subs.filter(x=>!got.has(x.id)&&secSig.has(x.id)).length;log.push('shown='+shown+' refused='+auth.length+' replied-no-signal='+mute.length+' unreachable='+far.length+' no-ip='+rest.length+' sectors='+D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)).length);
-for(const [k,M] of [['refused',auth],['reply',mute],['unreachable',far]]){if(!M.length)continue;log.push('--- '+k,...M.slice(0,8).map(a=>a.ip+(a.why?' '+a.why:'')),'steps of '+M[0].ip+': '+M[0].part.join(' ; '))}
-const hint=(viaSec?` منهم ${viaSec} من السكاتر.`:'')+((mute.length||far.length)&&shown<subs.length?' أضف كل سكاترك بصفحة الأجهزة: السكتر ينطي إشارة المربوطين عليه، إذا اسم النانو نفس يوزر المشترك أو اسمه.':'');
-const old=[...mute,...far].some(a=>a.part.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l)));
-done(`قرأت الإشارة من ${got.size} من ${L.length} نانو متصل. الإشارة تطلع لـ ${shown} من ${subs.length} مشترك.`+(old?' أكو نانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':'')+(auth.length?` النانو رفض اليوزر أو الباسورد: ${auth.length}.`:'')+(far.length?` التلفون ما يوصل للنانو: ${far.length}.`:'')+hint,rows)}
+let sigBusy=false;
 const nanoInfo={},nbusy=new Set(),nwait={};
 const snano=id=>get('snano',{})[id]||{};
 const panelIp=x=>ips[x.board]?.get(String(x.user).trim().toLowerCase());
@@ -978,7 +946,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.57';let apkNo='';
+const VER='1.58';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1539,7 +1507,7 @@ auto:()=>'<p class="mute">واتساب: تضغط «إرسال» لكل مشتر�
 notify:()=>`<div class="card"><p class="mute">الكلمات {الاسم} و{الدين} و{التاريخ} تتبدل تلقائياً.</p><label>رسالة الدين<textarea data-set="debt" rows="3">${esc(sv('set:debt',cfg.debt))}</textarea></label><label>رسالة قرب الانتهاء<textarea data-set="end" rows="3">${esc(sv('set:end',cfg.end))}</textarea></label></div>${saveBar()}`,
 sent:()=>{const L=get('sent',[]);return '<p class="mute">التطبيق ما يعرف إذا الرسالة وصلت؛ علّمها من واتساب.</p>'+(L.map((m,i)=>`<div class="card"><b>${esc(m.name)}</b><small>${esc(m.date)} | ${esc(m.text)}</small><div class="row">${chip('mark',i+':ok','✓ وصلت',m.st==='ok')}${chip('mark',i+':no','✗ ما وصلت',m.st==='no')}</div></div>`).join('')||'<p>ماكو رسائل بعد.</p>')},
 pdf:()=>`<div class="card"><label>اللوحة<select id="pb"><option value="">الكل</option>${D.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label><button class="act on" data-a="pdf">تصدير PDF</button></div>`,
-set:()=>`${sect('nano','إشارة النانو والسكاتر (Ubiquiti)',`<small>اليوزر والباسورد هنا ينطبقون على كل المشتركين. بعد ما تكتبهم دوس «حفظ».</small><label>User<input data-nano="u" dir="ltr" value="${esc(sv('nano:u',get('nano',{}).u??'ubnt'))}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(sv('nano:p',get('nano',{}).p))}"></label><button data-a="eye">👁 إظهار / إخفاء</button>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<details data-sec="nano2" ${setsOpen.has('nano2')||get('nano',{}).p2||get('nano',{}).p3?'open':''}><summary>نانوات بيوزر أو باسورد ثاني</summary>${[2,3].map(n=>`<label>User ${n}<input data-nano="u${n}" dir="ltr" value="${esc(sv('nano:u'+n,get('nano',{})['u'+n]??'ubnt'))}"></label><label>Password ${n}<input data-nano="p${n}" dir="ltr" type="password" value="${esc(sv('nano:p'+n,get('nano',{})['p'+n]||''))}"></label>`).join('')}</details><small>تنحفظ بالتلفون فقط.</small><button class="act on" data-a="nchk" ${nchk.busy?'disabled':''}>فحص إشارة النانو</button>${nchk.say?`<p id="nsay">${esc(tr(nchk.say))}</p>`:''}${(nchk.rows||[]).map(([t,N])=>`<p>${esc(t)}: <b>${N.length}</b><small>${esc(N.slice(0,15).join('، '))}${N.length>15?` و${N.length-15} غيرهم`:''}</small></p>`).join('')}${nchk.log?`<button class="act" data-a="ncopy">انسخ النتيجة</button><pre class="diag" dir="ltr">${esc(nchk.log)}</pre>`:''}`)}
+set:()=>`${sect('nano','إشارة النانو والسكاتر (Ubiquiti)',`<small>اليوزر والباسورد هنا ينطبقون على كل المشتركين. بعد ما تكتبهم دوس «حفظ»، والإشارة تطلع وحدها بصفحة المشتركين.</small><label>User<input data-nano="u" dir="ltr" value="${esc(sv('nano:u',get('nano',{}).u??'ubnt'))}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(sv('nano:p',get('nano',{}).p))}"></label><button data-a="eye">👁 إظهار / إخفاء</button>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<details data-sec="nano2" ${setsOpen.has('nano2')||get('nano',{}).p2||get('nano',{}).p3?'open':''}><summary>نانوات بيوزر أو باسورد ثاني</summary>${[2,3].map(n=>`<label>User ${n}<input data-nano="u${n}" dir="ltr" value="${esc(sv('nano:u'+n,get('nano',{})['u'+n]??'ubnt'))}"></label><label>Password ${n}<input data-nano="p${n}" dir="ltr" type="password" value="${esc(sv('nano:p'+n,get('nano',{})['p'+n]||''))}"></label>`).join('')}</details><small>تنحفظ بالتلفون فقط.</small>`)}
 ${sect('general','عام',`${pick2('keep','تذكر سعر التجديد',[[true,'نعم'],[false,'لا']])}${pick2('due','مستحقين التسديد بعد',[[3,'3 أيام'],[7,'7 أيام'],[15,'15 يوم'],[30,'30 يوم']])}${pick2('hide','إخفاء المنتهية من الرئيسية',[[false,'عرض الجميع'],[true,'إخفاء']])}${pick2('start','شاشة البداية',[['s','المشتركين'],['t','الأجهزة'],['i','الإحصائيات'],['m','المزيد']])}${pick2('every','تحديث المتصلين',[[0,'يدوي'],[1,'كل دقيقة'],[5,'كل 5 دقائق']])}`)}
 ${sect('alarm','إشعار انتهاء الاشتراكات',alarmCard())}
 ${sect('pin','قفل التجديد',field2('pin',cfg.pin?'قفل التجديد مفعّل. اكتب رمز جديد حتى تغيره':'رمز قفل قبل التجديد (اختياري)','password')+(cfg.pin?'<button class="act" data-a="unpin">إلغاء قفل التجديد</button>':''))}
@@ -1881,8 +1849,6 @@ if(a==='dtab'){dtab=k;return list()}
 if(a==='metric'){metric=k;return list()}
 if(a==='savecfg')return saveSettings();
 if(a==='unpin'){if(prompt('اكتب الرمز الحالي')!==cfg.pin)return note('الرمز غلط');cfg.pin='';put('cfg',cfg);delete pend['set:pin'];note('انلغى القفل');return list()}
-if(a==='nchk'){if(Object.keys(pend).some(k=>k.startsWith('nano:')||k==='set:sig'))return note('دوس «حفظ» أول، وبعدين افحص.');return nanoCheck()}
-if(a==='ncopy')return copyHeld({text:nchk.log,what:'النتيجة'});
 if(a==='secscan')return secScan();
 if(a==='secrep')return secReport();
 if(a==='seckeep')return secKeep();
