@@ -189,7 +189,9 @@ main{padding-bottom:6rem!important}
 .item .lan b{font-size:1rem;font-weight:600;color:var(--ink)}.item .lan{font-size:11px}
 .dpage.has-nano{overflow-y:auto}.dpage.has-nano>*{flex-shrink:0}.dpage.has-nano .info_{flex:none;overflow:visible;padding:.7rem 1.25rem}.dpage.has-nano .info_ .line{flex:none;min-height:2rem}.dpage.has-nano .foot{position:sticky;bottom:-.6rem;background:var(--bg);padding:.45rem 0 .6rem;margin-bottom:-.6rem}
 .ncard{margin:0;padding:.6rem .7rem;border-radius:18px}.nhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:.45rem;font-size:.9rem}.ntiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.ntiles>div{border:1px solid var(--line);border-radius:10px;text-align:center;padding:.25rem .1rem}.ntiles b{display:block;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ntiles small{display:block;font-size:.68rem;color:var(--mute);text-align:center}.nfoot{display:block;margin-top:.35rem;font-size:.7rem;color:var(--mute);text-align:center;overflow-wrap:anywhere}
-i.chg{font-style:normal;color:var(--main);margin-inline-start:.5rem}.secrow{border-top:1px solid var(--line)}.secrow span{text-align:start}.secrow small{display:block;color:var(--mute);font-size:.72rem}.secrow b{white-space:nowrap}
+i.chg{font-style:normal;color:var(--main);margin-inline-start:.5rem}details.sets>summary{font-weight:700;padding:.3rem 0;cursor:pointer}details.sets[open]>summary{margin-bottom:.6rem}details.sets label{display:block;margin-bottom:.4rem}
+.savebar{position:sticky;bottom:calc(var(--sab) + 4.9rem);z-index:5;padding:.3rem 0}.savebar .act{margin:0;box-shadow:0 6px 18px #000a}
+.secrow{border-top:1px solid var(--line)}.secrow span{text-align:start}.secrow small{display:block;color:var(--mute);font-size:.72rem}.secrow b{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -352,6 +354,8 @@ let h=fld('name','nn','اسم المشترك',on?(el?'placeholder="اسمين أ
 if(!on)h+=money('open','open','دين سابق')+`<label>تاريخ الانتهاء<input name="exp" type="date" value="${esc(v('exp'))}"></label>`;
 if(locked(x,b))h+=`<small class="wide" id="ulock">اليوزر مربوط باللوحة. تغييره من ⋮ ثم «تغيير اليوزر». <button type="button" id="uunlock">تصحيحه بالبرنامج فقط</button></small>`;
 h+=`<small class="wide" id="nst"></small>`;
+if(edit){const o=snano(x.id),nf=(k,l,val,extra)=>`<label class="wide">${l}<input name="${k}" value="${esc(val||'')}" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" ${extra}></label>`;
+h+=`<b class="wide">نانو هذا المشترك</b>`+nf('nip','IP النانو (فارغ = ياخذه من اللوحة)',o.ip,`inputmode="decimal" placeholder="${panelIp(x)?'تلقائي: '+esc(panelIp(x)):'تلقائي من اللوحة'}"`)+nf('nus','يوزر النانو',o.u,'placeholder="فارغ = الي بالإعدادات"')+nf('npass','باسورد النانو',o.p,'type="password" placeholder="فارغ = الي بالإعدادات"')+`<small class="wide">هذني الثلاثة ينحفظن بهذا التلفون فقط.</small>`}
 if(on)h+=(el?`<div class="wide" id="nsum"></div><div class="wide two tog"><label><input type="checkbox" id="npaid"><span>✓ واصل</span></label></div>`:'')
 +`<button type="button" class="on" id="ngo" disabled>إضافة المشترك للوحة</button><button type="button" class="wide" id="lonly">موجود باللوحة أصلاً؟ احفظه بالبرنامج فقط</button>`;
 return h}
@@ -481,7 +485,7 @@ function detail(x){
 tgState();
 const d=debt(x),t=D.towers.find(t=>t.id==x.tower),bd=D.boards.find(b=>b.id==x.board),o=online(x),[ra,rb]=remain(x),gone=ra==='منتهي';
 const p=phone(x);
-const r=(l,v,a='')=>`<div class="line"${a}><span>${l}</span><b>${v||'--'}</b></div>`,cp=(v,w)=>v?` data-copy="${esc(v)}" data-what="${w}"`:'',ip=ips[x.board]?.get(String(x.user).toLowerCase());
+const r=(l,v,a='')=>`<div class="line"${a}><span>${l}</span><b>${v||'--'}</b></div>`,cp=(v,w)=>v?` data-copy="${esc(v)}" data-what="${w}"`:'',ip=nanoIp(x);
 const ltr=v=>v?`<bdi dir="ltr">${esc(v)}</bdi>`:'';
 const tb=(k,l)=>`<button class="tbtn ${panel===k?'on':''}" data-a="panel" data-k="${k}" aria-label="${l}">${ic(k)}</button>`;
 const send=(l,m)=>(p?`<a class="act" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(m)}">${l} (واتساب)</a>`:'')+`<a class="act" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text=${encodeURIComponent(m)}">${l} (تيليجرام)</a>`;
@@ -641,7 +645,7 @@ const airSta=x=>({mac:x.mac||'',name:x.remote?.hostname||x.name||'',ip:x.lastip|
 function clockUp(v){const m=String(v??'').match(/^(?:(\d+)w)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?(?:\d+ms)?$/);if(!v||!m)return v||'';const d=(+m[1]||0)*7+(+m[2]||0),two=n=>String(+n||0).padStart(2,'0');return (d?d+'d ':'')+two(m[3])+':'+two(m[4])+':'+two(m[5])}
 // which of my subscribers is behind a station: by the address the panel reports, else by the name set on the device
 function staSub(c,t){const L=alive(),one=M=>{if(M.length<2)return M[0];const at=M.filter(x=>t&&x.tower==t.id);return at.length===1?at[0]:undefined},low=v=>String(v||'').trim().toLowerCase();
-if(c.ip){const M=L.filter(x=>x.user&&ips[x.board]?.get(low(x.user))===c.ip);if(M.length)return one(M)}
+if(c.ip){const M=L.filter(x=>nanoIp(x)===c.ip||(x.user&&panelIp(x)===c.ip));if(M.length)return one(M)}
 const n=low(c.name);if(!n)return;const M=L.filter(x=>low(x.user)===n);return one(M.length?M:L.filter(x=>low(x.name)===n))}
 const quality=v=>!(v<0)?['mute','--']:v>=-65?['ok','ممتازة']:v>=-75?['mid_','متوسطة']:['neg','ضعيفة'];
 function stations(t){const d=info[t.id]||{},L=[...(d.stations||[])].sort((a,b)=>(a.signal||0)-(b.signal||0));
@@ -652,8 +656,11 @@ return `<div class="sta"><div class="line"><b>${x?`<button class="link" data-a="
 <small class="line"><span dir="ltr">${a?`<a href="http://${esc(a.h)}" target="_blank" rel="noopener">${esc(c.ip)}</a> · `:''}${esc(c.mac)}</span><span dir="ltr">${esc(c.up||'')}</span></small></div>`}).join('')}
 // towers often use more than one password on the subscribers' radios: each is tried, the one that worked goes first next time
 const nanoUsed={},nanoNo={},nanoTik=new Set();
-function nanoCreds(){const c=get('nano',{});return[[c.u,c.p],[c.u2,c.p2],[c.u3,c.p3]].filter(x=>x[1]).map(([u,p])=>({u:u||'ubnt',p}))}
-async function cpeRead(ip,log,full){const R=window.Capacitor.Plugins.RouterOS,L=nanoCreds(),first=L[nanoUsed[ip]];let err;
+function nanoCreds(ip){const c=get('nano',{}),L=[[c.u,c.p],[c.u2,c.p2],[c.u3,c.p3]];
+// a login written for this subscriber is tried before the shared ones
+if(ip)for(const [id,o] of Object.entries(get('snano',{}))){if(!o.p)continue;const x=D.subs.find(s=>s.id==id);if(x&&!x.deleted&&nanoIp(x)===ip){L.unshift([o.u,o.p]);break}}
+return L.filter(x=>x[1]).map(([u,p])=>({u:u||'ubnt',p}))}
+async function cpeRead(ip,log,full){const R=window.Capacitor.Plugins.RouterOS,L=nanoCreds(ip),first=L[nanoUsed[ip]];let err;
 // Ubiquiti first: asking a nano on the MikroTik port only wastes the five seconds it takes to time out
 if(!nanoTik.has(ip))for(const c of first?[first,...L.filter(x=>x!==first)]:L)try{const d=await airRead(ip,log,c,full);nanoUsed[ip]=L.indexOf(c);return[d.signal,d.eth,d]}catch(e){err=e;if(!e.auth)break}
 if(R)for(const c of L){const ask=async(path,params={})=>(await R.command({host:ip,user:get('nano',{}).u?c.u:'admin',password:c.p,path,params})).rows||[];
@@ -666,26 +673,42 @@ for(const path of ['/interface/wireless/registration-table/print','/interface/wi
 return[d.signal,d.eth,d]}catch(e){nanoTik.delete(ip);log?.push('mikrotik: '+(e.code||'')+' '+why(e));if(e.code==='AUTH'){e.auth=true;err=e;continue}break}}
 throw err||new Error('ما انقرا')}
 let sigBusy=false,nchk={busy:false,say:'',log:''};
-// the background reading is silent, so this says on screen why a nano gave no signal
-async function nanoCheck(){if(nchk.busy)return;const c=get('nano',{}),subs=alive(),L=subs.map(x=>ips[x.board]?.get(String(x.user).toLowerCase())).filter(Boolean),log=[verText(),'show='+cfg.sig+' user='+(c.u||'ubnt')+' password='+(c.p?c.p.length+' chars':'none')+' extra='+Math.max(0,nanoCreds().length-(c.p?1:0)),'subscribers='+subs.length+' online-with-ip='+L.length];
-const done=say=>{nchk={busy:false,say,log:log.join('\n')};list()};
-if(!window.Capacitor?.Plugins?.CapacitorHttp)return done('الفحص يشتغل من تطبيق APK فقط.');
-if(!nanoCreds().length)return done('ماكو باسورد نانو محفوظ. اكتبه بخانة Password.');
-if(String(cfg.sig)!=='true')return done('«عرض إشارة النانو بالرئيسية» مطفي. خليه «نعم».');
-if(!L.length)return done('ماكو ولا مشترك عنده IP. سوي مزامنة للوحة، والمشترك لازم يكون متصل.');
-nchk={busy:true,say:'جاري الفحص... لا تسد هاي الصفحة',log:''};list();let got=0,auth=0,open_=0,n=0;
-for(const ip of L.slice(0,3)){n++;log.push('--- '+ip);const part=[];
-try{const r=await cpeRead(ip,part);open_++;if(r[0]<0)got++;log.push(...part,'signal='+(r[0]??'none')+' lan='+(r[1]??'none'));
-if(got===1&&r[0]<0&&!nanoTik.has(ip))try{const j=await airStatus(ip,null,nanoCreds()[nanoUsed[ip]]);log.push('fields: '+flat({host:j.host,wireless:j.wireless,eth:j.interfaces}).filter(f=>!mimoHide.test(f[0])&&!/sta\.[1-9]|mac|ipaddr|lastip/i.test(f[0])).map(f=>f[0]+'='+String(f[1]).slice(0,24)).join(' ; ').slice(0,3000));const s=(await airCounters(ip)).raw;log.push('ifstats: '+String(typeof s==='string'?s:JSON.stringify(s)).replace(/([0-9a-f]{2}:){5}[0-9a-f]{2}/gi,'-').replace(/\s+/g,' ').slice(0,700))}catch(e){log.push('ifstats: '+why(e))}}
-catch(e){if(e.auth||e.code==='AUTH')auth++;else if(part.some(l=>/: \d{3}$/.test(l)))open_++;log.push(...part,'error: '+why(e))}}
-done(!got&&log.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l))?'النانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':got?'قرأت الإشارة من '+got+' من '+n+'. ارجع للرئيسية وانتظر دقيقة.'+(auth?' الباقي رفضوا اليوزر أو الباسورد: إذا إلهم باسورد ثاني اكتبه بخانة Password 2.':''):auth?'النانو رفض اليوزر أو الباسورد.':open_?'وصلت للجهاز بس ما طلعت منه إشارة. صوّر هاي الصفحة ودزها.':'التلفون ما يوصل للنانو. كن على شبكة البرج وطفي بيانات الهاتف. إذا بقى، صوّر هاي الصفحة.')}
+// the background reading is silent, so this reads every connected nano and says who gave no signal, and why
+async function nanoCheck(){if(nchk.busy)return;const c=get('nano',{}),subs=alive(),L=subs.map(x=>({x,ip:nanoIp(x)})).filter(a=>a.ip),log=[verText(),'show='+cfg.sig+' user='+(c.u||'ubnt')+' password='+(c.p?c.p.length+' chars':'none')+' extra='+Math.max(0,nanoCreds().length-(c.p?1:0)),'subscribers='+subs.length+' online-with-ip='+L.length];
+const done=(say,rows)=>{const here=!!$('nsay');nchk={busy:false,say,rows,log:log.join('\n').slice(0,6000)};if(here)list();else note('خلص فحص الإشارة. تلگاه بالإعدادات.')};
+const stop=say=>{nchk={busy:false,say,log:log.join('\n')};list()};
+if(!window.Capacitor?.Plugins?.CapacitorHttp)return stop('الفحص يشتغل من تطبيق APK فقط.');
+if(!hasCreds())return stop('ماكو باسورد نانو محفوظ. اكتبه بخانة Password.');
+if(String(cfg.sig)!=='true')return stop('«عرض إشارة النانو بالرئيسية» مطفي. خليه «نعم».');
+if(!L.length)return stop('ماكو ولا مشترك عنده IP. سوي مزامنة للوحة، والمشترك لازم يكون متصل.');
+nchk={busy:true,say:'جاري الفحص... لا تسد البرنامج',log:''};list();const got=new Set(),auth=[],mute=[],far=[];let n=0;
+for(let i=0;i<L.length;i+=8)await Promise.all(L.slice(i,i+8).map(async({x,ip})=>{const part=[];
+try{const r=await cpeRead(ip,part);if(r[0]<0){sig[x.id]=r;got.add(x.id);if(got.size<=25)log.push('ok '+ip+' signal='+r[0]+' lan='+(r[1]??'none'))}else mute.push({x,ip,part})}
+catch(e){(e.auth||e.code==='AUTH'?auth:part.some(l=>/: \d{3}$/.test(l))?mute:far).push({x,ip,part,why:why(e)})}
+nchk.say=`فحصت ${++n} من ${L.length}... لا تسد البرنامج`;const el=$('nsay');if(el)el.textContent=nchk.say}));
+// a sector added under devices reports its stations too, so those count as shown
+scanSig();const has=x=>got.has(x.id)||secSig.has(x.id),names=M=>M.map(a=>a.x.name),rest=subs.filter(x=>!has(x)&&!nanoIp(x));
+const rows=[['النانو رفض اليوزر أو الباسورد (اكتب باسوردهم بخانة Password 2 أو 3)',names(auth)],
+['الجهاز رد بس ما انطى إشارة (ممكن العنوان مال راوتر البيت، والنانو مربوط Bridge)',names(mute)],
+['التلفون ما وصلهم (تأكد إنك على شبكة البرج وبيانات الهاتف مطفية)',names(far)],
+['غير متصلين حسب اللوحة',rest.filter(x=>online(x)===false).map(x=>x.name)],
+['ما إلهم يوزر، أو لوحتهم بعدها ما متزامنة',rest.filter(x=>online(x)===null).map(x=>x.name)],
+['متصلين بس اللوحة ما انطت IP مالهم',rest.filter(x=>online(x)===true).map(x=>x.name)]].filter(r=>r[1].length);
+const shown=subs.filter(has).length;log.push('shown='+shown+' refused='+auth.length+' replied-no-signal='+mute.length+' unreachable='+far.length+' no-ip='+rest.length+' sectors='+D.towers.filter(t=>(t.kind||'Sector')==='Sector'&&okIp(t)).length);
+for(const [k,M] of [['refused',auth],['reply',mute],['unreachable',far]]){if(!M.length)continue;log.push('--- '+k,...M.slice(0,25).map(a=>a.ip+(a.why?' '+a.why:'')),'steps of '+M[0].ip+': '+M[0].part.join(' ; '))}
+const hint=(mute.length||far.length)&&!D.towers.some(t=>(t.kind||'Sector')==='Sector'&&okIp(t))?' وتگدر تضيف السكاتر بصفحة الأجهزة: السكتر ينطي إشارة المربوطين عليه، إذا اسم النانو نفس يوزر المشترك أو اسمه.':'';
+const old=[...mute,...far].some(a=>a.part.some(l=>/certif|CertPath|SSL|Trust anchor/i.test(l)));
+done(`قرأت الإشارة من ${got.size} من ${L.length} نانو متصل. الإشارة تطلع لـ ${shown} من ${subs.length} مشترك.`+(old?' أكو نانو يفتح بـ https، وهذا يحتاج تثبيت نسخة APK الجديدة.':'')+(auth.length?` النانو رفض اليوزر أو الباسورد: ${auth.length}.`:'')+(far.length?` التلفون ما يوصل للنانو: ${far.length}.`:'')+hint,rows)}
 const nanoInfo={},nbusy=new Set(),nwait={};
-const nanoIp=x=>ips[x.board]?.get(String(x.user).toLowerCase());
+const snano=id=>get('snano',{})[id]||{};
+const panelIp=x=>ips[x.board]?.get(String(x.user).trim().toLowerCase());
+const nanoIp=x=>snano(x.id).ip||panelIp(x);
+const hasCreds=()=>nanoCreds().length>0||Object.values(get('snano',{})).some(o=>o.p);
 function nanoBody(x){const n=nanoInfo[x.id],d=n?.d||{},ip=nanoIp(x),age=n?.at?Math.round((Date.now()-n.at)/1000):null;
-const say=!nanoCreds().length?'اكتب باسورد النانو من المزيد ثم الإعدادات':!ip?(online(x)===false?'المشترك غير متصل':'ماكو IP. زامن اللوحة'):n?.err?tr(n.err):age===null?'جاري القراءة...':age<6?'● مباشر':'آخر قراءة قبل '+age+' ثانية';
+const say=!(ip?nanoCreds(ip).length:hasCreds())?'اكتب باسورد النانو من المزيد ثم الإعدادات':!ip?(online(x)===false?'المشترك غير متصل':'ماكو IP. زامن اللوحة'):n?.err?tr(n.err):age===null?'جاري القراءة...':age<6?'● مباشر':'آخر قراءة قبل '+age+' ثانية';
 const tile=(l,v)=>`<div><b dir="ltr">${esc(v??'--')}</b><small dir="ltr">${l}</small></div>`;
 return `<div class="nhead"><b>قراءة النانو</b><small class="${say[0]==='●'?'ok':'mute'}">${say}</small></div><div class="ntiles">${[['Signal',d.signal<0?d.signal+' dBm':undefined],['CCQ',d.ccq],['Noise',d.noise],['TX Rate',d.txr],['RX Rate',d.rxr],['LAN',d.eth],['TX',d.tx],['RX',d.rx],['CPU',d.cpu],['RAM',d.ram],['Uptime',d.uptime],['Freq',d.freq]].map(t=>tile(...t)).join('')}</div>${d.model||d.essid?`<small class="nfoot" dir="ltr">${esc([d.model,d.essid,d.distance].filter(Boolean).join(' | '))}</small>`:''}`}
-const nanoCard=x=>window.Capacitor?.Plugins?.CapacitorHttp&&String(cfg.sig)==='true'&&x.user?`<div class="card ncard" id="ncard" data-k="${x.id}">${nanoBody(x)}</div>`:'';
+const nanoCard=x=>window.Capacitor?.Plugins?.CapacitorHttp&&String(cfg.sig)==='true'&&(x.user||nanoIp(x))?`<div class="card ncard" id="ncard" data-k="${x.id}">${nanoBody(x)}</div>`:'';
 // only the numbers are repainted, so scrolling and typing are left alone
 // sectors: what the nano itself hears. Reading only; nothing on the nano is changed here
 let sec={id:0};
@@ -694,12 +717,17 @@ async function airGet(ip,path){const a=devAddr(ip),base=(webS[a.h]||'https')+':/
 function surveyList(data){let j=data;if(typeof j==='string')j=JSON.parse(j);const L=Array.isArray(j)?j:j?.results||j?.survey||j?.networks;if(!Array.isArray(L))throw new Error('رد غير معروف');
 return L.map(v=>{const f=parseFloat(v.frequency??v.freq);return{name:String(v.essid??v.ssid??''),signal:parseInt(v.signal_level??v.signal),freq:f>0?Math.round(f<100?f*1000:f):0}}).filter(v=>v.name&&v.signal<0).sort((a,b)=>b.signal-a.signal)}
 const secDraw=id=>{if(open===id&&panel==='sector')list()};
-function secStart(x){const ip=nanoIp(x),c=nanoCreds();if(!ip||!c.length||nanoTik.has(ip)){sec={id:x.id,say:!c.length?'اكتب باسورد النانو من المزيد ثم الإعدادات.':!ip?'المشترك غير متصل، ما نگدر نوصل للنانو.':'هذا الجهاز مايكروتك. السكاتر تطلع لنانوات Ubiquiti بس.'};secDraw(x.id);return}return{ip,cred:c[nanoUsed[ip]??0]}}
+function secStart(x){const ip=nanoIp(x),c=nanoCreds(ip);if(!ip||!c.length||nanoTik.has(ip)){sec={id:x.id,say:!c.length?'اكتب باسورد النانو من المزيد ثم الإعدادات.':!ip?'المشترك غير متصل، ما نگدر نوصل للنانو.':'هذا الجهاز مايكروتك. السكاتر تطلع لنانوات Ubiquiti بس.'};secDraw(x.id);return}return{ip,cred:c[nanoUsed[ip]??0]}}
 // the nano being moved keeps the screen's state until it is finished, so its buttons cannot be lost
 const secTaken=id=>sec.id!==id&&!!(sec.busy||sec.trial);
 async function secScan(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy||sec.trial)return;const g=secStart(x);if(!g)return;
 const me=sec={id:x.id,busy:true,say:'دا يدوّر... انتظر نص دقيقة'};secDraw(x.id);
-try{await airStatus(g.ip,null,g.cred);const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');if(r.status>=300)throw new Error('رمز '+r.status);me.L=surveyList(r.data);me.say=me.L.length?'':'النانو ما شاف ولا سكتر.'}
+try{const now=(await airStatus(g.ip,null,g.cred)).wireless?.essid,seen=new Map();
+for(let k=1;k<=3;k++){try{const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0&_='+Date.now());if(r.status>=300)throw new Error('رمز '+r.status);
+for(const v of surveyList(r.data))if(!seen.has(v.name)||v.signal>seen.get(v.name).signal)seen.set(v.name,v)}catch(e){if(!seen.size)throw e;break}
+if([...seen.keys()].some(v=>v!==now)||k===3)break;me.say=`دا يدوّر مرة ${k===1?'ثانية':'ثالثة'}...`;secDraw(x.id);await nap(SEC.wait)}
+me.L=[...seen.values()].sort((a,b)=>b.signal-a.signal);
+me.say=!me.L.length?'النانو ما شاف ولا سكتر.':me.L.every(v=>v.name===now)?'النانو ما سمع غير السكتر المربوط عليه، حتى بعد 3 محاولات. قارن وية Site Survey من Tools بصفحة النانو.':''}
 catch(e){me.say='ما گدرت أجيب السكاتر: '+why(e)}
 me.busy=false;secDraw(x.id)}
 const secSafe=(n,v)=>!/key|psk|pass|pwd|secret|token|sess|user/i.test(n)&&/essid|ssid|iface|mode|secur|auth|apmac|ap_mac|chan|freq|scan|clksel|country|test|action|lock|wds/i.test(n)?String(v).slice(0,40):'*';
@@ -711,6 +739,7 @@ async function secReport(){const x=D.subs.find(s=>s.id===open);if(!x||sec.busy||
 const me=sec={id:x.id,L:sec.id===x.id?sec.L:undefined,pick:sec.pick,busy:true,say:'دا أجمع التقرير...'};secDraw(x.id);const log=[verText()+' sector report'];
 try{const j=await airStatus(g.ip,null,g.cred);log.push('fw='+j.host?.fwversion+' model='+j.host?.devmodel+' scheme='+webS[devAddr(g.ip).h]+' mode='+j.wireless?.mode+' security='+j.wireless?.security)
 try{const r=await airGet(g.ip,'/survey.json.cgi?iface=ath0');log.push('survey '+r.status+': '+noMac(typeof r.data==='string'?r.data:JSON.stringify(r.data)).replace(/\s+/g,' ').slice(0,500))}catch(e){log.push('survey: '+why(e))}
+try{const r=await airGet(g.ip,'/survey.cgi'),html=String(r.data);log.push('/survey.cgi '+r.status+' length='+html.length,...[...html.matchAll(/.{0,70}(survey\.json|scanlist|\.cgi\?iface).{0,90}/g)].map(m=>noMac(m[0].replace(/\s+/g,' ').trim())).filter(v=>!/token|passw|psk|secret/i.test(v)).slice(0,5))}catch(e){log.push('/survey.cgi: '+why(e))}
 // the settings file: only the lines about which sector and which channels, never a key or a password
 for(const path of ['/cfg.cgi','/getcfg.sh'])try{const r=await airGet(g.ip,path),t=typeof r.data==='string'?r.data:'',L=t.split(/\r?\n/);const keep=secCfg(L);
 log.push(path+' '+r.status+' lines='+L.length+(keep.length?'':' first='+t.slice(0,60).replace(/\s+/g,' ')));log.push(...keep);if(keep.length)break}catch(e){log.push(path+': '+why(e))}
@@ -757,7 +786,7 @@ return c}
 // the link drops while the nano moves, and a router nano may come back with another address
 async function secFind(x,g,name,until,log){let seen='';
 for(let n=1;Date.now()<until;n++){await nap(SEC.wait);if(n%4===0)sasSync(x.board,true);
-for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{const w=(await airStatus(ip,null,g.cred)).wireless||{};const now=(w.essid||'-')+' '+w.signal;if(now!==seen){seen=now;log.push('nano on '+now)}
+for(const ip of new Set([nanoIp(x),panelIp(x),g.ip].filter(Boolean)))try{const w=(await airStatus(ip,null,g.cred)).wireless||{};const now=(w.essid||'-')+' '+w.signal;if(now!==seen){seen=now;log.push('nano on '+now)}
 if(w.essid===name&&w.signal<0){secOn(x,name,w.signal);return{ip,signal:w.signal}}}catch(e){}}}
 const secOn=(x,essid,signal)=>{const d={...nanoInfo[x.id]?.d,essid,signal};if(!(signal<0))delete d.signal;nanoInfo[x.id]={d,at:Date.now()}};
 function secJob(x,extra){const me=sec={id:x.id,L:sec.L,busy:true,...extra};me.note=me.note||[verText()+' sector change'];
@@ -765,7 +794,7 @@ me.show=(v,busy=true)=>{me.say=v;me.busy=busy;me.log=me.note.join('\n');if(sec!=
 // after a trial or a save the nano ends up back on the old sector, or saved on the new one. A router nano may return on a new address
 async function secSettle(x,me,g,old,from){await nap(Math.max(0,from-Date.now()));
 for(let n=1,end=Date.now()+SEC.back;Date.now()<end;n++,await nap(SEC.wait)){if(n%4===0)sasSync(x.board,true);
-for(const ip of new Set([nanoIp(x),g.ip].filter(Boolean)))try{const w=(await airStatus(ip,null,g.cred)).wireless||{};
+for(const ip of new Set([nanoIp(x),panelIp(x),g.ip].filter(Boolean)))try{const w=(await airStatus(ip,null,g.cred)).wireless||{};
 if(w.essid===old){secOn(x,old,w.signal);if(await pending(ip))await airDo(ip,'discard','');me.note.push('back on the old sector');return me.show(`رجع على السكتر القديم «${old}». ما تغير شي.`,false)}
 if(w.essid===me.to&&!await pending(ip)){secOn(x,me.to,w.signal);me.note.push('saved');return me.show(`تم، النانو هسه ثابت على «${me.to}».`,false)}}catch(e){}}
 me.show('ما گدرت أتأكد من النانو. افتح صفحته وشوف على أي سكتر.',false)}
@@ -799,7 +828,7 @@ if(now!==me.to)return secSettle(x,me,t.g,t.old,Date.now());
 // the link may drop while the nano saves, so a missing reply does not mean it did not
 try{me.note.push('apply '+(await airDo(t.ip,'apply','')).status)}
 catch(e){me.note.push('keep: '+why(e));me.show('ما وصلني رد على التثبيت، دا أتأكد... ياخذ لحد 3 دقايق.');return secSettle(x,me,t.g,t.old,over)}
-for(let n=0;n<12;n++){await nap(SEC.wait);for(const ip of new Set([nanoIp(x),t.ip].filter(Boolean)))try{if((await airStatus(ip,null,t.g.cred)).wireless?.essid===me.to&&!await pending(ip)){me.note.push('saved');return me.show(`تم، النانو هسه ثابت على «${me.to}».`,false)}}catch(e){}}
+for(let n=0;n<12;n++){await nap(SEC.wait);for(const ip of new Set([nanoIp(x),panelIp(x),t.ip].filter(Boolean)))try{if((await airStatus(ip,null,t.g.cred)).wireless?.essid===me.to&&!await pending(ip)){me.note.push('saved');return me.show(`تم، النانو هسه ثابت على «${me.to}».`,false)}}catch(e){}}
 me.show('دا أتأكد من التثبيت...');secSettle(x,me,t.g,t.old,over)}
 async function secBack(){const me=sec,t=me.trial,x=D.subs.find(s=>s.id===me.id);if(!t||!x||me.busy)return;me.trial=null;me.show('دا أرجع السكتر القديم...');
 try{me.note.push('discard '+(await airDo(t.ip,'discard','on')).status)}catch(e){me.note.push('discard: '+why(e))}
@@ -816,18 +845,18 @@ ${PL?.admin&&L?.length&&!s.busy&&!s.trial?'<small>دوس على سكتر مرت�
 ${(L||[]).map((v,i)=>`<button class="mi secrow" data-a="secpick" data-k="${i}"><span dir="auto">${esc(v.name)}${v.name===now.essid?' ✓':''}<small>${PL?.admin&&s.arm===i&&v.name!==now.essid?'دوس مرة ثانية حتى ينتقل':v.freq?v.freq+' MHz':''}</small></span><b dir="ltr" class="${quality(v.signal)[0]}">${v.signal} dBm</b></button>`).join('')}
 ${PL?.admin?`<button class="act" data-a="secrep" ${s.busy||s.trial||taken?'disabled':''}>تقرير السكتر</button>`:''}${s.log?`<button class="act on" data-a="seccopy">انسخ التقرير</button><pre class="diag" dir="ltr">${esc(s.log)}</pre>`:''}`}
 function paintNano(x){if(open===x.id){const v=$('secv');if(v&&!panel)v.textContent=secName(x);const c=$('ncard');if(c&&c.dataset.k==x.id)c.innerHTML=nanoBody(x)}else if(!open){const e=document.querySelector(`.item[data-k="${x.id}"] .lan`);if(e)e.outerHTML=sigBox(x)}}
-async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
+async function nanoOne(x,full){const ip=nanoIp(x);if(!ip||!nanoCreds(ip).length||nbusy.has(ip)||Date.now()<(nwait[ip]||0)||Date.now()-nanoNo[ip]<6e5)return paintNano(x);
 nbusy.add(ip);try{const r=await cpeRead(ip,null,full);sig[x.id]=r;nanoInfo[x.id]={d:r[2],at:Date.now()};delete nanoNo[ip]}
 catch(e){if(e.auth)nanoNo[ip]=Date.now();else nwait[ip]=Date.now()+8000;nanoInfo[x.id]={...nanoInfo[x.id],err:e.auth?'النانو رفض اليوزر أو الباسورد':'التلفون ما يوصل للنانو'}}
 finally{nbusy.delete(ip)}paintNano(x)}
-function nanoTick(){if(document.hidden||tab!=='s'||adding||edit||panel||!window.Capacitor?.Plugins?.CapacitorHttp||String(cfg.sig)!=='true'||!nanoCreds().length)return;
-if(open){const x=D.subs.find(s=>s.id===open);if(x?.user)nanoOne(x,true);return}
+function nanoTick(){if(document.hidden||tab!=='s'||adding||edit||panel||!window.Capacitor?.Plugins?.CapacitorHttp||String(cfg.sig)!=='true'||!hasCreds())return;
+if(open){const x=D.subs.find(s=>s.id===open);if(x)nanoOne(x,true);return}
 if(sheet||menu)return;
-for(const el of document.querySelectorAll('.item[data-k]')){const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;const x=D.subs.find(s=>s.id==el.dataset.k);if(x?.user&&nanoIp(x))nanoOne(x,false)}}
+for(const el of document.querySelectorAll('.item[data-k]')){const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;const x=D.subs.find(s=>s.id==el.dataset.k);if(x&&nanoIp(x))nanoOne(x,false)}}
 setInterval(nanoTick,1000);
-async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!nanoCreds().length)return;sigBusy=true;
+async function readSignals(){if(sigBusy||!window.Capacitor||String(cfg.sig)!=='true'||!hasCreds())return;sigBusy=true;
 // in the order the list shows them; a radio that refused every password is left alone for ten minutes
-const L=alive().sort(CMP[sortBy]||CMP.end).map(x=>[x.id,ips[x.board]?.get(String(x.user).toLowerCase())]).filter(a=>a[1]&&!(Date.now()-nanoNo[a[1]]<6e5));
+const L=alive().sort(CMP[sortBy]||CMP.end).map(x=>[x.id,nanoIp(x)]).filter(a=>a[1]&&nanoCreds(a[1]).length&&!(Date.now()-nanoNo[a[1]]<6e5));
 try{for(let i=0;i<L.length;i+=10){await Promise.all(L.slice(i,i+10).map(async([id,ip])=>{try{sig[id]=await cpeRead(ip);delete nanoNo[ip]}catch(e){if(e.auth)nanoNo[ip]=Date.now()}}));if(tab==='s'&&!open&&!sheet&&!adding&&!edit)list()}}finally{sigBusy=false}}
 const slow={};
 async function mtRead(ip,log,cred){const d={},ask=(path,body)=>mt(ip,path,body,cred),safe=async f=>{try{await f()}catch(e){}};
@@ -935,7 +964,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.53';let apkNo='';
+const VER='1.55';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
@@ -1445,7 +1474,7 @@ catch(e){if(!quiet)note('ما تمت مزامنة EarthLink: '+String(e.message|
 const panelDate=v=>{const t=String(v||''),e=date(t.slice(0,10));return{expt:e?t:'',exp:e}};
 const whole=v=>v===null?null:Math.round(v);
 async function sasAll(call,route){const out=[];for(let page=1;page<=60;page++){const j=await call(route,{page,count:200,sortBy:'username',direction:'asc',search:''});if(!Array.isArray(j.data))throw new Error('رد غير متوقع');out.push(...j.data);if(page>=(j.last_page||1))break}return out}
-async function sasOnline(id,call){const L=await sasAll(call,'index/online'),low=o=>String(o.username||'').toLowerCase();live[id]=new Set(L.map(low));ips[id]=new Map(L.map(o=>[low(o),o.framedipaddress||o.ip||'']))}
+async function sasOnline(id,call){const L=await sasAll(call,'index/online'),low=o=>String(o.username||'').trim().toLowerCase();live[id]=new Set(L.map(low));ips[id]=new Map(L.map(o=>[low(o),o.framedipaddress||o.ip||'']))}
 async function sasSync(id,quiet){if(quiet&&badCred.has(Number(id)))return;if(isEL(D.boards.find(b=>b.id===id)))return elSync(id,quiet);const H=window.Capacitor?.Plugins?.CapacitorHttp;if(!H)return note('المزامنة تشتغل من تطبيق APK فقط.');
 const b=D.boards.find(b=>b.id===id),c=creds()[id],user=c?.u,password=c?.p;if(!user||!password)return note('أضف يوزر ورمز الساس من تعديل اللوحة.');
 if(syncing.has(id))return;syncing.add(id);paintBoards();
@@ -1481,24 +1510,29 @@ const ASK='لازم تسمح بالإشعارات: إعدادات التلفون
 const allowed=async()=>{const P=LN();let r=await P.checkPermissions();if(r.display!=='granted')r=await P.requestPermissions();return r.display==='granted'};
 async function setAlarms(){if(!LN())return;try{if(+cfg.alarm&&!await allowed())return note(ASK);await alarms();note(+cfg.alarm?'انحفظ، الإشعارات مفعلة':'انطفت الإشعارات')}catch(e){note('ما قدرت أفعل الإشعارات: '+e.message)}}
 async function testAlarm(){const P=LN();if(!P)return;try{if(!await allowed())return note(ASK);const n=alive().filter(x=>x.exp===day()).length;await P.schedule({notifications:[{id:999,title:'نت برو: تجربة الإشعار',body:'الإشعارات تشتغل. ينتهي اليوم: '+n}]})}catch(e){note('ما قدرت أرسل الإشعار: '+e.message)}}
-const alarmCard=()=>`<div class="card"><b>إشعار انتهاء الاشتراكات</b>${LN()?`${pick2('alarm','وقت الإشعار',[[0,'مطفي'],[9,'يوميًا 9 الصبح'],[13,'يوميًا 1 الظهر'],[18,'يوميًا 6 المغرب'],[21,'يوميًا 9 الليل']])}${pick2('lead','نبهني قبل الانتهاء',[[1,'بيوم'],[2,'بيومين'],[3,'بثلاث أيام']])}<button class="act" data-a="alarmtest">جرب الإشعار</button><small>يوصلك حتى والبرنامج مسدود، وممكن يتأخر كم دقيقة. يعتمد على آخر تحديث للبيانات، فافتح البرنامج كل فترة. إذا ما وصلك، خلي بطارية نت برو "بلا قيود" من إعدادات التلفون.</small>`
-:`<small>${window.Capacitor?'حتى تشتغل الإشعارات نزل نسخة APK الجديدة فوق الحالية. بياناتك تبقى.':'تشتغل من تطبيق APK فقط.'}</small>`}</div>`;
-const field2=(k,l,type='text')=>`<label>${l}<input data-set="${k}" type="${type}" value="${esc(type==='password'?'':cfg[k])}"></label>`;
-const pick2=(k,l,o)=>`<label>${l}<select data-set="${k}">${o.map(([v,t])=>`<option value="${v}" ${String(cfg[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select></label>`;
+const alarmCard=()=>`${LN()?`${pick2('alarm','وقت الإشعار',[[0,'مطفي'],[9,'يوميًا 9 الصبح'],[13,'يوميًا 1 الظهر'],[18,'يوميًا 6 المغرب'],[21,'يوميًا 9 الليل']])}${pick2('lead','نبهني قبل الانتهاء',[[1,'بيوم'],[2,'بيومين'],[3,'بثلاث أيام']])}<button class="act" data-a="alarmtest">جرب الإشعار</button><small>يوصلك حتى والبرنامج مسدود، وممكن يتأخر كم دقيقة. يعتمد على آخر تحديث للبيانات، فافتح البرنامج كل فترة. إذا ما وصلك، خلي بطارية نت برو "بلا قيود" من إعدادات التلفون.</small>`
+:`<small>${window.Capacitor?'حتى تشتغل الإشعارات نزل نسخة APK الجديدة فوق الحالية. بياناتك تبقى.':'تشتغل من تطبيق APK فقط.'}</small>`}`;
+let pend={},pendPage='';const setsOpen=new Set();
+const sv=(key,stored)=>key in pend?pend[key]:stored;
+const sect=(id,title,body)=>`<details class="card sets" data-sec="${id}" ${setsOpen.has(id)?'open':''}><summary>${title}</summary>${body}</details>`;
+const saveBar=()=>`<div class="savebar"><button class="act on" id="savecfg" data-a="savecfg">${Object.keys(pend).length?'حفظ التغييرات':'حفظ'}</button></div>`;
+const field2=(k,l,type='text')=>`<label>${l}<input data-set="${k}" type="${type}" value="${esc(sv('set:'+k,type==='password'?'':cfg[k]))}"></label>`;
+const pick2=(k,l,o)=>`<label>${l}<select data-set="${k}">${o.map(([v,t])=>`<option value="${v}" ${String(sv('set:'+k,cfg[k]))===String(v)?'selected':''}>${t}</option>`).join('')}</select></label>`;
 function queue(type){const L=alive().filter(x=>type==='debt'?isDue(x):G2.soon[1](x));
 return `<div class="card"><b>${type==='debt'?'مستحقين التسديد':'قريب الانتهاء'} (${L.length})</b>${L.slice(0,100).map(x=>{const p=phone(x);return `<div class="line"><span>${esc(x.name)}</span>${p?`<a data-a="wa" data-k="${x.id}:${type}" target="_blank" rel="noopener" href="https://wa.me/${p}?text=${encodeURIComponent(fill(cfg[type],x))}">إرسال</a>`:'<span>بدون رقم</span>'}</div>`}).join('')}</div>`}
 const PG={
 auto:()=>'<p class="mute">واتساب: تضغط «إرسال» لكل مشترك وتنفتح الرسالة جاهزة. الإرسال بدون ضغط يحتاج خدمة WhatsApp Business المدفوعة.</p>'+queue('end')+queue('debt'),
-notify:()=>`<div class="card"><p class="mute">الكلمات {الاسم} و{الدين} و{التاريخ} تتبدل تلقائياً.</p><label>رسالة الدين<textarea data-set="debt" rows="3">${esc(cfg.debt)}</textarea></label><label>رسالة قرب الانتهاء<textarea data-set="end" rows="3">${esc(cfg.end)}</textarea></label></div>`,
+notify:()=>`<div class="card"><p class="mute">الكلمات {الاسم} و{الدين} و{التاريخ} تتبدل تلقائياً.</p><label>رسالة الدين<textarea data-set="debt" rows="3">${esc(sv('set:debt',cfg.debt))}</textarea></label><label>رسالة قرب الانتهاء<textarea data-set="end" rows="3">${esc(sv('set:end',cfg.end))}</textarea></label></div>${saveBar()}`,
 sent:()=>{const L=get('sent',[]);return '<p class="mute">التطبيق ما يعرف إذا الرسالة وصلت؛ علّمها من واتساب.</p>'+(L.map((m,i)=>`<div class="card"><b>${esc(m.name)}</b><small>${esc(m.date)} | ${esc(m.text)}</small><div class="row">${chip('mark',i+':ok','✓ وصلت',m.st==='ok')}${chip('mark',i+':no','✗ ما وصلت',m.st==='no')}</div></div>`).join('')||'<p>ماكو رسائل بعد.</p>')},
 pdf:()=>`<div class="card"><label>اللوحة<select id="pb"><option value="">الكل</option>${D.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label><button class="act on" data-a="pdf">تصدير PDF</button></div>`,
-set:()=>`${alarmCard()}<div class="card">${pick2('keep','تذكر سعر التجديد',[[true,'نعم'],[false,'لا']])}${pick2('due','مستحقين التسديد بعد',[[3,'3 أيام'],[7,'7 أيام'],[15,'15 يوم'],[30,'30 يوم']])}${pick2('hide','إخفاء المنتهية من الرئيسية',[[false,'عرض الجميع'],[true,'إخفاء']])}${pick2('start','شاشة البداية',[['s','المشتركين'],['t','الأجهزة'],['i','الإحصائيات'],['m','المزيد']])}${pick2('every','تحديث المتصلين',[[0,'يدوي'],[1,'كل دقيقة'],[5,'كل 5 دقائق']])}</div>
-<div class="card">${field2('pin',cfg.pin?'قفل التجديد مفعّل (رمز جديد أو فارغ للإلغاء)':'رمز قفل قبل التجديد (اختياري)','password')}</div>
-<div class="card"><b>دخول أجهزة MikroTik</b><small>هذا الافتراضي للأجهزة الي ما إلها يوزر خاص بيها.</small><label>User<input data-mt="u" dir="ltr" value="${esc(get('mt',{}).u??'admin')}"></label><label>Password<input data-mt="p" dir="ltr" type="password" value="${esc(get('mt',{}).p)}"></label><small>RouterOS 6 أو 7، وخدمة api مفعّلة (IP ثم Services). تنحفظ بالتلفون فقط.</small></div>
-<div class="card"><b>أجهزة Ubiquiti (نانو / سكتر)</b>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<label>User<input data-nano="u" dir="ltr" value="${esc(get('nano',{}).u??'ubnt')}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(get('nano',{}).p)}"></label><button data-a="eye">👁 إظهار / إخفاء</button><details ${get('nano',{}).p2||get('nano',{}).p3?'open':''}><summary>نانوات بيوزر أو باسورد ثاني</summary>${[2,3].map(n=>`<label>User ${n}<input data-nano="u${n}" dir="ltr" value="${esc(get('nano',{})['u'+n]??'ubnt')}"></label><label>Password ${n}<input data-nano="p${n}" dir="ltr" type="password" value="${esc(get('nano',{})['p'+n]||'')}"></label>`).join('')}</details><small>تنحفظ بالتلفون فقط.</small><button class="act on" data-a="nchk" ${nchk.busy?'disabled':''}>فحص إشارة النانو</button>${nchk.say?`<p>${esc(tr(nchk.say))}</p>`:''}${nchk.log?`<pre class="diag" dir="ltr">${esc(nchk.log)}</pre>`:''}</div>
-<div class="card">${field2('head','عنوان الوصل')}${pick2('font','حجم خط الوصل',[10,12,14,16,18,20].map(n=>[n,n]))}</div>
-${isSub()?`<div class="card"><b>حساب فرعي</b><small>${esc(myName())}</small><small>الرمز يغيره صاحب الحساب.</small></div>`:`<div class="card"><b>حسابي</b><small><bdi dir="ltr">${esc(PL?.email||ses?.email||'')}</bdi></small><button class="act" data-a="chpass">تغيير كلمة المرور</button>${PL?.admin?'':'<button class="act red" data-a="delacc">حذف حسابي وكل بياناتي</button>'}</div>`}
-<div class="card"><details><summary>الشروط وسياسة الخصوصية</summary>${LEGAL}</details></div>`};
+set:()=>`${sect('nano','إشارة النانو والسكاتر (Ubiquiti)',`<small>اليوزر والباسورد هنا ينطبقون على كل المشتركين. بعد ما تكتبهم دوس «حفظ».</small><label>User<input data-nano="u" dir="ltr" value="${esc(sv('nano:u',get('nano',{}).u??'ubnt'))}"></label><label>Password<input id="npw" data-nano="p" dir="ltr" type="password" value="${esc(sv('nano:p',get('nano',{}).p))}"></label><button data-a="eye">👁 إظهار / إخفاء</button>${pick2('sig','عرض إشارة النانو بالرئيسية',[[true,'نعم'],[false,'لا']])}${pick2('poll','سرعة تحديث الأجهزة',[[1,'كل ثانية'],[3,'كل 3 ثواني'],[10,'كل 10 ثواني'],[0,'يدوي']])}<details data-sec="nano2" ${setsOpen.has('nano2')||get('nano',{}).p2||get('nano',{}).p3?'open':''}><summary>نانوات بيوزر أو باسورد ثاني</summary>${[2,3].map(n=>`<label>User ${n}<input data-nano="u${n}" dir="ltr" value="${esc(sv('nano:u'+n,get('nano',{})['u'+n]??'ubnt'))}"></label><label>Password ${n}<input data-nano="p${n}" dir="ltr" type="password" value="${esc(sv('nano:p'+n,get('nano',{})['p'+n]||''))}"></label>`).join('')}</details><small>تنحفظ بالتلفون فقط.</small><button class="act on" data-a="nchk" ${nchk.busy?'disabled':''}>فحص إشارة النانو</button>${nchk.say?`<p id="nsay">${esc(tr(nchk.say))}</p>`:''}${(nchk.rows||[]).map(([t,N])=>`<p>${esc(t)}: <b>${N.length}</b><small>${esc(N.slice(0,15).join('، '))}${N.length>15?` و${N.length-15} غيرهم`:''}</small></p>`).join('')}${nchk.log?`<button class="act" data-a="ncopy">انسخ النتيجة</button><pre class="diag" dir="ltr">${esc(nchk.log)}</pre>`:''}`)}
+${sect('general','عام',`${pick2('keep','تذكر سعر التجديد',[[true,'نعم'],[false,'لا']])}${pick2('due','مستحقين التسديد بعد',[[3,'3 أيام'],[7,'7 أيام'],[15,'15 يوم'],[30,'30 يوم']])}${pick2('hide','إخفاء المنتهية من الرئيسية',[[false,'عرض الجميع'],[true,'إخفاء']])}${pick2('start','شاشة البداية',[['s','المشتركين'],['t','الأجهزة'],['i','الإحصائيات'],['m','المزيد']])}${pick2('every','تحديث المتصلين',[[0,'يدوي'],[1,'كل دقيقة'],[5,'كل 5 دقائق']])}`)}
+${sect('alarm','إشعار انتهاء الاشتراكات',alarmCard())}
+${sect('pin','قفل التجديد',field2('pin',cfg.pin?'قفل التجديد مفعّل. اكتب رمز جديد حتى تغيره':'رمز قفل قبل التجديد (اختياري)','password')+(cfg.pin?'<button class="act" data-a="unpin">إلغاء قفل التجديد</button>':''))}
+${sect('receipt','الوصل',`${field2('head','عنوان الوصل')}${pick2('font','حجم خط الوصل',[10,12,14,16,18,20].map(n=>[n,n]))}`)}
+${sect('mtk','أجهزة MikroTik',`<small>هذا الافتراضي للأجهزة الي ما إلها يوزر خاص بيها.</small><label>User<input data-mt="u" dir="ltr" value="${esc(sv('mt:u',get('mt',{}).u??'admin'))}"></label><label>Password<input data-mt="p" dir="ltr" type="password" value="${esc(sv('mt:p',get('mt',{}).p))}"></label><small>RouterOS 6 أو 7، وخدمة api مفعّلة (IP ثم Services). تنحفظ بالتلفون فقط.</small>`)}
+${sect('account',isSub()?'حساب فرعي':'حسابي',`${isSub()?`<small>${esc(myName())}</small><small>الرمز يغيره صاحب الحساب.</small>`:`<small><bdi dir="ltr">${esc(PL?.email||ses?.email||'')}</bdi></small><button class="act" data-a="chpass">تغيير كلمة المرور</button>${PL?.admin?'':'<button class="act red" data-a="delacc">حذف حسابي وكل بياناتي</button>'}`}`)}
+<div class="card"><details><summary>الشروط وسياسة الخصوصية</summary>${LEGAL}</details></div>${saveBar()}`};
 async function give(name,b64,type){const P=window.Capacitor?.Plugins;
 if(P){if(!P.Filesystem||!P.Share)return note('هذي الميزة تحتاج نسخة APK الجديدة.');try{const f=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});await P.Share.share({files:[f.uri]})}catch(e){if(!/cancel/i.test(e.message))note('ما انحفظ الملف: '+e.message)}return}
 const a=document.createElement('a');a.href='data:'+type+';base64,'+b64;a.download=name;a.click()}
@@ -1649,6 +1683,9 @@ ${row('أسعار التفعيلات ('+m.count+')',m.sales)}${row('تكلفة �
 let logMax=200;
 function list(){
 let h='';
+if(pendPage&&(tab!=='m'||page!==pendPage)){pend={};pendPage='';note('طلعت بدون حفظ، التغييرات ما انحفظت.')}
+// a background redraw must not pull the keyboard from under someone typing in the settings
+if(tab==='m'&&(page==='set'||page==='notify')&&document.activeElement?.matches?.('#list [data-set],#list [data-nano],#list [data-mt]'))return;
 const cur=tab==='s'&&D.subs.find(x=>x.id===open);if(cur){$('list').innerHTML=detail(cur);return}
 const cd=tab==='t'&&D.towers.find(t=>t.id===dev);if(cd){$('list').innerHTML=devView(cd);return}
 if(tab==='s')scanSig();
@@ -1755,9 +1792,20 @@ async function readFile(file){try{const csv=/\.csv$/i.test(file.name);
 const rows=await readBook(csv?await file.text():await file.arrayBuffer(),csv);
 if(!rows.length)throw 0;imp={rows,cols:Object.keys(rows[0])};pick={};done='';for(const[k]of F)pick[k]=imp.cols.find(c=>G[k].test(c))||'';list()}
 catch(e){note(e==='load'?'أداة Excel ما تحمّلت. تأكد من النت، وسد البرنامج وافتحه.':'ما قدرت أقرا الملف. تأكد أنه Excel أو CSV وأول سطر أسماء الأعمدة.')}}
-$('list').onchange=e=>{const t=e.target;if(t.dataset.mt){put('mt',{...get('mt',{u:'admin'}),[t.dataset.mt]:t.value});return note('انحفظ')}if(t.dataset.nano){for(const k in nanoNo)delete nanoNo[k];put('nano',{...get('nano',{u:'ubnt'}),[t.dataset.nano]:t.value});return note('انحفظ')}if(t.dataset.set){const k=t.dataset.set;let v=t.value;
-if(k==='pin'&&cfg.pin&&prompt('اكتب الرمز الحالي')!==cfg.pin){t.value='';return note('الرمز غلط')}
-if(v==='true'||v==='false')v=v==='true';cfg[k]=v;put('cfg',cfg);if(k==='pin'){note(v?'انحفظ الرمز':'انلغى القفل');list()}if(k==='alarm'||k==='lead')setAlarms();return}if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
+const keyOf=t=>t.dataset?.set?'set:'+t.dataset.set:t.dataset?.nano?'nano:'+t.dataset.nano:t.dataset?.mt?'mt:'+t.dataset.mt:'';
+function typed(t){const k=keyOf(t);if(!k)return false;pend[k]=t.value;pendPage=page;const b=$('savecfg');if(b)b.textContent='حفظ التغييرات';return true}
+const forgetNano=()=>{for(const m of [nanoNo,nwait,nanoUsed,nanoInfo])for(const k in m)delete m[k]};
+function saveSettings(){document.activeElement?.blur?.();const P=pend;pend={};pendPage='';
+if(!Object.keys(P).length)return note('ماكو تغيير جديد، الإعدادات محفوظة.');
+let nano=get('nano',{u:'ubnt'}),mtk=get('mt',{u:'admin'}),forNano=false,forMtk=false,alarm=false,said='';
+for(const [key,v] of Object.entries(P)){const [kind,k]=key.split(':');
+if(kind==='nano'){nano={...nano,[k]:v};forNano=true}else if(kind==='mt'){mtk={...mtk,[k]:v};forMtk=true}
+else{if(k==='pin'){if(!v)continue;if(cfg.pin&&prompt('اكتب الرمز الحالي')!==cfg.pin){said='رمز القفل ما تغير لأن الرمز الحالي غلط.';continue}said='انحفظ الرمز'}
+cfg[k]=v==='true'?true:v==='false'?false:v;if(k==='alarm'||k==='lead')alarm=true}}
+put('cfg',cfg);if(forMtk)put('mt',mtk);if(forNano)put('nano',nano);if(forNano||'set:sig' in P){forgetNano();readSignals()}if(alarm)setAlarms();note(said||'انحفظ');list()}
+$('list').oninput=e=>{typed(e.target)};
+$('list').addEventListener('toggle',e=>{const id=e.target.dataset?.sec;if(id)e.target.open?setsOpen.add(id):setsOpen.delete(id)},true);
+$('list').onchange=e=>{const t=e.target;if(typed(t))return;if(t.id==='file'&&t.files[0])readFile(t.files[0]);else if(t.dataset.map){pick[t.dataset.map]=t.value;list()}};
 function doImport(){const f=fresh();if(!f.length)return;D.subs.push(...f.map(x=>({id:uid(),...x})));imp=null;done=`<p>انضاف ${f.length} مشترك.</p>`;save();list()}
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){dm=0;tab=t;page='';if(t==='t'&&window.Capacitor)setTimeout(()=>checkDevices());dev=0;armed='';edit=null;adding=false;form();draw()}};
 $('list').onclick=e=>{const hadMenu=bm;if(bm&&!e.target.closest('.bpop,[data-a="bmenu"]')){bm=0;list()}const el=e.target.closest('[data-a]');if(!el)return;const {a,k}=el.dataset;if(a==='out')return out();if(a==='boards'){tab='t';return draw(),form()}if(a==='recheck')return checkPlan().then(()=>list());
@@ -1817,7 +1865,10 @@ if(a==='dclose'){dev=0;edit=null;form();return draw()}
 if(a==='dmenu'){menu=!menu;return list()}
 if(a==='dtab'){dtab=k;return list()}
 if(a==='metric'){metric=k;return list()}
-if(a==='nchk')return nanoCheck();
+if(a==='savecfg')return saveSettings();
+if(a==='unpin'){if(prompt('اكتب الرمز الحالي')!==cfg.pin)return note('الرمز غلط');cfg.pin='';put('cfg',cfg);delete pend['set:pin'];note('انلغى القفل');return list()}
+if(a==='nchk'){if(Object.keys(pend).some(k=>k.startsWith('nano:')||k==='set:sig'))return note('دوس «حفظ» أول، وبعدين افحص.');return nanoCheck()}
+if(a==='ncopy')return copyHeld({text:nchk.log,what:'النتيجة'});
 if(a==='secscan')return secScan();
 if(a==='secrep')return secReport();
 if(a==='seckeep')return secKeep();
@@ -1848,6 +1899,9 @@ else if(tab==='t'){D.towers=D.towers.filter(t=>t.id!==id);const C=devCreds();del
 else{const l=D.log.find(l=>l.id===id);if(!l){armed='';return list()}const s=D.subs.find(s=>s.id===l.sub);if(l.type==='renew'&&s&&s.exp===l.next)s.exp=l.prev;D.log=D.log.filter(y=>y!==l)}
 armed='';if(!el.dataset.log)panel='';save();draw()};
 $('f').onsubmit=e=>{e.preventDefault();if(tab==='s'&&panelMode())return;const o=Object.fromEntries(new FormData(e.target));
+// taken out first: a nano password must never reach the records that go to the server
+const own_=tab==='s'&&edit&&'nip' in o?{ip:dig(o.nip).replace(/[،,٫]/g,'.'),u:String(o.nus).trim(),p:o.npass}:null;delete o.nip;delete o.nus;delete o.npass;
+if(own_?.ip&&!(devAddr(own_.ip)&&own_.ip.replace(/^https?:\/\//i,'').split(/[.:]/).slice(0,4).every(n=>+n<=255)))return note('IP النانو غلط. اكتبه هيج: 10.100.1.5');
 const pw=o.pw;delete o.pw;
 if(isSub()&&tab==='m'&&page==='boards'){const id=edit?.id,u=o.username?.trim(),p=pw||creds()[id]?.p;if(!id||!u||!p)return note('اكتب يوزر وباسورد اللوحة');setCred(id,{u,p});delete sas[id];elOk.delete(id);edit=null;form();draw();setTimeout(()=>sasSync(id));return}
 const dc='duser' in o?{u:o.brand==='Mimosa'?'':o.duser.trim(),p:o.dpass}:null;delete o.duser;delete o.dpass;
@@ -1864,12 +1918,13 @@ if(page==='boards'&&tab==='m'){const co=o.co;delete o.co;o.name=co||(edit?.name&
 if(dc){const id=edit?edit.id:(o.id||=uid()),C=devCreds();if(dc.u||dc.p)C[id]=dc;else delete C[id];put('devcred',C);delete info[id];setTimeout(()=>checkDevices(),300)}
 if(tab==='s'){const ch=edit?[['price','السعر'],['open','دين سابق'],['exp','الانتهاء']].filter(([k])=>k in o&&String(o[k]||'')!==String(edit[k]||'')).map(([k,l])=>l+' من '+(k==='exp'?edit[k]||'--':plain(edit[k]||0))+' إلى '+(k==='exp'?o[k]||'--':plain(o[k]||0))):[];
 did((edit?'عدل ':'أضاف مشترك ')+(o.name||edit?.name||'')+(ch.length?' ('+ch.join('، ')+')':''))}
+if(own_){const M=get('snano',{}),id=edit.id;if(own_.ip||own_.u||own_.p)M[id]=own_;else delete M[id];put('snano',M);forgetNano();delete sig[id]}
 if(edit){Object.assign(edit,o);edit=null}else{o.id||=uid();adding=false;if(tab==='s')D.subs.push(o);else if(tab==='t')D.towers.push(o);else if(page==='boards')D.boards.push(o);else D.log.push({...o,type:'out',date:day()})}
 save();form();draw()};
 function session(j){ses={token:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,uid:j.user?.id||ses?.uid,email:j.user?.email||ses?.email,name:j.user?.user_metadata?.name||ses?.name};put('ses',ses)}
 // what stays on the phone: a normal sign-out keeps settings and unconfirmed payments, another account gets none of it
-const PRIVATE=['tg','pk','ses','base','data','sasurl','sascred','nano','mt','devcred','plan','sent','dhist'];
-function wipe(all){tg=tgL=null;tgAt=0;hist=null;histAt=0;[...PRIVATE,'big',...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k));big=false;mem={};waiting.clear();idbClear()}
+const PRIVATE=['tg','pk','ses','base','data','sasurl','sascred','nano','snano','mt','devcred','plan','sent','dhist'];
+function wipe(all){pend={};pendPage='';tg=tgL=null;tgAt=0;hist=null;histAt=0;[...PRIVATE,'big',...(all?['owner','elpend','dmodel','links','off','sort','cfg']:[])].forEach(k=>localStorage.removeItem(k));big=false;mem={};waiting.clear();idbClear()}
 const LEGAL='<div class="legal"><h4>سياسة الخصوصية</h4><b>ما هو «نت برو»</b><p>تطبيق لأصحاب شبكات الإنترنت لإدارة المشتركين والديون والتفعيلات وأجهزة الأبراج.</p><b>البيانات التي نحفظها على الخادم</b><ul><li>بيانات حسابك: الاسم والإيميل. كلمة المرور تُحفظ مشفّرة ولا يمكننا قراءتها.</li><li>بيانات مشتركيك التي تضيفها أو تستوردها: الاسم، الهاتف، اسم المستخدم، الباقة، تاريخ الانتهاء، الديون والملاحظات.</li><li>سجل العمليات: التسديد والدين والتجديد والمصروفات، ومن نفّذها ومتى.</li><li>اللوحات (الاسم والرابط واسم المستخدم والرصيد) والأجهزة (الاسم وعنوان IP)، والحسابات الفرعية.</li><li>رقم محادثة تيليجرام للمشترك الذي ينضم إلى البوت بنفسه.</li></ul><b>ما لا يصل إلى خادمنا</b><p>كلمات مرور لوحات SAS وEarthLink وأجهزة النانو والميموزا والمايكروتك تبقى على هاتفك فقط، وتُمسح عند تسجيل الخروج. وكلمة مرور المشترك التي تكتبها عند إضافته لا تُحفظ.</p><b>لماذا نستخدم البيانات</b><p>لتشغيل التطبيق، وإرسال إشعارات المشتركين، وإدارة اشتراكك. لا نبيع بياناتك ولا نستخدمها للإعلانات.</p><b>من يستطيع الوصول إليها</b><p>كل حساب يرى بياناته فقط، والحساب الفرعي يرى بيانات صاحب الحساب الذي أنشأه. وصاحب التطبيق يرى قائمة الحسابات (الاسم والإيميل وتاريخ التسجيل والاشتراك وعدد المشتركين)، ويمكنه تقنياً الوصول إلى قاعدة البيانات بصفته مديرها، ولا يطّلع على محتواها إلا للدعم أو الصيانة أو إذا ألزمه القانون.</p><b>جهات تمر بها البيانات</b><ul><li>Supabase: قاعدة البيانات وتسجيل الدخول.</li><li>Cloudflare وGitHub: استضافة التطبيق وملف التثبيت والنسخ الاحتياطية المشفّرة.</li><li>Google: إرسال رسائل تأكيد الإيميل واسترجاع كلمة المرور.</li><li>Telegram: إشعارات المشتركين المنضمين.</li><li>واتساب: فقط عندما ترسل رسالة بنفسك.</li><li>لوحة SAS أو EarthLink التي تربطها: يتصل بها هاتفك مباشرة.</li></ul><b>الحماية</b><p>الاتصال بخوادمنا مشفّر (HTTPS)، وتُؤخذ نسخة احتياطية مشفّرة يومياً. بعض اللوحات والأجهزة تعمل باتصال http غير مشفّر، وهذا خارج تحكمنا.</p><b>الحفظ والحذف</b><p>تستطيع حذف حسابك وبياناته من «المزيد ← الإعدادات». تبقى نسخة في الملفات الاحتياطية المشفّرة مدة 30 يوماً ثم تُحذف. ونحتفظ ببصمة مشفّرة لإيميلك حتى لا تتكرر الفترة التجريبية.</p><b>مشتركوك</b><p>أنت المسؤول عن بيانات مشتركيك وعن أخذ موافقتهم على حفظها ومراسلتهم. ويستطيع المشترك إيقاف إشعارات تيليجرام بإرسال /stop إلى البوت.</p><b>العمر</b><p>الخدمة موجهة لمن عمره 18 سنة فأكثر.</p><b>التغييرات والتواصل</b><p>قد نحدّث هذه السياسة ونغيّر تاريخها. للتواصل: من داخل التطبيق «المزيد ← بلّغ عن مشكلة».</p><h4>شروط الاستخدام</h4><b>القبول</b><p>بإنشائك حساباً أو استخدامك التطبيق فأنت توافق على هذه الشروط وعلى سياسة الخصوصية.</p><b>حسابك</b><p>أدخل بيانات صحيحة، واحفظ كلمة المرور ولا تشاركها. أنت مسؤول عما يحدث في حسابك وفي الحسابات الفرعية التي تنشئها.</p><b>الاشتراك والدفع</b><p>فترة تجريبية مجانية 14 يوماً، مرة واحدة لكل إيميل. بعدها اشتراك شهري أو سنوي بالأسعار وطرق الدفع الظاهرة في صفحة «اشتراكي». عند انتهاء الاشتراك تبقى ترى بياناتك، ويتوقف الحفظ والتفعيل حتى تجدد. استرجاع المبالغ المدفوعة يكون بالاتفاق مع صاحب التطبيق.</p><b>اللوحات والتفعيل</b><p>لا تربط إلا لوحة تملكها أو لديك إذن باستخدامها. التفعيل والتمديد وتغيير الباقة تصرف من رصيدك الحقيقي. إذا لم يصلك رد مؤكد فتأكد من الرصيد قبل إعادة المحاولة.</p><b>ممنوع</b><ul><li>محاولة الوصول إلى حسابات أو بيانات غيرك، أو تعطيل الخدمة.</li><li>إرسال رسائل مزعجة، أو إلى من لم يوافق.</li><li>أي استخدام يخالف القانون العراقي.</li></ul><b>توفر الخدمة وحدود المسؤولية</b><p>نبذل جهدنا لتبقى الخدمة تعمل وبياناتك محفوظة، لكنها تُقدَّم كما هي وقد تتوقف أو تحدث أخطاء، وتعتمد على خدمات ولوحات لا نملكها. احتفظ بنسخة من بياناتك المهمة، ولا نتحمل الخسائر غير المباشرة إلى الحد الذي يسمح به القانون.</p><b>إيقاف الحساب</b><p>يجوز إيقاف الحساب الذي يخالف هذه الشروط. وتستطيع أنت ترك الخدمة وحذف حسابك متى شئت.</p><b>التغييرات والقانون</b><p>قد نحدّث الشروط ونغيّر تاريخها، واستمرارك بالاستخدام يعني موافقتك. يطبَّق القانون العراقي.</p><small>آخر تحديث: 30 كانون الأول 2026</small></div>';
 let view='in',sentKind='signup',recovery='';
 const back_=()=>'?redirect_to='+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,''));
