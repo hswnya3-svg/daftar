@@ -738,8 +738,13 @@ const field=page.match(/type=\\?["']file\\?["'][^>]{0,80}?name=\\?["'](cfg\w*)/i
 log.push('token='+(token?'yes':'no')+' file field='+(field||'?'));
 if(!field){log.push(...[...page.matchAll(/.{0,200}cfgupload.{0,100}/g)].slice(0,3).map(m=>secHide(m[0].replace(/\s+/g,' '))));throw new Error('ما عرفت اسم خانة الملف، ما أرسلت شي')}
 const b='----netproCfg',part=(n,v,extra='')=>`--${b}\r\nContent-Disposition: form-data; name="${n}"${extra}\r\n\r\n${v}\r\n`;
-const upload=async data=>{const r=await http('post',{url:base+'/system.cgi',readTimeout:40000,headers:{'Content-Type':'multipart/form-data; boundary='+b,...(sess[base]?{Cookie:sess[base]}:{})},
-data:(token?part('token',token):'')+part(field,data,'; filename="system.cfg"\r\nContent-Type: application/octet-stream')+part('action','cfgupload')+`--${b}--\r\n`});return{status:r.status,body:text(r)}};
+// the nano ignores an upload that does not look like its own page's: the upload button and where it came from
+const form=doc.querySelector(`input[name="${field}"]`)?.closest('form'),inputs=form?[...form.querySelectorAll('input,button')]:[];
+const button=form?.querySelector('[name=cfgupload]')?.getAttribute('value')||'Upload';
+const hidden=inputs.filter(i=>i.getAttribute('type')==='hidden'&&!['token','action','cfgupload',null,''].includes(i.getAttribute('name')));
+log.push('form: '+(form?inputs.map(i=>(i.getAttribute('name')||'?')+'('+(i.getAttribute('type')||i.tagName.toLowerCase())+')').join(' ').slice(0,300):'not found'));
+const upload=async data=>{const r=await http('post',{url:base+'/system.cgi',readTimeout:40000,headers:{'Content-Type':'multipart/form-data; boundary='+b,Referer:base+'/system.cgi',...(sess[base]?{Cookie:sess[base]}:{})},
+data:(token?part('token',token):'')+hidden.map(i=>part(i.getAttribute('name'),i.getAttribute('value')||'')).join('')+part(field,data,'; filename="system.cfg"\r\nContent-Type: application/octet-stream')+part('cfgupload',button)+part('action','cfgupload')+`--${b}--\r\n`});return{status:r.status,body:text(r)}};
 // every script the page loads: how it applies, tests and discards
 const names=[...doc.querySelectorAll('script[src]')].map(q=>q.getAttribute('src'));log.push('scripts: '+names.map(v=>v.split('/').pop()).join(' '));
 for(const src of names.filter(v=>!/jquery|jsl10n|jsval|^https?:|^\/\//i.test(v)).slice(0,10))try{const t=text(await airGet(g.ip,'/'+src.replace(/^\//,''))).replace(/\s+/g,' '),hits=[...t.matchAll(/apply\.cgi|discard|testmode|Applying changes/gi)].slice(0,3);
@@ -884,7 +889,7 @@ const answered=await probe(a,log);up[t.ip]=answered;
 const tikPage=log.some(l=>/RouterOS/i.test(l));
 info[t.id]={auth:!!auth,log,err:auth?.missing&&!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية، واكتب باسورد الجهاز من ⋮ ثم تعديل.':auth?auth.message:shown?shown.message:!answered?'ما وصلت للجهاز. تأكد إن التلفون على شبكة البرج وبيانات الهاتف مطفية.':tikPage&&!window.Capacitor.Plugins.RouterOS?'هذا جهاز مايكروتك. ثبّت آخر نسخة من التطبيق (APK) حتى يقراه.':tikPage&&noapi?'هذا جهاز مايكروتك وخدمة api مطفية بيه. من الجهاز: IP ثم Services وشغّل api (منفذ 8728).':'الجهاز يرد، بس ما قدرت أقرا بياناته. صوّر هذا التقرير ودزه.'}}
 // raise VER with every file handed over, so an error screenshot says which version it came from
-const VER='1.49';let apkNo='';
+const VER='1.50';let apkNo='';
 const verText=()=>'NetPro '+VER+(apkNo?' · APK '+apkNo:'');
 setTimeout(()=>document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText()));
 window.Capacitor?.Plugins?.App?.getInfo?.().then(i=>{apkNo=i?.build||'';document.querySelectorAll('.ver bdi').forEach(e=>e.textContent=verText())}).catch(()=>{});
